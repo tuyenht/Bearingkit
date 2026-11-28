@@ -279,3 +279,4 @@ So với skill nguồn, tám phiên xen kẽ mỗi bên: **không khác biệt r
 ## Phụ lục 2026-11-26: đuôi dòng "Cập nhật" (nguyên văn)
 
 - E-C1 ở `01f8981`, chưa đo (mục 82); giai đoạn 1 của P6: cả hai sprint đóng (mục 79).
+- Các bàn giao cũ: `2026-11-20-pause.md` (mục 103 tới 105), `2026-11-19-audit.md` (mục 100), `2026-11-05-merge.md` (mục 98), `2026-11-04-pause.md` (mục 94 tới 97) (dòng "Phiên gần nhất", chuyển 2026-11-29).

@@ -38,3 +38,12 @@ Giữ nguyên, không theo nguồn: thang điểm 0–100 và ngưỡng 80 trong
 ## Hệ quả cho các phép đo
 
 Các so sánh "kit so với nguồn" trước đây đo với Superpowers 5.1.0. Với bản `v7.0.2`: **chưa so**. Skill nào được sửa thì đo lại cả hai bên (quy tắc của owner, 2026-09-24). Sau khi xử lý, ghi `reviewed.sha` cho từng nguồn trong `upstream/sources.json`, kể cả nguồn quyết định không sửa, để lần chạy sau không báo lại.
+
+## Soát lại 2026-11-29 (mục 114)
+
+Phiên chính đọc lại khuyến nghị 2, 3, 4 cùng nguồn ở đầu nhánh trong bộ nhớ tạm, theo lời owner yêu cầu soát cả khuyến nghị đó.
+
+- **Việc 2 (ba đường dẫn vào `tracked`):** giữ. Chỉ sửa dữ liệu, không chạm skill, không test nào đọc danh sách này (`tracked`) ngoài `tests/upstream-watch.test.cjs` (dùng nguồn giả). Tiêu chí: lệnh `node` đối chiếu `derived` với `tracked` không còn thiếu đường dẫn nào, trừ hai tên mục của `multica-ai/andrej-karpathy-skills`.
+- **Việc 3 (bốn quy tắc vào `major-upgrade.md`):** giữ, thu hẹp ý thứ hai. Cả bốn đã thấy trong nguồn: tra phiên bản đích kèm hạn hỗ trợ (`modernize-uplift.md:27`, `references/target-versions.md`), đi từng nấc (`modernize-uplift.md:28-31`), bộ test trỏ ra ngoài thì dừng hỏi (`modernize-uplift.md:52-54`), công cụ chỉ chạy trên bản sao (`agents/version-delta-analyst.md:40`). Ý cuối là của bước dò delta; bước sửa thật của kit chạy trong cây làm việc và git giữ bản cũ, nên chỉ lấy phần "dò delta thì chạy trên bản sao". Chưa có task đo nào chạm `major-upgrade.md`, nên sau khi sửa, câu duy nhất được viết là "chưa so".
+- **Việc 4 (bỏ "discard" khỏi menu mặc định): bỏ khỏi đợt này.** `skills/bk-ship/references/finishing.md:31` đã đòi gõ chữ `discard` trước khi xóa, nên kit đã chặn rủi ro mà thay đổi của nguồn nhắm tới. Đổi menu sẽ làm lệch các kết quả `ship-01`, `ship-02` (đóng ở giai đoạn 1 của P6, mục 79) mà không có lợi ích đo được. Phần đáng lấy duy nhất là một câu: không tự `--force` khi `git worktree remove` bị từ chối (nguồn: `skills/finishing-a-development-branch/SKILL.md:179`, `:222`), để lại cho lần sửa skill đó kế tiếp.
+- Việc 1, 5 tới 9 và nguồn `anthropics/skills`, `tuyenht/Antigravity-Core`: không đổi, chờ owner.
