@@ -227,7 +227,7 @@ Goal 7 (§1) names four mechanisms, not a slogan; this section specifies each on
 | Drift watch — upstream | The owner today; a scheduled job once CI and a scheduler exist (§13, v1.0) | Monthly or on demand (v1 §12, carried forward) | `node bin/bearingkit.cjs upstream-watch`, a read-only drift report of the sources in `upstream/sources.json` (merged 2026-11-25, `docs/autopilot/decisions.md` entries 102 and 110; first live run 2026-11-26 on the owner's yes, entry 111, report `docs/upstream/2026-11-26.md`) | Command built; the scheduled job not yet (§10, §13) |
 | Drift watch — host | The owner, on noticing a host version change | Whenever a host ships a new version; at minimum once per kit release gate (§11: "acceptance test when the bootstrap wiring or a host changes") | The two acceptance prompts of §11, run by hand in a clean session on that host version, recorded in `docs/hosts.md` | Live, manual — the pattern already used for Claude Code 2.1.268 and Antigravity 2.12.2 in §3 |
 
-Neither drift-watch scope is a hook or a schedule yet: both stay owner-run by hand until CI and a scheduler land at v1.0 (§13); `upstream-watch` is built but run only by the owner; a missed cycle is a visible gap here, not a silent one.
+Neither drift-watch scope is a hook or a schedule yet: both stay owner-run by hand until CI and a scheduler land at v1.0 (§13); `upstream-watch` is built but run only by hand, on the owner's word; a missed cycle is a visible gap here, not a silent one.
 
 ## 17. Glossary
 
