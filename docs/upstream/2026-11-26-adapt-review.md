@@ -64,4 +64,4 @@ Phiên chính đối chiếu từng ý với nguồn ở sha của báo cáo (`g
 | 9 `feedback-loop.md`, `tdd.md` (`mattpocock/skills`) | đúng: so với bản gốc để chắc thay đổi cố ý đã vào tệp; ghi mỗi điểm test bắt và bỏ sót gì | không | không phiên nào | hoãn |
 | 9 `meta-routing.md` | bản soát không nêu ý nào để sửa | | không phiên nào | **bỏ** |
 
-Thứ tự đề nghị nếu owner mở việc sửa: việc 2 (chỉ dữ liệu) đã làm ở mục 119; việc 6 không chạy (mục 119); sau đó phần `characterization.md` của việc 9, rồi việc 3. Mỗi việc sửa skill đo lại cả hai bên; tới lúc đó câu duy nhất được viết là "chưa so".
+Thứ tự đề nghị nếu owner mở việc sửa: việc 2 (chỉ dữ liệu) đã làm ở mục 119; việc 6 không chạy (mục 119); phần `characterization.md` của việc 9 bị từ chối đăng nhập, không chấm (mục 120); việc 3 đã đo và giữ chữ (mục 122; không có so sánh trước/sau, với nguồn ở `0fbfda5` vẫn "chưa so"). Mỗi việc sửa skill đo lại cả hai bên; tới lúc đó câu duy nhất được viết là "chưa so".
