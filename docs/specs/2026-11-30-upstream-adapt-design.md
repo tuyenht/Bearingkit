@@ -1,6 +1,6 @@
 # Two texts taken from the sources as they stand now: comparisons that cannot run, and four upgrade rules · 2026-11-30
 
-Status: REGISTERED, before any session ran. Grounds: `docs/upstream/2026-11-26-adapt-review.md`, items 6, 9 (the `characterization.md` part only) and 3. Owner's words, 2026-11-30: "Mở 2, 6, 9, 3", the button of a question that said what it opens (editing skills and running measured sessions, until 10:00 +07 on Wednesday 2026-12-02), then "Đừng hỏi lại tôi nữa, cho phép tự động rồi mà.", which takes back the step this session had announced, showing the bars before a run. Nothing else is opened: the other bans stand, and the switch is `PAUSE`, so nothing here uses the autopilot's changes 1 to 6.
+Status: REGISTERED before any session ran (2026-12-01: item 9 was not judged, and running it again is proposed; item 3 stands; last three sections). Grounds: `docs/upstream/2026-11-26-adapt-review.md`, items 6, 9 (the `characterization.md` part only) and 3. Owner's words, 2026-11-30: "Mở 2, 6, 9, 3", the button of a question that said what it opens (editing skills and running measured sessions, until 10:00 +07 on Wednesday 2026-12-02), then "Đừng hỏi lại tôi nữa, cho phép tự động rồi mà.", which takes back the step this session had announced, showing the bars before a run. Nothing else is opened: the other bans stand, and the switch is `PAUSE`, so nothing here uses the autopilot's changes 1 to 6.
 
 ## Item 6 is not run: its file is not reached
 
@@ -62,3 +62,15 @@ Before its first session the file's header keeps `3b60051` and adds the new rule
 Per item and side: the outcomes, tokens, cost as the host reports it, turns, seconds, tools in the init event, reach, sessions cut. S is scored on the same tasks and decides nothing.
 
 Runs: `_build/adapt-runs.cjs` (untracked), each session set by `node bin/bearingkit.cjs bench --task <id> --config-dir C:/Projects/Bearingkit/_build/profile/claude --branches <K,S or K> --runs 1 --model claude-sonnet-5-5`. The scripts as registered, sha256 (first 16 digits): `adapt-runs.cjs` `8aee1cfdecb4bbf6`, `adapt-reach.cjs` `6c5f21c587aeaa33`; a changed hash after an item's first session: not judged. Scores: `_build/adapt-score.cjs` `9b5ae9382fe85e6a`, which applies these rules and holds none of its own. Cost estimate, not a bill: 48 sessions, about 14 USD at list price for the two K sides, S not priced.
+
+## Item 9, first registration: not judged
+
+2026-11-30T17:15:51Z to 17:16:00Z, at `6c49b78` with the text in the tree: the first session (K-after, round 1) was refused at login ("this login reached its time limit and cannot be renewed"), the runner stopped, and by the second rule of "What counts" the item is not judged. One command, one session, 0 tokens; S and K-before have none. The text was taken out of the tree. The login of the profile had not been checked before the command; `claude auth status` on the profile, read by this session afterwards, says `"loggedIn": false`.
+
+## Item 9, second registration: PROPOSED, not in force (2026-12-01)
+
+Running item 9 again after "not judged" is an exception to three rules of "What counts" ("No bar or rule moves after a session has run", "the item is not judged", "The first session of a slot is the one that counts"), and entry 119 does not name it, so this session does not give it to itself: it runs only on the owner's word for it (a line naming item 9; a general "don't ask again" does not count, since entry 119 did not name it). The same text, sides, bars, model, scripts (the same hashes) and deadline; the log is `_build/adapt-item9b.json`, round 1 starts anew, the folder of the refused session is not read, and a second refusal ends item 9. The refused session gave no answer, so nothing it showed can have shaped this.
+
+## Item 3, unchanged
+
+No session of it has run; its registration stands and needs no new word. Before the first command of any item, by hand: `claude auth status` on the profile must say it is logged in (a check before the run, not a rule of scoring). Only the owner logs the profile in; a session never does, and no other login, key or token takes its place. If item 9's word is not there, item 3 runs without it. An item that can no longer finish is not started.
