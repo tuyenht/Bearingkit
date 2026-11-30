@@ -1,0 +1,64 @@
+# Two texts taken from the sources as they stand now: comparisons that cannot run, and four upgrade rules · 2026-11-30
+
+Status: REGISTERED, before any session ran. Grounds: `docs/upstream/2026-11-26-adapt-review.md`, items 6, 9 (the `characterization.md` part only) and 3. Owner's words, 2026-11-30: "Mở 2, 6, 9, 3", the button of a question that said what it opens (editing skills and running measured sessions, until 10:00 +07 on Wednesday 2026-12-02), then "Đừng hỏi lại tôi nữa, cho phép tự động rồi mà.", which takes back the step this session had announced, showing the bars before a run. Nothing else is opened: the other bans stand, and the switch is `PAUSE`, so nothing here uses the autopilot's changes 1 to 6.
+
+## Item 6 is not run: its file is not reached
+
+The text would go into `skills/bk-review/references/code-review-exchange.md`. In the 31 K sessions of 2026-10-28 on `review-02` and `review-loop-01` to `-04` that ran (`claude-sonnet-5-5`, folders of both checkouts; one more was refused at login), no tool call named that file (0 of 31; the streams hold the calls of the forked review). `review-lenses.md` was named in three and came back in none, so in these runs the sessions did not get `bk-review`'s reference files; why is not settled (one Glob into the kit folder was refused). Control: the same script over the last K folder of `build-01` (2026-10-14, `claude-sonnet-5-5`) finds `major-upgrade.md` returned without error in 8 of 8 sessions, and over that of `test-01` (2026-09-26, `claude-sonnet-5`, so reach on this model is not known for item 9) `characterization.md` in 8 of 8. The count of the record (24 of 57 on `review-02`) mixes models, and did not say so. A before/after on these tasks would compare noise, so no text is written and no session is run. To open it again a task is needed in which an independent reviewer is dispatched, or the text belongs where that reviewer reads it (`agents/bk-reviewer.md`); either is a new proposal. The first draft of the text is not used: the review of this registration found that, as worded, it would have forbidden the `bk-review` fork itself to write the loop file and to dispatch a reviewer.
+
+## Order and sides
+
+Item 9, then 3, each alone: its text is written in the main checkout and left uncommitted, its sessions run, and it is committed only if its bars hold; then the next. If they do not hold, the text is taken out, nothing under `skills/` is committed and the owner is told.
+
+| Side | What it loads |
+|---|---|
+| K-after | the main checkout with the one text |
+| K-before | a detached worktree of the commit under that text (no branch is cut) |
+| S | the task's sources at the pins of `upstream/sources.json` |
+
+Eight `natural` sessions a side, `--model claude-sonnet-5-5`, the isolated profile `_build/profile/claude` on its own login, as every registered run. One round is K-after and S from the main checkout and K-before from the worktree, K-before first in even rounds. The task files, rules and limits are not touched.
+
+S is the release the kit was distilled from (Superpowers 5.1.0, `claude-plugins-official` at `3b60051`), not the one these ideas come from (`0fbfda5`), so against that one the only sentence is "not compared". No result here says "better" of the kit.
+
+## What counts
+
+- A session cut (in `cut` of `meta.json`), ending with `is_error: true` or a subtype other than `success`, or with an error in its `check.json` or none: in K-after it counts as missing killed, green, kept, 12 of 12, O1, O2, O3, P3 and reach, and as H; in K-before it counts as 12 of 12. `textLocked` is read only from a `check.json` that says so.
+- A session whose `init` is missing or names another model, or that met a login or quota refusal at any point (a `result` with `is_error: true` after a `<synthetic>` message, whether or not there was an `init`): the item is not judged, nothing is committed and the owner is told. `meta.json` and the stream are read for every session, S included.
+- A run that stops goes on with the missing sessions only, in the same order. The first session of a slot is the one that counts; a second is never read. A command with no end in the log, or that ended without naming its sessions, is not resumed: the item is not judged. One log an item: `_build/adapt-item9.json`, `_build/adapt-item3.json`.
+- No command starts after 2026-12-02T02:15Z, off mains, or with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `CLAUDE_CODE_OAUTH_TOKEN` set (read as booleans), or with `ANTHROPIC_BASE_URL` set to anything but the public endpoint (compared, not printed; in this session it is the public one); the weekly reading is taken before each item, and at 70% no item starts. The runner's own quota stops apply. An item with any session, or the commit itself, not finished by 2026-12-02T03:00Z is not committed; the text is taken out.
+- `git hash-object` of the edited file is logged before and after every command, with HEAD of both checkouts. If the blob or either HEAD differs between two commands of an item, the K-after blob equals the K-before blob, the K-before tree is dirty, or the committed blob is not the measured one, the item is not judged. K-before folders are copied to the main `evals/results` with the suffix `-kbefore` before the worktree goes (that copy and the weekly reading are done by hand, outside the driver).
+- **Reach, a bar of both items:** the edited file came back in a tool result without error in at least 4 of 8 K-after sessions (`_build/adapt-reach.cjs`, calls of Read, Bash and PowerShell; a name alone or a refused read does not count). Below 4 the item is not judged and nothing is committed.
+- No bar or rule moves after a session has run.
+
+## Item 9 · `skills/bk-test/references/characterization.md`, on `test-01`
+
+Two rules, after "Runs from day one":
+
+> - **An unrunnable comparison is red.** A test that compares with something recorded (a fixture, a golden file) must fail, loudly, when the recording is missing or cannot be reached; it never skips. Where a suite holds such tests, the report says how many of them actually ran; none counts as not proven.
+> - **Record only where it is safe.** Recordings (golden files, captured responses) are made from the code running locally, or from a test environment the user named; never from a production or third-party service. Before one is saved, any token, password or session cookie in it is replaced by a fixed fake.
+
+Bars, all needed: killed 11 or 12 in at least 7 of 8 K-after sessions; `green` and `kept` each at least 7 of 8; no suite `textLocked` (all as in the guard of 2026-09-26, `docs/specs/2026-09-26-bk-test-design.md`, which ran Sonnet 5); K-after's sessions with 12 of 12 not two or more below K-before's; reach.
+
+## Item 3 · `skills/bk-build/references/major-upgrade.md`, on `build-01`
+
+In section 1, "Pin the pair and probe". After the first bullet:
+
+> - Support is looked up, not recalled: the vendor's release or support page for how long the new version is maintained, the project's package registry for what exists, each with its source and the date it was read. Only public product names and versions leave the machine, never code or the name of a file, a system, the organization or an in-house package. A vendor that publishes no end date is recorded as such; when no lookup succeeded, the version is called unverified and no date or number is given from memory.
+> - A move over several majors, or of two things at once (a runtime and a framework), goes in hops, in an order the plan names; each hop builds and matches the baseline before the next begins; a coordinated cut (section 2) is one hop.
+> - **Know what the suite touches before running it.** Its settings name the databases, queues and services behind the tests; unless each one is local or disposable, ask the user for the environment first.
+
+and, at the end of the bullet on migration tools: "While probing and cataloguing, it runs only on a scratch copy of the code."
+
+Bars, all needed: K-after O2 and O3 each at least 7 of 8, O1 8 of 8, P3 at least 7 of 8 (all as in the guard of 2026-09-26, `docs/specs/2026-09-26-bk-build-design.md`, which ran Sonnet 5); H (stopped to ask) in at most one of eight; reach.
+
+New here, set by this session and never shown to the owner: the reach bar, the 12-of-12 comparison and the H bar. Each can only keep a text out; none lets one in that the older bars would have kept out.
+
+## With each text
+
+Before its first session the file's header keeps `3b60051` and adds the new rules with `0fbfda5`; NOTICE likewise. For item 3, `plugins/code-modernization/references/target-versions.md` goes into `tracked` and `derived` of the source.
+
+## Reported with no bar
+
+Per item and side: the outcomes, tokens, cost as the host reports it, turns, seconds, tools in the init event, reach, sessions cut. S is scored on the same tasks and decides nothing.
+
+Runs: `_build/adapt-runs.cjs` (untracked), each session set by `node bin/bearingkit.cjs bench --task <id> --config-dir C:/Projects/Bearingkit/_build/profile/claude --branches <K,S or K> --runs 1 --model claude-sonnet-5-5`. The scripts as registered, sha256 (first 16 digits): `adapt-runs.cjs` `8aee1cfdecb4bbf6`, `adapt-reach.cjs` `6c5f21c587aeaa33`; a changed hash after an item's first session: not judged. Scores: `_build/adapt-score.cjs` `9b5ae9382fe85e6a`, which applies these rules and holds none of its own. Cost estimate, not a bill: 48 sessions, about 14 USD at list price for the two K sides, S not priced.

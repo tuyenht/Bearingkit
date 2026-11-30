@@ -145,6 +145,9 @@
         "plugins/code-modernization/agents/business-rules-extractor.md",
         "plugins/code-modernization/commands/modernize-extract-rules.md",
         "plugins/code-modernization/agents/test-engineer.md",
+        "plugins/code-modernization/commands/modernize-uplift.md",
+        "plugins/code-modernization/agents/version-delta-analyst.md",
+        "plugins/code-modernization/agents/uplift-migrator.md",
         "plugins/security-guidance/hooks/review_api.py"
       ],
       "derived": {
