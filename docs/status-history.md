@@ -280,3 +280,7 @@ So với skill nguồn, tám phiên xen kẽ mỗi bên: **không khác biệt r
 
 - E-C1 ở `01f8981`, chưa đo (mục 82); giai đoạn 1 của P6: cả hai sprint đóng (mục 79).
 - Các bàn giao cũ: `2026-11-20-pause.md` (mục 103 tới 105), `2026-11-19-audit.md` (mục 100), `2026-11-05-merge.md` (mục 98), `2026-11-04-pause.md` (mục 94 tới 97) (dòng "Phiên gần nhất", chuyển 2026-11-29).
+
+## Phụ lục 2026-12-01: đoạn "Trước đó" của dòng "Cập nhật" (nguyên văn)
+
+- Trước đó: `PAUSE` (mục 105, kiểm toán trước merge); kiểm toán sau bốn phiên (mục 100); `RUN` (owner ghi, mục 97); `badcd49` merge ở `5a3f8c4` (mục 98); `PAUSE` từ `3e05307` (mục 94), soát bù (mục 95, 96); hai nhánh merge (`75edf59`, `02d63ec`), sổ lỗi thực tế mở (mục 90 tới 92);
