@@ -146,11 +146,9 @@ From an Opus review of the committed texts. Nothing here is in force: editing `s
 | | Where | Now | Proposed | Why |
 |---|---|---|---|---|
 | S1 | `characterization.md:16` | "none counts as not proven" | "a count of zero is reported as not proven" | can be read the other way round; the source says to treat zero as not proven |
-| S2 | `characterization.md:17` | production or a third party forbidden even when named | "never from a production or third-party service unless the user named that target" | the source makes that exception |
 | S3 | `major-upgrade.md:10` | no step for an answer that names an unsupported version | "If the version the user chose is out of support, say so with the date and a supported alternative and let the user decide; never replace it. An intermediate hop may be out of support." | the ask has no second half |
-| S5 | `upstream/sources.json`, the `claude-plugins-official` entry | commit `0fbfda5` not named; `references/target-versions.md` listed, but absent at `sha` `3b60051` | one sentence appended to `absorbed` naming the commit, the two texts and that absence | the record cannot be traced to its source |
 | N1 | `major-upgrade.md:11` | "each hop builds and matches the baseline" | "each hop builds and has no unexplained difference from the baseline (section 5)" | wording |
-| N2 | `major-upgrade.md:12` | no word about secrets | add "(read the names, never print a secret value)" | wording |
-| N3 | `major-upgrade.md:10` | "... or an in-house package" never leaves the machine, so a private registry cannot be asked | "an in-house package to anything but the registry the project is configured for" | wording |
 
-Recommendation: S5 alone needs no measurement; S1 to S3 and N1 to N3 only together with a new measurement, and neither `build-01` nor `test-01` looks at what they change, so a task that does comes first.
+Recommendation: leave the texts as measured until a task looks at what these three lines change; neither `build-01` nor `test-01` does.
+
+**Withdrawn on 2026-12-01 (entry 127), four rows of the first table, and its advice to write S5 first.** S2 (allow a production or third-party target the user named): the source has that exception, but the kit's line is the stricter one and was registered so; nothing shows a need to loosen a safety rule. S5 (name `0fbfda5` in `absorbed`): its reason, "the record cannot be traced", was false; the headers of both files, lines 15 and 16 of `NOTICE` and this spec name the commit, and `references/target-versions.md` is in `tracked` and `derived` because the registration above says so. N2 (never print a secret value): the last line of `major-upgrade.md` already sends secrets to bk-protocol's security baseline. N3 (let an in-house package name go to its registry): again a looser privacy rule with no need shown; a version that could not be looked up is called unverified, as the line says.
