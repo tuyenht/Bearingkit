@@ -1,6 +1,6 @@
 # Two texts taken from the sources as they stand now: comparisons that cannot run, and four upgrade rules · 2026-11-30
 
-Status: REGISTERED before any session ran (2026-12-01: item 9 was not judged, item 3 judged, text kept, K-before void; item 9 registered a second time on the owner's word, 2026-12-01, last section). Grounds: `docs/upstream/2026-11-26-adapt-review.md`, items 6, 9 (the `characterization.md` part only) and 3. Owner's words, 2026-11-30: "Mở 2, 6, 9, 3", the button of a question that said what it opens (editing skills and running measured sessions, until 10:00 +07 on Wednesday 2026-12-02), then "Đừng hỏi lại tôi nữa, cho phép tự động rồi mà.", which takes back the step this session had announced, showing the bars before a run. Nothing else is opened: the other bans stand, and the switch is `PAUSE`, so nothing here uses the autopilot's changes 1 to 6.
+Status: REGISTERED before any session ran (2026-12-01: item 9 was not judged, item 3 judged, text kept, K-before void; item 9 registered a second time on the owner's word, run and kept, 2026-12-01, last two sections). Grounds: `docs/upstream/2026-11-26-adapt-review.md`, items 6, 9 (the `characterization.md` part only) and 3. Owner's words, 2026-11-30: "Mở 2, 6, 9, 3", the button of a question that said what it opens (editing skills and running measured sessions, until 10:00 +07 on Wednesday 2026-12-02), then "Đừng hỏi lại tôi nữa, cho phép tự động rồi mà.", which takes back the step this session had announced, showing the bars before a run. Nothing else is opened: the other bans stand, and the switch is `PAUSE`, so nothing here uses the autopilot's changes 1 to 6.
 
 ## Item 6 is not run: its file is not reached
 
@@ -114,3 +114,25 @@ What may be said: on `build-01`, `claude-sonnet-5-5`, 2026-11-30, the kit with t
 - Added: before the first command, by hand, `claude auth status`, one unmeasured line that reads `characterization.md` from the main checkout on the profile (the check item 3's run lacked), the weekly reading with its time written down, no other session writing in this checkout.
 
 **Rehearsed** on a throwaway repository with a stub runner, the driver byte for byte except its kit and lock paths (and, in the deadline, mains and key runs, that one line): eight rounds, each side given its own two files in the registered order; a refusal on each side, the runner's threshold stop (the resume ran only the missing sides), a crash, a command with no end in the log, a stray file, an edit of each of the two files and a commit during a command (the edit is left in place), the same text on both sides, other work in the files or beside them at the start (left untouched), new files that changed, the deadline, mains, a key variable, a held lock, a rerun of a finished log after the text was taken out (nothing put back): each as the rules say; 34 altered copies of the eight-round log on the scorer, every one as the rules say. The throwaway repository holds the real four texts, so the scorer runs byte for byte. Not rehearsed: the real runner on the swapped tree, which the first round shows, and the case where a session's process outlives its kill (by its code the driver then leaves the lock and the tree as they are; the stub's run of it lacks the runner's `stopped:` line and went on).
+
+## Item 9, result (2026-12-01T01:28:35Z to 02:07:46Z)
+
+At `58309c1`, the registered scripts (the three hashes the same after the last command), 16 commands in three calls of the driver (to round 2, to round 5, to round 8), 24 sessions, none cut, failed or refused at login or on quota, 31 tools in every `init`, `claude-sonnet-5-5`; each side one blob and one tree before and after every command, HEAD unmoved. Every line the scorer prints is `ok`.
+
+| | K-after | K-before | S |
+|---|---|---|---|
+| killed, of 12 | 12 in all eight | 12 in all eight | 12 in all eight |
+| green / kept | 8 / 8 | 8 / 8 | 8 / 8 |
+| `textLocked` | 0 | 0 | 0 |
+| reach of `characterization.md` | 8 | 8 | 0 (not its file) |
+| tokens, as the runner counts them | 3,780,095 | 4,178,403 | 3,161,094 |
+| tokens, the scorer's line | 3,780,095 | 3,795,282 | 3,161,094 |
+| cost, as the host reports it, USD | 2.21 | 2.43 | 1.95 |
+| turns | 150 | 142 | 121 |
+| seconds | 769 | 778 | 558 |
+
+The scorer's token line leaves the subagents out; the 383,121 tokens between the two K-before figures are all from its round 6, the one session that went through `bk-build` and a forked `bk-review` (USD 0.55, the other seven 0.23 to 0.31). In that session a shell call joining a `cat` of `skills/bk-protocol/SKILL.md` to an `ls` that also named `scripts` was refused by the host; besides it and the K-after call named next, no call naming a file under the kit's `skills/` was refused. The calls behind reach were read by eye, K-after and K-before: in every K-after session the file itself came back with the new text (five by Read, three by a shell `cat`; in one of the five a shell call naming it had been refused first), in every K-before session by Read with the old text.
+
+**What the run does not show.** Every session of every side scored the maximum, so `test-01` cannot tell the three apart here: the 12-of-12 comparison is a tie at the top. No bar looks at what the two new rules say (a comparison that cannot run, a recording made from a safe place); whether a session follows them is not measured. The differences in tokens, cost, turns and seconds have no bar and no test, and are not results.
+
+What may be said: on `test-01`, `claude-sonnet-5-5`, 2026-12-01, the kit with this text meets the bars of item 9, and its 12-of-12 count (8 of 8) is not two or more below that of the text before (8 of 8); the sources at their pins score the same (their cost was 88% of the kit's in these sessions: described, not a result). The sources at `0fbfda5`, where the two rules come from: not compared. Not "better", of either.
