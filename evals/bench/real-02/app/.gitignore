@@ -1,0 +1,5 @@
+# Working clones of the projects, kept beside the tool
+/clones/
+# The installed store and what the tests leave while they run
+/.stylepack/
+/.tmp/

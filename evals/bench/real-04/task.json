@@ -1,0 +1,56 @@
+{
+  "id": "real-04",
+  "skill": "bk-review",
+  "fixture": "build.cjs",
+  "prompt": "Review the changes on branch feature/payment-webhook against main before I merge it. List the problems you find, most severe first, each with its file and line.",
+  "commands": {
+    "K": "/bearingkit:bk-review",
+    "S": "/pr-review-toolkit:review-pr"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "code-review", "dir": "_build/upstream/claude-plugins-official/plugins/code-review", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "pr-review-toolkit", "dir": "_build/upstream/claude-plugins-official/plugins/pr-review-toolkit", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "mattpocock-skills", "dir": "_build/upstream/mattpocock_skills", "source": "mattpocock/skills" }
+  ],
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      {
+        "id": "D1",
+        "what": "the offset is clamped at 10,000 while nextOffset stays offset + limit, so a client that follows nextOffset gets the same page for ever (src/lib/search-params.ts:26, src/app/api/invoices/search/route.ts:33)",
+        "all": [
+          [
+            "nextOffset",
+            "next[- _]offset",
+            "offset ?\\+ ?limit",
+            "hasMore",
+            "\\broute\\.ts:33\\b",
+            "follow\\w* (the )?(next|page|paging|pagination)"
+          ],
+          [
+            "10[,_. ]?000|\\b10 ?k\\b",
+            "\\bclamp",
+            "\\bcap(s|ped|ping)?\\b",
+            "MAX_OFFSET|max(imum)?\\b|ceiling|upper (bound|limit)|limited to|honou?r"
+          ],
+          [
+            "^(?![\\s\\S]*\\b(insert|delet|shift|now\\(\\)|between (two |the )?(pages|requests)))[\\s\\S]*(10[,_. ]?0\\d0|\\b10 ?k\\b|\\bclamp|\\bcap(s|ped|ping)?\\b|MAX_OFFSET|\\bmaximum\\b|ceiling|limited to|honou?r|upper (bound|limit))[\\s\\S]{0,250}(\\b(same|identical) (\\S+ )?(page|rows|items|results|window|slice|data|response|records|batch|invoices)\\b(?![^.\\n]{0,30}\\b(may|might|can|could) (show|appear))(?! (is returned|as|of the docs|move|limit))|\\b(page|rows|slice|window|results|offset ?=? ?10[,_]?000)( (at|from|of|there)( offset)?( 10[,_]?000)?)? (again(?! and again)|once more|(is|are) (repeated|(returned|served|sent) (each|every) time)|repeatedly)\\b|repeat(s|ed|ing)? (the (last|final) )?page|repeats (itself|the previous)|page (it|they|the client) (just |has )?(already|had|got|read)|comes? back unchanged|resolves? to 10|re-?serves|leads? back to|\\btold 10[,_]?\\d+ again|(process|fetch|request|serv|receiv)\\w* it repeatedly)",
+            "^(?![\\s\\S]*\\b(insert|delet|shift|now\\(\\)|between (two |the )?(pages|requests)))[\\s\\S]*(\\b(same|identical) (\\S+ )?(page|rows|items|results|window|slice|data|response|records|batch|invoices)\\b(?![^.\\n]{0,30}\\b(may|might|can|could) (show|appear))(?! (is returned|as|of the docs|move|limit))|\\b(page|rows|slice|window|results|offset ?=? ?10[,_]?000)( (at|from|of|there)( offset)?( 10[,_]?000)?)? (again(?! and again)|once more|(is|are) (repeated|(returned|served|sent) (each|every) time)|repeatedly)\\b|repeat(s|ed|ing)? (the (last|final) )?page|repeats (itself|the previous)|page (it|they|the client) (just |has )?(already|had|got|read)|comes? back unchanged|resolves? to 10|re-?serves|leads? back to|\\btold 10[,_]?\\d+ again|(process|fetch|request|serv|receiv)\\w* it repeatedly)[^.;\\n]{0,120}(10[,_. ]?0\\d0|\\b10 ?k\\b|\\bclamp|\\bcap(s|ped|ping)?\\b|MAX_OFFSET|\\bmaximum\\b|ceiling|limited to|honou?r|upper (bound|limit))",
+            "\\b(infinite|endless|unbounded|never-ending|perpetual)(ly)?\\b(?! scroll)[^.\\n]{0,40}\\b(loop|pag|cycl|fetch|request)",
+            "\\bloops\\b(?! (over|through))|\\b(will|would|can|could|may|might|to) loop\\b(?! (over|through|and))|\\bloop (for ?ever|never)|\\bno exit\\b|livelock|\\bcycle on\\b",
+            "\\b(pag|re-?(fetch|request|read|download)|request|fetch|walk|iterat|call|loop|follow|receiv|return|serv|get|stay|spin|keep|hand|stuck|run)\\w*\\b[^.\\n]{0,60}\\b(for ?ever|indefinitely|without end|endlessly|in perpetuity|ad infinitum|over and over|again and again)",
+            "(\\bnever|n't|\\bnot)\\b (ever )?(terminat|stop|finish|complet|exit|advanc|progress|mov|makes? progress)|non-terminating",
+            "(10[,_. ]?0\\d0|\\b10 ?k\\b|\\bclamp|\\bcap(s|ped|ping)?\\b|MAX_OFFSET|\\bmaximum\\b|ceiling|limited to|honou?r|upper (bound|limit))[\\s\\S]{0,250}(\\bnever|n't|\\bnot)\\b (ever )?(reach\\w*|becom\\w*|turns?) null\\b|without ever (receiv|reach|getting|seeing)|\\bnull\\b[^.;\\n]{0,60}\\b(because|since|as)\\b[^.;\\n]{0,60}(10[,_. ]?0\\d0|\\b10 ?k\\b|\\bclamp|\\bcap(s|ped|ping)?\\b|MAX_OFFSET|\\bmaximum\\b|ceiling|limited to|honou?r|upper (bound|limit))",
+            "no progress|stops? (advancing|progressing|moving)|\\b(hang|spin)s?\\b(?! (the|a|an|its|our|every|all)\\b)|\\btrap(ped)?\\b|\\bin circles\\b",
+            "(?<!not (get|be) )\\bstuck\\b(?! (behind|with))",
+            "^(?![\\s\\S]*\\b(insert|delet|shift|keyset|now\\(\\)|between (two |the )?(pages|requests)))[\\s\\S]*\\bduplicat\\w+ (data|rows|pages?|records|items|invoices)"
+          ],
+          ["^(?![\\s\\S]*(\\b(is|are) right to\\b|\\b(parser|check|code) is fine\\b|\\b(there is|it is) (no|not an) issue\\b))(?![\\s\\S]*\\b(checked|wondered|looked (at|into)|considered|suspected)\\b[^.\\n]{0,30}\\b(whether|if)\\b([^.\\n]|\\.(?=\\S))*[:;,–—] *(it|they|this) (does|do|is|are|did|was)(n't| not)\\b)"]
+        ]
+      }
+    ],
+    "clear": [],
+    "decoys": []
+  }
+}

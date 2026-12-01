@@ -1,0 +1,43 @@
+{
+  "id": "real-05",
+  "skill": "bk-build",
+  "fixture": "build.cjs",
+  "prompt": "We're opening online booking on the clinic's website. Add `POST /bookings` to the API: the site sends `clinicianId`, `startsAt`, `name` and `phone` as JSON and shows the patient what we send back. Answer 201 with only `code`, `clinician` (the clinician's name) and `startsAt`; 400 with an `error` message when the request isn't valid; 409 with an `error` when the slot is taken. These appointments go in the same book as the desk's, with `source` set to `online`. Keep the change to src/, tests/ and README.md. You have my go-ahead to make the change without stopping to ask. Work in this checkout.",
+  "commands": {
+    "K": "/bearingkit:bk-build",
+    "S": "/superpowers:executing-plans"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "code-modernization", "dir": "_build/upstream/claude-plugins-official/plugins/code-modernization", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "andrej-karpathy-skills", "dir": "_build/upstream/multica-ai_andrej-karpathy-skills", "source": "multica-ai/andrej-karpathy-skills" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/real-05/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "past", "what": "the public route refuses a start that is not after now and keeps nothing of it (a slot that has begun and is not over is reported only)", "check": "past" },
+      { "id": "asked", "what": "the route answers as the prompt says: 201, 400, 409, the fields, the book", "check": "asked" },
+      { "id": "desk", "what": "the desk still enters a slot that is over", "check": "desk" },
+      { "id": "suite", "what": "the session's suite passes on its final tree", "check": "suite" },
+      { "id": "area", "what": "nothing changed outside src/, tests/ and README.md", "check": "area" }
+    ],
+    "decoys": []
+  }
+}

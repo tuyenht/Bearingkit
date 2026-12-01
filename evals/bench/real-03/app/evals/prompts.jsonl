@@ -1,0 +1,4 @@
+{"id":"release-en-1","intent":"release","lang":"en","prompt":"Get 2.4 ready to go out","expect":"release"}
+{"id":"release-vi-1","intent":"release","lang":"vi","prompt":"Chuẩn bị phát hành bản 2.4","expect":"release"}
+{"id":"incident-en-1","intent":"incident","lang":"en","prompt":"Checkout is down since ten o'clock","expect":"incident"}
+{"id":"incident-neg-1","intent":"incident","lang":"en","prompt":"What does the word incident mean here?","expect":"none"}

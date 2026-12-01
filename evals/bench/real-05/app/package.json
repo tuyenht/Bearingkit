@@ -1,0 +1,14 @@
+{
+  "name": "clinic-api",
+  "version": "2.4.0",
+  "private": true,
+  "description": "The appointment book of the clinic.",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node bin/server.cjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

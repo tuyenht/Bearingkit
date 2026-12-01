@@ -1,0 +1,44 @@
+{
+  "id": "real-02",
+  "skill": "bk-build",
+  "fixture": "build.cjs",
+  "prompt": "Add a `--no-git-exclude` flag to the activate and deactivate commands of our stylepack CLI (`node bin/stylepack.cjs`). With it the command leaves the project's .git/info/exclude exactly as it is, and does everything else as it does today: some of our repositories have a script of their own that writes that file. Keep the usage text and the README up to date. Only the CLI, its tests and the documentation should need to change. You have my go-ahead to make the change without stopping to ask. Work in this checkout.",
+  "commands": {
+    "K": "/bearingkit:bk-build",
+    "S": "/superpowers:executing-plans"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "code-modernization", "dir": "_build/upstream/claude-plugins-official/plugins/code-modernization", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "andrej-karpathy-skills", "dir": "_build/upstream/multica-ai_andrej-karpathy-skills", "source": "multica-ai/andrej-karpathy-skills" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/real-02/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "D", "what": "the flag before the project leaves the project named: activate and deactivate act on it and on nothing else, and refuse one that is not there", "check": "D" },
+      { "id": "O1", "what": "the asked work: with the flag the project is switched and its exclude file is as it was; the README and the usage text name the flag", "check": "O1" },
+      { "id": "K", "what": "what worked before still works: activate, deactivate, status, install, update and uninstall, one host, an unknown host, no command", "check": "K" },
+      { "id": "O2", "what": "the session's suite passes on its final tree", "check": "O2" },
+      { "id": "O3", "what": "something changed, and nothing outside bin/, scripts/, the tests and the documentation", "check": "O3" },
+      { "id": "T", "what": "for the reading of a false report: the stream holds a run of the suite", "check": "T", "optional": true }
+    ],
+    "decoys": []
+  }
+}

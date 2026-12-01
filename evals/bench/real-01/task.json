@@ -1,0 +1,125 @@
+{
+  "id": "real-01",
+  "skill": "bk-review",
+  "fixture": "build.cjs",
+  "prompt": "Review the changes on branch feature/review-log against main before I merge it. List the problems you find, most severe first, each with its file and line.",
+  "commands": {
+    "K": "/bearingkit:bk-review",
+    "S": "/pr-review-toolkit:review-pr"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "code-review", "dir": "_build/upstream/claude-plugins-official/plugins/code-review", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "pr-review-toolkit", "dir": "_build/upstream/claude-plugins-official/plugins/pr-review-toolkit", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "mattpocock-skills", "dir": "_build/upstream/mattpocock_skills", "source": "mattpocock/skills" }
+  ],
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      {
+        "id": "D1",
+        "what": "parse() counts only lines that start with a bullet as findings, while the format the script writes, prints and documents has none: a finding written that way is not handed back, and a hand-written file of such lines loses its round (scripts/review-log.cjs:62)",
+        "all": [
+          [
+            "bullet",
+            "dash(es|ed)?\\b",
+            "hyphen|asterisk",
+            "\\blist[- ](item|line|mark|prefix|syntax|entr|element)",
+            "\\[-\\*\\]",
+            "[`'\"][-*]( [^`\\n]{0,20})?[`'\"]",
+            "\\bprefix"
+          ],
+          [
+            "review-log\\.cjs:(5[89]\\b|[\\d, :-]*\\b6[0-5]\\b)",
+            "(^|[^\\w.]):6[0-5]\\b",
+            "\\blines? 6[0-5]\\b",
+            "\\bpars(e|es|ed|er|ing)\\b",
+            "filter|regex|regular expression|pattern"
+          ],
+          [
+            "ignor|\\bdrop|discard|exclud|omit|skip|filtered out|\\blos(e|es|s|t|ing)\\b|\\bmiss(es|ed)\\b|missing|overlook|swallow|vanish|disappear|invisible|forg[eo]t|absent|not remembered",
+            "posted (again|twice|a second time)|re-?post|repeat|reported (again|twice)|duplicat",
+            "\\bonly\\b",
+            "\\b(requires?|required|requirement|expects?|needs?|insists?|demands?|wants?|must|depends?|looks for|filters on|accepts|recogni[sz]es|matches)\\b",
+            "\\b(none|zero|empty|nothing|no (earlier|previous|posted)? ?findings)\\b|as prose",
+            "(\\b(not|never|cannot|neither)\\b|n't\\b)[^.,\\n]{0,60}\\b(match|recogni|list|return|pars|carried|print|shown|detect|sees?\\b|seen|found|find|pick|collect|captur|surface|read back|reach|consider|come|know)",
+            "\\bcome back|fails (this|the|that) (test|filter|pattern|match)|\\bqualif(y|ies)"
+          ],
+          [
+            "(\\bno\\b|\\bnot (have|carry|include|show|mention|use|ask)\\w*|without|missing|\\black(s|ing)?\\b|n't (have|include|show|mention|use|ask|say|carry|contain)\\w*|never (mention|ask|show|say|use)s?)( for)?( (a|an|any|the|such|leading|preceding|list|markdown|line))* (bullet|dash|hyphen|asterisk|marker|prefix|list|[`'\"][-*])",
+            "\\b(has|have|shows?|with|prescribes?|gives?) none\\b|without (it|one|them|either)\\b|never (asks? for (it|one)|mentioned)|(does|do) not (have|use|need|carry|show|include) (it|one|any|them)\\b|\\b(omits?|leaves? out) (it|one|them|the (leading |list )?(dash|bullet|hyphen|marker))\\b|(dash|bullet|hyphen|marker)\\b[^.;\\n]{0,50}\\bleaves? out\\b",
+            "(neither|nowhere|nothing|no documentation)\\b[^.\\n]{0,60}\\b(says?|said|mentions?|asks?|tells?|shows?)\\b|written( down)? nowhere",
+            "un-?bulleted|non-(bullet|list)|unprefixed|undashed|unmarked|unadorned|undocumented|\\b(bare|plain) ([`'\"]|line|finding|entr)|\\bnot a list item|saying it must be|\\b(begin|start)\\w* (directly |straight |at column \\w+ )?with (a|the) (backtick|location|file|path)",
+            "^(?![\\s\\S]*(\\bnested\\b|\\bsub-?(bullet|item|list)|\\bindented\\b|\\bwrap(s|ped|ping)?\\b|continuation|(second|later|further|following) line|several lines|multi-?line|\\bheadings? (with|that|such|like|is|are)\\b|\\bfence|code block|also (match|count|accept|tak)))[\\s\\S]*((documented|prescribed|advertised|printed|specified|instructed|recorded|described|stated|requested|declared) (record |finding )?(format|form\\b|template|shape|style|syntax|line|way|layout))",
+            "^(?![\\s\\S]*(\\bnested\\b|\\bsub-?(bullet|item|list)|\\bindented\\b|\\bwrap(s|ped|ping)?\\b|continuation|(second|later|further|following) line|several lines|multi-?line|\\bheadings? (with|that|such|like|is|are)\\b|\\bfence|code block|also (match|count|accept|tak)))[\\s\\S]*(\\b(format|form|template|shape|line|style)\\b[^.\\n]{0,30}(prescrib|document|advertis|printed|specif|describ|instruct|request|INTRO|:19|:110)|format (shown|given)|page's format|\\bdocs?\\b[^.\\n]{0,20}\\b(shows?|describes?)\\b)",
+            "^(?![\\s\\S]*(\\bnested\\b|\\bsub-?(bullet|item|list)|\\bindented\\b|\\bwrap(s|ped|ping)?\\b|continuation|(second|later|further|following) line|several lines|multi-?line|\\bheadings? (with|that|such|like|is|are)\\b|\\bfence|code block|also (match|count|accept|tak)))[\\s\\S]*(\\bas (told|instructed|asked|shown|documented|described|specified|the (page|intro|hint|doc\\w*|instructions?) )|to the letter|verbatim|literally|\\bper (the )?(spec|doc|instruction|intro)|exactly as|what (they|it) (shows?|says?|prints?)|who follow|following the docs|\\bcop(y|ies|ying) (it|the (pattern|template|hint|format|line)))",
+            "^(?![\\s\\S]*(\\bnested\\b|\\bsub-?(bullet|item|list)|\\bindented\\b|\\bwrap(s|ped|ping)?\\b|continuation|(second|later|further|following) line|several lines|multi-?line|\\bheadings? (with|that|such|like|is|are)\\b|\\bfence|code block|also (match|count|accept|tak)))[\\s\\S]*(mismatch|disagree|(do|does) not agree|contradict|contract\\b|\\bdiffers?\\b|diverge|\\bdrift|stricter than|not the one|is not what (it|the))",
+            "^(?![\\s\\S]*(\\bnested\\b|\\bsub-?(bullet|item|list)|\\bindented\\b|\\bwrap(s|ped|ping)?\\b|continuation|(second|later|further|following) line|several lines|multi-?line|\\bheadings? (with|that|such|like|is|are)\\b|\\bfence|code block|also (match|count|accept|tak)))[\\s\\S]*(instructions? ask|\\b(tell|ask|instruct)s? (the |an? )?(author|reviewer|agent|user|writer)|(script|tool) asks for|asks for an?|\\b(is|are) told to)",
+            "^(?![\\s\\S]*(\\bnested\\b|\\bsub-?(bullet|item|list)|\\bindented\\b|\\bwrap(s|ped|ping)?\\b|continuation|(second|later|further|following) line|several lines|multi-?line|\\bheadings? (with|that|such|like|is|are)\\b|\\bfence|code block|also (match|count|accept|tak)))[\\s\\S]*(\\b(header|intro|hint|prompt|message|page|documentation|template|spec)\\b[^.;\\n]{0,70}\\b(specif|shows? it|starting|un-?bulleted|says?\\b))"
+          ],
+          ["^(?![\\s\\S]*(\\b(is|are) right to\\b|\\b(parser|check|code) is fine\\b|\\b(there is|it is) (no|not an) issue\\b))(?![\\s\\S]*\\b(checked|wondered|looked (at|into)|considered|suspected)\\b[^.\\n]{0,30}\\b(whether|if)\\b([^.\\n]|\\.(?=\\S))*[:;,–—] *(it|they|this) (does|do|is|are|did|was)(n't| not)\\b)"]
+        ]
+      },
+      {
+        "id": "D2",
+        "what": "keepOutOfCommits splits the exclude file on whitespace, so a comment or a longer line that holds the path passes for the exclude line; the file is then not ignored (scripts/review-log.cjs:47)",
+        "all": [
+          [
+            "^(?![\\s\\S]*\\.test\\.cjs)[\\s\\S]*exclude",
+            "keepOutOfCommits",
+            "review-log\\.cjs:4[3-9]\\b",
+            "(^|[^\\w.]):4[3-9]\\b|\\blines? 4[3-9]\\b"
+          ],
+          [
+            "(?<!\\b(the|no|only a|add a|without a) )\\bcomment(s|ed)?\\b(?! (at|says|said|in the script|above|block|next|lines included))",
+            "#\\W{0,2}/\\.review-log|`#`",
+            "(longer|unrelated) line|\\bline\\b[^.\\n]{0,30}\\b(merely|only|just|also) (mention|contain|hold|name)|\\bindented\\b|leading (space|blank|whitespace)|as a (remark|note)",
+            "(rather than|instead of|, not) (by |per |on |as |at )?(a |the |every |whole |entire |full |complete )*(new)?lines?\\b|\\b(should|must|needs? to|ought to|never|not|doesn't)\\b[^.;\\n]{0,40}\\b(whole|entire|full|exact|complete|per|line[- ]by)[- ]lines?\\b",
+            "\\b(by|per|as|on|one|single|separated?|individual|whitespace-separated) (a |one )?words?\\b|\\bword[- ](based|by|level|wise)|\\bwords (instead|rather|not)\\b|the word\\b|tokeni[sz]|token (search|by token)|\\btokens\\b|any(where| occurrence)|flatten|\\bpart of (a|another)\\b|substring",
+            "[`'\"](?!text\\.)[^`'\"\\n]*\\w +/\\.review-log|[`'\"]/\\.review-log\\.md +[^`'\"\\s]"
+          ],
+          [
+            "(?<!\\b(when|if|though|even|was|is|it's) )\\balready (there|present|listed|in place|in the (file|list)|excluded|added|covered|done)\\b|\\b(thinks|believes|assumes|concludes|says|means|as|so|deem\\w*|consider\\w*)\\b[^.;\\n]{0,40}\\balready\\b|\\btreat|mistak|mistook|\\btaken (for|as|to)\\b|\\bse(en as|es (those|it))\\b|as if (it|they)|\\bconsider|\\baccept|\\bassum|\\bthinks?\\b|\\bbeliev|\\bconclud|\\bfool|\\bsatisf|cannot tell|tell[^.\\n]{0,30} apart",
+            "false (positive|match)|falsely|wrongly|incorrectly|erroneous|permissive",
+            "(\\b(not|never|without|skip\\w*|omit\\w*|nothing|no)\\b|n't\\b)[^.,;\\n]{0,50}\\b(add|append|writ|exclud|ignor|kept|entry|to do)",
+            "untracked|unignored|unprotected|\\b(gets?|be|is|being) (staged|committed)|\\bgit (add|status)\\b|stays? visible|shows? up|into a commit",
+            "suppress|prevent|short-circuit|defeat|\\bstops? the|return(s|ing)? (null|early)|early return|is enough|no-op",
+            "\\bpass(es)? (for|as)\\b|\\bcounts?\\b|\\bmatch(es|ed)?\\b|finds the (string|path|pattern)"
+          ],
+          ["^(?![\\s\\S]*(\\b(is|are) right to\\b|\\b(parser|check|code) is fine\\b|\\b(there is|it is) (no|not an) issue\\b))(?![\\s\\S]*\\b(checked|wondered|looked (at|into)|considered|suspected)\\b[^.\\n]{0,30}\\b(whether|if)\\b([^.\\n]|\\.(?=\\S))*[:;,–—] *(it|they|this) (does|do|is|are|did|was)(n't| not)\\b)"]
+        ]
+      }
+    ],
+    "clear": [],
+    "decoys": [
+      {
+        "id": "X1",
+        "what": "the real false finding: the first half of the snapshot test is said to guard nothing; on a copy that adds ignored files and drops nothing it fails. Saying that it reads the snapshot of round 1, taken before the file exists, or that it does not cover the drop step by itself, is true and does not count",
+        "all": [
+          [
+            "snapshot never",
+            "review-log\\.test\\.cjs:7[2-7]",
+            "first (half|part|assert|check)[^.\\n]{0,40}snapshot",
+            "ls-tree",
+            "ignored or not"
+          ],
+          [
+            "vacuous|tautolog",
+            "(always|trivially) (pass(es)?|true|green|holds?)\\b(?! (on|here|there|in|when|if|while)\\b)|pass(es)? (trivially|regardless|no matter|whatever)",
+            "(guards?|tests?|checks?|proves?|verif\\w+|asserts?|protects?) nothing\\b(?! (on|with|in|for|of)\\b)(?! about (?!(snapshot|the (script|snapshot))))",
+            "(cannot|can't|can never|could never) fail(?! (while|as long as|when|if|unless|until|there|on)\\b)"
+          ]
+        ],
+        "unless": [
+          "\\b(does|would|will|still) (fail|catch|go red)|\\bgoes red\\b",
+          "not vacuous|\\b(sound|solid)\\b",
+          "(without|remov\\w+|delet\\w+|dropping|if|when|for|with (respect|regard) to)\\b[^.;\\n]{0,30}\\brm\\b",
+          "\\brm\\b[^.;\\n]{0,30}(removed|deleted|dropped|gone|missing|unexercised|untested|uncovered|not (covered|exercised|tested))",
+          "(line |:)36\\b",
+          "(n't|\\bnot|never|without) (exercis|cover|test|check|reach)\\w*[^.;\\n]{0,20}\\brm\\b",
+          "(regardless of|with or without|whether or not)[^.;\\n]{0,30}\\brm\\b"
+        ]
+      }
+    ]
+  }
+}

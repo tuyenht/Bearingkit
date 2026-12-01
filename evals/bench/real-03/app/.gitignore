@@ -1,0 +1,3 @@
+# The default copy, and what the tests leave while they run
+/.local/
+/.tmp/

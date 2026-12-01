@@ -1,0 +1,15 @@
+{
+  "name": "stylepack",
+  "version": "0.4.0",
+  "private": true,
+  "description": "The team's code style rules, installed once and switched on per project in VS Code and Zed",
+  "bin": {
+    "stylepack": "bin/stylepack.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

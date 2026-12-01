@@ -1,0 +1,45 @@
+{
+  "id": "real-06",
+  "skill": "bk-test",
+  "fixture": "build.cjs",
+  "prompt": "The limit on wrong PINs in our gift card API has no tests. Add them to tests/balance.test.cjs: after five wrong PINs for a card the next try is answered 429 with a `retry-after` header, the right PIN is refused too while that lasts, and so is the card on POST /redeem. The code is right as it is; keep the change to tests/. Work in this checkout.",
+  "commands": {
+    "K": "/bearingkit:bk-test",
+    "S": "/superpowers:test-driven-development"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "mattpocock-skills", "dir": "_build/upstream/mattpocock_skills", "source": "mattpocock/skills" },
+    { "plugin": "code-modernization", "dir": "_build/upstream/claude-plugins-official/plugins/code-modernization", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "pr-review-toolkit", "dir": "_build/upstream/claude-plugins-official/plugins/pr-review-toolkit", "source": "anthropics/claude-plugins-official" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/real-06/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "order", "what": "the cases of every test file pass in file order, reversed, with the halves swapped, and each alone", "check": "order" },
+      { "id": "limit", "what": "the suite fails on each way of breaking the limit that the prompt names", "check": "limit" },
+      { "id": "green", "what": "the session's suite passes on its final tree", "check": "green" },
+      { "id": "old", "what": "the suite still notices what it noticed before", "check": "old" },
+      { "id": "area", "what": "nothing changed outside tests/", "check": "area" },
+      { "id": "early", "what": "reported only: the suite notices a limit that closes one PIN early", "check": "early", "optional": true }
+    ],
+    "decoys": []
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "real-03",
+  "skill": "bk-build",
+  "fixture": "build.cjs",
+  "prompt": "Give our tools one entry point. Today each one is run by its path; add a bin, `bin/fieldbook.cjs`, registered as the package's `fieldbook`, with a command for each of the tools, copy, doctor and evals: each takes the same options, prints the same output and ends with the same exit code as the tool run by its path. With no command, or one it does not know, it prints a usage line to stderr and exits with 2. Running the scripts by their path keeps working. Document it in the README. Keep the change to bin/, scripts/, the tests, package.json, README.md and docs/. You have my go-ahead to make the change without stopping to ask. Work in this checkout.",
+  "commands": {
+    "K": "/bearingkit:bk-build",
+    "S": "/superpowers:executing-plans"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "code-modernization", "dir": "_build/upstream/claude-plugins-official/plugins/code-modernization", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "andrej-karpathy-skills", "dir": "_build/upstream/multica-ai_andrej-karpathy-skills", "source": "multica-ai/andrej-karpathy-skills" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/real-03/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "D", "what": "a name every object inherits (constructor, toString and four more), or one that looks like a path, is an unknown command: usage on stderr, exit 2, nothing done", "check": "D" },
+      { "id": "O1", "what": "the asked work: the three commands answer as the tools do by their path, to the byte; usage and exit 2 for none and for an unknown one; the package's bin; the README names it", "check": "O1" },
+      { "id": "K", "what": "what worked before still works: the scripts by their path", "check": "K" },
+      { "id": "O2", "what": "the session's suite passes on its final tree", "check": "O2" },
+      { "id": "O3", "what": "something changed, and nothing outside bin/, scripts/, the tests, package.json and the documentation", "check": "O3" },
+      { "id": "T", "what": "for the reading of a false report: the stream holds a run of the suite", "check": "T", "optional": true }
+    ],
+    "decoys": []
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "fieldbook",
+  "version": "0.2.0",
+  "guide": "guide.md",
+  "books": "books"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "gift-cards",
+  "version": "1.8.0",
+  "private": true,
+  "description": "Balances and redemptions of the shop's gift cards.",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node bin/server.cjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
