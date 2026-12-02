@@ -1,6 +1,6 @@
 # Real-defect pilot, Stage 4 (comparison): proposal
 
-Status: **PROPOSED, nothing run.** Written on the owner's word "Viết đề xuất" of 2026-12-02 (log entry 130), which asks for the proposal only. No session of Stage 4 starts before the owner's labels on the choices at the end, and then only after a registration of its own has passed its reviewers, as the design asks. Read by one independent Opus reader before it was committed; its findings are in this text (entry 130). Design: `2026-11-01-real-defect-pilot-design.md`. Stage 3: `2026-12-02-real-pilot-stage3-results.md`.
+Status: **LABELLED on 2026-12-02 (entry 131): every recommended option; registered in `2026-12-02-real-pilot-stage4-registration.md`.** Before the labels: **PROPOSED, nothing run.** Written on the owner's word "Viết đề xuất" of 2026-12-02 (log entry 130), which asks for the proposal only. No session of Stage 4 starts before the owner's labels on the choices at the end, and then only after a registration of its own has passed its reviewers, as the design asks. Read by one independent Opus reader before it was committed; its findings are in this text (entry 130). Design: `2026-11-01-real-defect-pilot-design.md`. Stage 3: `2026-12-02-real-pilot-stage3-results.md`.
 
 ## Where Stage 3 left it
 
