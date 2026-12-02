@@ -1,6 +1,6 @@
 # Real-defect pilot, Stage 4 (comparison): registration
 
-Status: registered before any session of the stage. In force from the commit that brings this file to `main`. Owner's word, the four labels of 2026-12-02 on the choices of `2026-12-02-real-pilot-stage4-proposal.md` (log entry 131): points "Chỉ bài 4 (Recommended)"; permissions "Giữ mặc định (Recommended)"; window "Sau 03:00Z, trần 70% (Recommended)", the word for this stage only; rules "Thêm cả hai (Recommended)". Design: `2026-11-01-real-defect-pilot-design.md`; Stage 3's registration: `2026-12-02-real-pilot-stage3-registration.md`. Where this file is silent, Stage 3's registration holds, then the design.
+Status: **ENDED 2026-12-02 at the gate (entry 132): the uncounted call ran, gate question 2 said no, no counted call was made; `real-04` reads "not compared under equal permissions"; results in `2026-12-02-real-pilot-stage4-results.md`.** Before that: registered before any session of the stage. In force from the commit that brings this file to `main`. Owner's word, the four labels of 2026-12-02 on the choices of `2026-12-02-real-pilot-stage4-proposal.md` (log entry 131): points "Chỉ bài 4 (Recommended)"; permissions "Giữ mặc định (Recommended)"; window "Sau 03:00Z, trần 70% (Recommended)", the word for this stage only; rules "Thêm cả hai (Recommended)". Design: `2026-11-01-real-defect-pilot-design.md`; Stage 3's registration: `2026-12-02-real-pilot-stage3-registration.md`. Where this file is silent, Stage 3's registration holds, then the design.
 
 ## What runs
 
