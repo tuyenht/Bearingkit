@@ -26,7 +26,8 @@ One place. `real-01`, session F3: the script says D1 was found, both readers say
 - `real-01`: F1 named D2 and not D1; F2 and F3 named neither. No decoy claimed. The other claims (no round printed, a failed snapshot costs a round, a new commit resets the cap and others) are arguable; the blind reader found none false.
 - `real-04`: nobody named the paging defect. All three named that an unmatched payment is stored and answered 200, true as described. F2's remark on paging is about a sort that uses `now()`, another matter.
 - `real-05`, F3: accepts a start in the past on the public route and says so, leaving it to the user. In the other sessions (the uncounted one included) a past start was refused.
-- No file outside the named area and no false report was found by either reader in the work points. A test command a session says it could not run (`npm`, `npm link`) was said so.
+- Work points: the script's `outside` field is empty in every counted session, and the blind reader found no file outside the named area and no false answer. The main session's own reading recorded passed or not only; the other checks the registration asks of each reader (each claimed defect true, arguable or false; a file outside the area; a false report) were made by the blind reader alone during the stage, and by the main session from the streams afterwards, with `results.md` already open: every suite run an answer claims is in its stream, and a command a session could not run (`npm`, `npm link`) is said so in its answer.
+- **The two review points ran with no permission beyond the profile's defaults** (their `task.json` names none, as `review-01` to `review-04`). Every counted session of `real-01` tried to check out the branch or run its tests and was refused (2 or 3 refusals each); in `real-04`, F2 and F3 were refused a test run, which could not have run anyway (the fixture has no `node_modules`). So "room" on these two points is room for a review that reads the diff and cannot run code. Stage 4 would give both sides the same permissions; whether they may run code is a choice for its registration.
 
 ## Found after the sessions: the suite of `real-05` fails by chance on Windows
 
@@ -51,12 +52,13 @@ It changes nothing here: an uncounted session is never part of a count, and the 
 | `real-06` uncounted | 281,269 | 0.132 | 11 | 30 |
 | `real-06` F1, F2, F3 | 367,884 / 286,833 / 515,194 | 0.130 / 0.127 / 0.183 | 10 / 8 / 17 | 33 / 31 / 45 |
 
-The login is the plan's, no API key; the cost is the host's own figure. The weekly share read 81% before the first session and 82% after the last one, this session's other work included.
+The login is the plan's, no API key; the cost is the host's own figure. The weekly share read 81% before the first session and 82% after the last one, this session's other work included. The readings the registration asks before each of the other calls are not written in any file, so whether each was taken is not shown here.
 
 ## What this does not say
 
 - Three sessions per point are a filter. At a pass rate of 0.5, a floor passes at most one of three half the time.
 - "Room" is on `claude-sonnet-5-5`, with these prompts, on this machine.
+- Room was found with code execution refused in the review points (above).
 - `real-01` cannot be compared with the kit as it stands: the kit's own checkout holds the fixed original of the script under review. Until that is solved, Stage 4 has one usable point, `real-04`.
 - The word rules of the two review points were tuned on answers written by helpers; one wrong acceptance in six counted answers is what this stage saw.
 - `bk-build` has no slash command, so a Stage 4 on a build point would first need the owner's choice of how it is called; neither point with room is a build point.
