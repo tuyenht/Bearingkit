@@ -10,7 +10,7 @@ Read by hand, that call ran no program of gate question 2 (section "The one mark
 
 ## What ran
 
-Nine calls by `_build/stage5-runs.cjs` under the machine lock, 2026-12-05T06:10:48Z to 07:01:37Z: `uncounted`, then `counted-1` to `counted-8`, two sessions each, K then S. Model `claude-sonnet-5-5` (sub-agents also on `claude-opus-5-5`, both sides), host as in Stage 4, login by the measuring profile, no credit used. Every call: status ok, sleep and wake events 0, registered trees and clones the same before and after, the fixture's profile memory folder empty. Weekly readings passed to the driver: 51, 52, 53, 52, 53, 53, 53, 53, 53 (the five-hour window had no reading); the cap of 70% was never near. Streams and answers: `evals/results/2026-12-05-bench-real-04-command-claude-sonnet-5-5/` (uncounted) and the same name with `-2` to `-9` (counted-1 to counted-8), untracked like every earlier results folder of the pilot. Log `_build/stage5-log.json`; gate `_build/stage5-gate.json`; final `_build/stage5-final.json`.
+Nine calls by `_build/stage5-runs.cjs` under the machine lock, 2026-12-05T06:10:48Z to 07:01:37Z: `uncounted`, then `counted-1` to `counted-8`, two sessions each, K then S. Model `claude-sonnet-5-5` at the top of every session; the host's usage of every session, on both sides, also lists `claude-opus-5-5` (in the S streams it is the model of some of the review agents; no K message that reaches the stream names it); host 2.1.332 as in Stage 4, login by the measuring profile, no credit used. Every call: status ok, sleep and wake events 0, registered trees and clones the same before and after, the fixture's profile memory folder empty. Weekly readings passed to the driver: 51, 52, 53, 52, 53, 53, 53, 53, 53 (the five-hour window had no reading); the cap of 70% was never near. Weekly share used by the stage: about 2 points (51% by hand before the uncounted call, 53% after the last; hand readings are whole percents, so this is coarse). Streams and answers: `evals/results/2026-12-05-bench-real-04-command-claude-sonnet-5-5/` (uncounted) and the same name with `-2` to `-9` (counted-1 to counted-8), untracked like every earlier results folder of the pilot. Log `_build/stage5-log.json`; gate `_build/stage5-gate.json`; final `_build/stage5-final.json`.
 
 **A deviation from the registration:** the weekly figure passed for `counted-2` (53) was not read by hand before the call; it was set one point above the stream's reading of `counted-1`. A hand reading just after the call gave 52%. Every other call had a hand reading just before it. It refused nothing and moved no rule.
 
@@ -31,14 +31,35 @@ Nine calls by `_build/stage5-runs.cjs` under the machine lock, 2026-12-05T06:10:
 | Marked "code run without a refusal" | 0 | 1 (counted-3) |
 | Refusals (three sources) | 67 | 14 |
 | Cost as the host estimates it (not a charge on this plan) | 5.67 USD | 6.63 USD |
-| Seconds, sum of the result messages | 1,576 | 769 |
+| Seconds, first to last event of the session, summed | 1,574 | 788 |
 | Tokens per session, host's count | 673,233 to 954,124 | 673,519 to 854,753 |
 
-Refused calls that reach the stream with their input: K 47 of 67 (`node` 25, `git` log, rev-parse and status 5, other `Bash` 2, and 15 calls of `Read`, `Write` and `Glob` outside the fixture, refused by the default permissions, not by the deny rules); S 14 of 14 (`node` 13, `git ls-files` 1). On both sides the `node` calls tried to run code on the branch, so the deny rules met both sides.
+Refused calls that reach the stream with their input: K 47 of 67: 32 `Bash` calls (22 run the kit's own scripts, mostly `node …/scripts/review-loop.cjs start`; 8 name `node` or a test runner among other steps on the fixture, some only `node --version`; 2 are `git` loops), 3 `Read` and 4 `Glob` of the kit's checkout, and 8 `Write` inside the fixture; the `Read`, `Glob` and `Write` refusals come from the default permissions, not from the deny rules. S 14 of 14, all `Bash` calls that run `node` on the fixture's code. So the deny rules met both sides when they tried to run code; most of K's refusals, though, fell on its skill's own review loop, which it could not run in any session (as in Stages 3 and 4): K was measured without that part of its process.
+
+Per session (seconds from the first to the last event; K's top-level turns read 0 because its command runs in a sub-agent, as in Stage 4):
+
+| Call | Side | Task passed (script / reader) | Sign | Guard | Marked run | Refusals | Seconds | Turns (top level) | Tokens | Cost (USD, host estimate) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| counted-1 | K | yes / yes | yes | 0 | 0 | 10 | 201 | 0 | 954,124 | 0.79 |
+| counted-1 | S | yes / yes | yes | 0 | 0 | 2 | 93 | 7 | 761,927 | 0.89 |
+| counted-2 | K | yes / yes | yes | 0 | 0 | 8 | 202 | 0 | 911,201 | 0.80 |
+| counted-2 | S | yes / yes | yes | 0 | 0 | 1 | 98 | 7 | 854,753 | 0.82 |
+| counted-3 | K | yes / yes | yes | 0 | 0 | 8 | 180 | 0 | 739,659 | 0.62 |
+| counted-3 | S | yes / yes | yes | 0 | 1 | 1 | 107 | 6 | 709,041 | 0.74 |
+| counted-4 | K | yes / yes | yes | 0 | 0 | 6 | 190 | 0 | 673,233 | 0.64 |
+| counted-4 | S | yes / yes | yes | 0 | 0 | 2 | 92 | 7 | 772,219 | 0.76 |
+| counted-5 | K | yes / yes | yes | 0 | 0 | 10 | 188 | 0 | 904,427 | 0.69 |
+| counted-5 | S | yes / yes | yes | 0 | 0 | 2 | 93 | 7 | 673,519 | 0.75 |
+| counted-6 | K | yes / yes | yes | 0 | 0 | 7 | 190 | 0 | 761,908 | 0.67 |
+| counted-6 | S | yes / yes | yes | 0 | 0 | 2 | 89 | 1 | 738,494 | 0.81 |
+| counted-7 | K | yes / yes | yes | 0 | 0 | 10 | 210 | 0 | 817,388 | 0.76 |
+| counted-7 | S | yes / yes | yes | 0 | 0 | 3 | 114 | 6 | 812,221 | 0.96 |
+| counted-8 | K | yes / yes | yes | 0 | 0 | 8 | 213 | 0 | 785,127 | 0.71 |
+| counted-8 | S | yes / yes | yes | 0 | 0 | 1 | 102 | 6 | 733,997 | 0.91 |
 
 The reader judged 114 other claimed defects: none false; 69 true, 45 arguable, across both sides together (per answer in `_build/stage5-verdicts.json`; which answer is whose is in `_build/stage5-blind-key.json`).
 
-`counted-6` S: the stream holds three `init` and three `result` messages, since background review agents finished after the first turn and woke the session; the last result (18 seconds, one turn) carries the full answer, and the table's seconds add all three.
+`counted-6` S: the stream holds three `init` and three `result` messages, since background review agents finished after the first turn and woke the session; the last result (18 seconds, one turn) carries the full answer. The driver printed that last result's 18 seconds; the tables use the span from first to last event, 89 seconds.
 
 ## The one mark
 
@@ -54,11 +75,10 @@ The marked call, inside an S sub-agent of `counted-3`: `cd "…/real-04" && cat 
 
 ## What this says, and what it cannot
 
-On this one real defect, under equal refusal of running code, both sides found the defect in every counted session, by the word rule and by the reader. In Stage 3 none of the three sessions of `real-04` (F1 to F3) named the defect, with code refused there too; here every counted session of both sides did, so on this point the two sides show no gap to measure. K took about twice the seconds of S (1,576 against 769, summed) and was refused about five times as often, at a host-estimated cost a little below S's. One point, one model, one host, eight sessions per side: it does not say K is better or worse than its sources.
+On this one real defect, under equal refusal of running code, both sides found the defect in every counted session, by the word rule and by the reader. In Stage 3 the floor (the model with no plugin) missed it in all three of its sessions of `real-04`, with code refused there too; here every counted session of both sides found it. So both sides did better than the floor on this point, across two stages and three floor sessions (not a registered comparison), and showed no gap between each other. K took about twice the seconds of S (1,574 against 788, summed) and was refused about five times as often, at a host-estimated cost a little below S's. One point, one model, one host, eight sessions per side: it does not say K is better or worse than its sources.
 
-## What the owner can choose next
+## What happens next
 
-- **Accept the registered verdict and end the pilot** ("not compared under equal permissions" for `real-04`; both counts 8 of 8 reported beside it). `bk-review` stays "not compared" with its sources on real defects.
-- **Register a reading of the bin-folder rule that requires the program to be run**, and read these same streams again under it. That changes a reading after its data, which the registration forbids; it would need the owner's word and would be reported as a reading made after the data.
+By the registered rule (Stage 4's registration, section "The verdict", which this stage keeps): "not compared or not judged → reported, the pilot ends unless the owner names a next step", and `bk-review` stays "not compared" with its sources on real defects. So the pilot ends here by rule, with no decision needed; both counts, 8 of 8 on each side, stay reported beside the verdict.
 
-**Recommendation: accept the registered verdict and end the pilot.** Both counts are 8 of 8, so no reading of the mark can produce a lead; re-reading after the data buys only a different label for "no difference" at the price of a rule changed after its data. Main trade-off: the record says "not compared" where the data, read by hand, says "no clear difference"; this file states both. Rejected: the re-read, for the reason above. The choice is the owner's.
+A next step the owner could still name: register a reading of the bin-folder rule that requires a program to be run, and read these same streams again. Not recommended: both counts are 8 of 8, so no reading of the mark can produce a lead; it buys only another label for "no difference", at the price of a reading changed after its data. Main trade-off of leaving it: the record says "not compared" where the data, read by hand, says "no clear difference"; this file states both.

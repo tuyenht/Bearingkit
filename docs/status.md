@@ -66,7 +66,7 @@ Suy ra từ `v1 §17`, `v2 §13` (hàng v1.0), `v2 §5.3`. Số không chạy l�
 
 - **Đo kit so với một chồng gói** (2026-10-08): đề xuất `docs/specs/2026-10-08-kit-vs-stack-proposal.md` (PROPOSED, năm câu hỏi ở cuối); chưa phiên nào chạy.
 - **38/38 câu D5 có quyết định** (`docs/specs/2026-09-12-d5-owner-questions.md`). Mới nhất: câu 38 (2026-09-27), cách đo ba file stack còn lại của P4.
-- Việc chờ owner: danh sách ở `2026-11-29-pause.md`: K-before 2026-10-28 không đọc được tệp (mục 122): câu chữ nhãn; pilot: Giai đoạn 5 xong, hai bên 8/8, luật đã đăng ký ghi "chưa so được" vì một dấu sai; khuyến nghị kết thúc pilot (mục 135); chữ dòng 43 của spec autopilot (mục 91); bản nháp đối chiếu nguồn gốc luật; thu hồi khóa `p6-key`; `evals/bench/review-loop-02/build.cjs:197`; lỗi (d), (e) của mục 80. `2026-10-30-p6-stage1.md`: `--verify` của D3 đã quyết, chờ task khác. `2026-10-26-p6-scorer.md`: should-fix cũ của phiên 11, 12.
+- Việc chờ owner: danh sách ở `2026-11-29-pause.md`: K-before 2026-10-28 không đọc được tệp (mục 122): câu chữ nhãn; pilot: Giai đoạn 5 xong, hai bên 8/8, luật đã đăng ký ghi "chưa so được" vì một dấu sai; theo luật pilot dừng ở đây nếu owner không chỉ bước tiếp (mục 135); chữ dòng 43 của spec autopilot (mục 91); bản nháp đối chiếu nguồn gốc luật; thu hồi khóa `p6-key`; `evals/bench/review-loop-02/build.cjs:197`; lỗi (d), (e) của mục 80. `2026-10-30-p6-stage1.md`: `--verify` của D3 đã quyết, chờ task khác. `2026-10-26-p6-scorer.md`: should-fix cũ của phiên 11, 12.
 
 ## 5. Luồng mở mang từ bản cũ của file này
 
