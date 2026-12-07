@@ -29,9 +29,9 @@ Mốc **v0.3**, mục 9 của thứ tự v0.3: `bk-ship` + `bk-close` (P6); năm
 | Task benchmark trong `evals/bench/` | **29** trên `main` (`real-01`…`06` (pilot, mục 128), `review-loop-01`…`04`, `build-01`, `close-01`, `cpp-01`, `debug-01`, `node-01`, `php-01`, `plan-01` (chấm bằng hai người đọc mù; hồ sơ về `main` 2026-10-08), `py-01`, `shell-01`, `shell-01-src` (cùng fixture, nhánh S là nguồn đã bọc), `spec-01` (chấm bằng hai người đọc mù), `probe-review-authored`, `review-01`…`04`, `ship-01`, `ship-02`, `test-01`; ba task P6 có phần chấm từ 2026-10-26) | `ls evals/bench/*/task.json` |
 | Hàng nguồn trong ma trận | **39** | `grep -c '^\| [0-9]' docs/specs/2026-09-10-coverage-matrix.md` |
 | Host đã qua acceptance | **2/7** (Claude Code, Antigravity; bảy host của `docs/hosts.md`, trong đó Copilot CLI và Factory Droid chung một mục. §2 mục 11 là chỉ số khác: 2/6 host owner thực dùng, câu 8) | `docs/hosts.md` |
-| Bootstrap protocol | **6.485/6.500** ký tự | proxy của `tests/session-start.test.cjs`, đo lại 2026-09-26 |
+| Bootstrap protocol | **6.483/6.500** ký tự | proxy của `tests/session-start.test.cjs`, đo lại 2026-12-07 |
 | Dòng trong `docs/field-defects.md` | **0** (mục 92; 2026-11-25 chưa thêm dòng) | `grep -c '^D-[0-9]' docs/field-defects.md` |
-| Bản cài hằng ngày | host tự cập nhật theo `main`, số đọc ở mục 86; `doctor` sáu `ok`, một `skip` (2026-12-07, mục 137) | nhật ký mục 86 |
+| Bản cài hằng ngày | host tự cập nhật theo `main`, số đọc ở mục 86; `doctor` sáu `ok`, một `skip` (2026-12-07, mục 137) | nhật ký mục 86, 137 |
 
 ## 2. "Hoàn thành" là gì — 12 mục: 5 đạt (số đếm hoặc phép đo), 1 đạt theo thiết kế, 6 chưa
 
@@ -76,7 +76,7 @@ Chữ đầy đủ ở `docs/status-history.md`, §7, theo nhãn. Luồng của 
 |---|---|
 | (b) | Hai nhãn xuất xứ còn treo trong `content-backlog.md` và `handoff/2026-09-11.md` |
 | (c) | `install-council.md` §6 đọc như thể `doctor` gọi `claude plugin list`; file lịch sử, không sửa |
-| (ff) | Protocol còn 15 ký tự dưới trần; mọi hàng router mới phải trả bằng cắt |
+| (ff) | Protocol còn 17 ký tự dưới trần (2026-12-07); mọi hàng router mới phải trả bằng cắt |
 | (qq) | Profile đo từng nạp connector claude.ai của tài khoản owner (không phiên nào gọi) |
 | (rr) | Còn một trường hợp con số lấy từ kiến thức chung sau bản sửa `ed8aaeb` |
 | (tt) | Antigravity mở `bk-review` cho `rev-neg-01` (nhãn `none`) |
