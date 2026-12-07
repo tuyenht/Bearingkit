@@ -15,7 +15,7 @@ Last checked against `docs/status.md`: 2026-10-09.
 | Sources studied | 23 | `upstream/sources.json` |
 | Source items inventoried | 1,295 from 22 sources: 46 to adapt, 610 kept as ideas, 639 dropped | `node scripts/inventory-items.cjs totals docs/specs/2026-09-18-item-inventory.md` (the inventory itself is in Vietnamese) |
 | Stack rule files in `bk-build` | 8 | `ls skills/bk-build/references/stacks/` |
-| Fixed context on Claude Code | about 4,010 tokens against a budget of 5,000: a figure carried forward from 2026-09-23, after `bk-research` and before the 17th skill; not re-read since | `docs/status.md`, section 2, row 5 |
+| Fixed context on Claude Code | about 4,100 tokens against a budget of 5,000, 17 skills, read again on 2026-12-07 with `/context` in the isolated profile (Claude Code 2.1.332; `docs/autopilot/decisions.md` entry 138) | `docs/status.md`, section 2, row 5 |
 
 ## Routing: does a request open the right skill
 
