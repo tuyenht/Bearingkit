@@ -12,7 +12,7 @@ The usual setup is a pile — a workflow pack, a review pack, a TDD pack, the ve
 
 - **23 sources studied, 17 of them open-source** (Superpowers, Anthropic's official plugins, mattpocock/skills, spec-kit and more; full list in `upstream/sources.json`). **1,295 source items** from 22 of them (skills, commands, agents, rule files) inventoried one by one: 46 to adapt, 610 kept as ideas, 639 dropped. Every adapted file names its sources; licences are carried in [`NOTICE`](NOTICE). What is borrowed and what is ours, component by component: [`PROVENANCE.md`](PROVENANCE.md).
 - **One router.** The protocol names the intent first, then opens one skill — instead of several packs competing for the same request.
-- **A small footprint.** Fixed context about 4,000 tokens on Claude Code, against a budget of 5,000 (measured 2026-09-23, before the 17th skill).
+- **A small footprint.** Fixed context about 4,100 tokens on Claude Code, against a budget of 5,000 (measured 2026-12-07, with all 17 skills).
 - **Per-project activation.** Installed once per machine; a project you have not activated sees nothing of it — on both accepted hosts.
 - **One source, several hosts.** Switching between Claude Code and Antigravity does not mean rewriting your rules.
 
