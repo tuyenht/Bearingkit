@@ -127,14 +127,14 @@
       <div><b>17</b><span>skill và một giao thức</span></div>
       <div><b>2</b><span>agent đã nghiệm thu: Claude Code, Antigravity 2.0</span></div>
       <div><b>96</b><span>prompt kiểm thử routing, 44 câu tiếng Việt</span></div>
-      <div><b>248</b><span>test tự động trong repository</span></div>
+      <div><b>974</b><span>test tự động trong repository</span></div>
     </div>
     <div class="story">
-      <p>Bearingkit đang ở giai đoạn pre-release, phát triển công khai từ tháng 9/2026. Dùng được, nhưng chưa có gì chứng minh nó hơn các gói skill nguồn của nó.</p>
+      <p>Bearingkit đang ở giai đoạn pre-release. Dự án bắt đầu từ tháng 9/2026; mã nguồn và hồ sơ đo đạc đều công khai trên GitHub. Dùng được, nhưng chưa có gì chứng minh nó hơn các gói skill nguồn của nó.</p>
     </div>
     <h3>Những gì đã đo được</h3>
     <div class="story">
-      <p>Phần đã đo là routing, tức là một yêu cầu có mở đúng skill hay không. Bộ lõi 60 câu gồm sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship. Lần đo ngày 16–17/09/2026 cho precision và recall từ 0,9 trở lên trên cả hai agent; riêng Claude Code: recall 0,958, precision 1,000. Lần đo đó có trước <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> và <code>bk-perf</code>; câu cho các skill này đã có trong bộ 96 câu nhưng chưa đo lại. Route đúng skill chưa nói lên điều gì về chất lượng code làm ra sau đó. Vài câu trong phần đã đo:</p>
+      <p>Phần đã đo là routing, tức là một yêu cầu có mở đúng skill hay không. Bộ lõi 60 câu gồm sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship. Lần đo ngày 16–17/09/2026 cho precision và recall từ 0,9 trở lên trên cả hai agent; riêng Claude Code: recall 0,958, precision 1,000. Lần đo đó có trước <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> và <code>bk-perf</code>; mỗi skill này đã được kiểm trên các câu liên quan khi thêm vào, nhưng cả bộ 96 câu chưa lần nào được chạy trọn. Route đúng skill chưa nói lên điều gì về chất lượng code làm ra sau đó. Vài câu trong phần đã đo:</p>
     </div>
     <ul class="prompts">
       <li><q>Thêm xuất CSV cho trang hóa đơn.</q><code>bk-spec</code></li>
@@ -143,11 +143,11 @@
       <li><q>Xong phần xuất hóa đơn rồi, ship đi.</q><code>bk-ship</code></li>
     </ul>
     <div class="story">
-      <p>Tôi cũng so từng skill với chính gói nguồn của nó: cùng bài, cùng code ban đầu, cùng model và agent, mẫu còn nhỏ. Phần lớn không thấy khác biệt rõ; một bài lập kế hoạch với một model nghiêng về Bearingkit. Ở những bài có ghi chi phí, Bearingkit tốn khoảng 1,3 đến 3 lần token so với nguồn. So với không dùng skill nào, mức tốn là khoảng 1,9 đến 2,1 lần trên ba bài với Sonnet, và khoảng 7 lần trên một bài review dùng Opus.</p>
+      <p>Tôi cũng so từng skill với chính gói nguồn của nó: cùng bài, cùng code ban đầu, cùng model và agent, mẫu còn nhỏ. Phần lớn không thấy khác biệt rõ; một bài lập kế hoạch với một model nghiêng về Bearingkit. So với nguồn, chi phí tuỳ bài: gần như ngang nhau ở một bài sửa lỗi, khoảng 1,3 lần ở bài lập kế hoạch, và 2,9 đến 3,9 lần ở một bài review. So với không dùng skill nào, mức tốn là khoảng 1,9 đến 2,5 lần trên ba bài với Sonnet, và khoảng 7 lần trên một bài review dùng Opus.</p>
     </div>
     <div class="callout">
       <h3>Chưa chứng minh được</h3>
-      <p>Đến giờ chưa có bằng chứng Bearingkit cho ra phần mềm tốt hơn, hay tốn ít token hơn các skill nguồn. Đó là phần tôi đo tiếp: so Bearingkit với một tổ hợp gói tự ghép trên cùng bài (<a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/specs/2026-10-08-kit-vs-stack-proposal.md">đề xuất</a>), và đếm số lần agent tự làm mà không hỏi ở những bài có bẫy như migration, xoá dữ liệu, đẩy lên production.</p>
+      <p>Đến giờ chưa có bằng chứng Bearingkit cho ra phần mềm tốt hơn, hay tốn ít token hơn các skill nguồn. Đó là phần tôi định đo: so Bearingkit với một tổ hợp gói tự ghép trên cùng bài (<a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/specs/2026-10-08-kit-vs-stack-proposal.md">đề xuất</a>, chưa chạy), và đếm số lần agent tự làm mà không hỏi ở những bài có bẫy như migration, xoá dữ liệu, đẩy lên production.</p>
     </div>
     <p class="note">Antigravity IDE nạp được skill nhưng chưa qua bài nghiệm thu. Gemini CLI, Cursor, Codex, Copilot CLI và Factory Droid mới có file khai báo, chưa kiểm thử. Cách đo từng con số: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/status.md">docs/status.md</a> và các file thiết kế trong <code>docs/specs</code>.</p>
   </div>
