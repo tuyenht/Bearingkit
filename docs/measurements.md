@@ -1,6 +1,6 @@
 # Bearingkit measurements: an English index
 
-This page lists every number quoted on [bearingkit.dev](https://bearingkit.dev) and in the README, with where it is recorded and how to check it. It holds no number of its own. The project's dashboard is [`docs/status.md`](status.md), written in Vietnamese and rewritten each session; where the two differ, `docs/status.md` is right and this page is stale, unless this page names the record that settles the difference.
+This page lists every number quoted on [bearingkit.dev](https://bearingkit.dev) and in the README, with where it is recorded and how to check it. It holds no number of its own. The project's dashboard is [`docs/status.md`](status.md), written in Vietnamese and rewritten each session; where the two differ, `docs/status.md` is right and this page is stale.
 
 Last checked on 2026-12-08, at `d643eb7`: every row of "Counts", the routing section and the cost section, each against the record or command it names, and the site's wording against them. In the per-skill table, the `bk-review` cost and the pointer of the `node.md` row were checked; the other rows are carried from 2026-10-09 unchecked.
 
@@ -13,7 +13,7 @@ Last checked on 2026-12-08, at `d643eb7`: every row of "Counts", the routing sec
 | Routing test prompts | 96, of which 44 Vietnamese and 52 English | `evals/activation/phase-1.jsonl`, field `lang` |
 | Automated tests | 974: 973 passing, 0 failing, 1 skipped (it needs `_build/upstream`, which a fresh worktree lacks), on Windows with Node 25.3.0, 2026-12-08, at `d643eb7`; `tests/` last changed at `9325257`. The earlier figure, 248 on 2026-10-09, was counted the same way: every test file sat directly in `tests/` then and now (32 files then, 45 now), so `tests/*.test.cjs` and `"tests/**/*.test.cjs"` select the same files; the rise is new test files and more tests per file | `node --test "tests/**/*.test.cjs"`, last line block (`tests`, `pass`, `fail`, `skipped`) |
 | Sources studied | 23 | `upstream/sources.json` |
-| Work began | September 2026: first commit `a9fc335` on 2026-09-10, GitHub repository created 2026-09-09. The repository was still private on 2026-09-24 (`docs/compat/2026-09-24-claude-plugin-install-local-path.md:35`); the date it became public is not recorded, so the site does not say "in the open since September" | `git log --reverse`, `gh repo view --json createdAt` |
+| Work began | September 2026: first commit `a9fc335` on 2026-09-10, GitHub repository created 2026-09-09T17:40Z (2026-09-10 in Vietnam). The repository was still private on 2026-09-24 (`docs/compat/2026-09-24-claude-plugin-install-local-path.md:35`); the date it became public is not recorded, so the site does not say "in the open since September" | `git log --reverse`, `gh repo view --json createdAt` |
 | Source items inventoried | 1,295 from 22 sources: 46 to adapt, 610 kept as ideas, 639 dropped | `node scripts/inventory-items.cjs totals docs/specs/2026-09-18-item-inventory.md` (the inventory itself is in Vietnamese) |
 | Stack rule files in `bk-build` | 8 | `ls skills/bk-build/references/stacks/` |
 | Fixed context on Claude Code | about 4,100 tokens against a budget of 5,000, 17 skills, read again on 2026-12-07 with `/context` in the isolated profile (Claude Code 2.1.332; `docs/autopilot/decisions.md` entry 138) | `docs/status.md`, section 2, row 5 |
@@ -23,7 +23,7 @@ Last checked on 2026-12-08, at `d643eb7`: every row of "Counts", the routing sec
 - Measured on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship).
 - Claude Code, 2026-09-16: recall 0.958, precision 1.000. Antigravity 2.0, 2026-09-17, rescored 2026-09-20: recall and precision 0.979.
 - That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf` (their design files in `docs/specs/` are dated 2026-09-18 to 2026-09-23). Each was checked when it was added, on Claude Code, on the prompts around it (for example `bk-db` 15 of 15 and `bk-map` 22 of 23 routed as labelled; line 3 of each design file). The 96-prompt set has not been run as a whole on either agent; a full rerun on both is planned for the v0.3 gate and has not started (`docs/autopilot/decisions.md` entry 138).
-- The four prompts the site shows (`feat-en-01`, `bug-en-01`, `rev-en-04`, `ship-en-03`, and `feat-vi-01`, `bug-vi-01`, `rev-vi-04`, `ship-vi-03` on the Vietnamese page) are in the core 60 and none is among the misses recorded for either agent.
+- The four prompts the site shows (`feat-en-01`, `bug-en-01`, `rev-en-04`, `ship-en-03`, and `feat-vi-01`, `bug-vi-01`, `rev-vi-04`, `ship-vi-03` on the Vietnamese page) are in the core 60 and none is among the misses of the 2026-09-16/17 run on either agent. In the earlier run of 2026-09-10, `feat-en-01`, `rev-vi-04` and `ship-vi-03` were misses, fixed by changes to the skills' cues before that run (`docs/compat/phase-1-gate.md`, lines 38, 39 and 92; `ship-vi-03` then had other wording).
 - Record: [`docs/compat/2026-09-16-daily-driver-gate.md`](compat/2026-09-16-daily-driver-gate.md).
 - Routing says nothing about the quality of the code that follows.
 
@@ -45,7 +45,7 @@ Same task, starting code, model and agent on both sides; small samples. A skill 
 Every ratio below is of median cost per session (USD, as the host estimates it) unless it says tokens. They are per task and do not form one range.
 
 - Against its sources, Sonnet:
-  - `debug-01`: level, 0.259 against 0.258 USD, sixteen sessions a side, with the `bk-debug` text of `77de975`, which is still the current text (`git log 77de975..HEAD -- skills/bk-debug` prints nothing); with the earlier step 4, 1.4 times. [`2026-09-24-benchmark-kit-vs-sources-design.md`](specs/2026-09-24-benchmark-kit-vs-sources-design.md), lines 314 and 351.
+  - `debug-01`: level, 0.259 against 0.258 USD, sixteen sessions a side, with the `bk-debug` text of `77de975`, which is still the current text (`git log 77de975..HEAD -- skills/bk-debug` prints nothing); its confirmation run, sixteen more a side, gave 0.255 against 0.277 (lines 380 and 381); with the earlier step 4, 1.4 times. [`2026-09-24-benchmark-kit-vs-sources-design.md`](specs/2026-09-24-benchmark-kit-vs-sources-design.md), lines 314 and 351.
   - `plan-01` (`claude-sonnet-5-5`): 1.27 times. [`2026-10-03-bk-plan-design.md`](specs/2026-10-03-bk-plan-design.md), line 579.
   - `review-01`: 2.9 times (natural prompt) and 3.9 times (command prompt); in tokens 2.1 and 3.3 times. Benchmark design, line 483.
   - On Haiku, the early tasks: 1.1 to 3.3 times. Benchmark design, line 202.
@@ -56,7 +56,7 @@ Every ratio below is of median cost per session (USD, as the host estimates it) 
   - `debug-01`: 2.5 times (0.330 against 0.131 USD), with the `bk-debug` text before `77de975`; no floor ran beside the `77de975` text. An earlier, unregistered observation on another text gave 0.335 against 0.124 to 0.129 ([`2026-09-25-bk-debug-design.md`](specs/2026-09-25-bk-debug-design.md), line 150). Benchmark design, lines 302 and 304.
   - `review-01`, which uses an Opus reviewer: 7 times (4.4 times in tokens). Benchmark design, line 483.
   - Recorded, not quoted on the site: `plan-01` (`claude-sonnet-5-5`), 2.65 times (bk-plan design, line 579). The site's "three tasks" are `build-01`, `test-01` and `debug-01`.
-- `docs/status.md`, section 2, row 7 says 1.9 to 2.1 for the first three; the records above give 1.9 to 2.5, the 2.5 being `debug-01` on its earlier text. That row is the dashboard's to correct.
+- The site's 1.9 to 2.5 mixes two texts: the 2.5 is `debug-01` on its earlier text, while its "about the same" against the sources is on the current one.
 
 ## Not shown
 
