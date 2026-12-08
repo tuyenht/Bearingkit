@@ -2,7 +2,7 @@
 
 This page lists every number quoted on [bearingkit.dev](https://bearingkit.dev) and in the README, with where it is recorded and how to check it. It holds no number of its own. The project's dashboard is [`docs/status.md`](status.md), written in Vietnamese and rewritten each session; where the two differ, `docs/status.md` is right and this page is stale, unless this page names the record that settles the difference.
 
-Last checked against `docs/status.md`, the records named below and the site: 2026-12-08, at `d643eb7`.
+Last checked on 2026-12-08, at `d643eb7`: every row of "Counts", the routing section and the cost section, each against the record or command it names, and the site's wording against them. In the per-skill table, the `bk-review` cost and the pointer of the `node.md` row were checked; the other rows are carried from 2026-10-09 unchecked.
 
 ## Counts
 
@@ -33,7 +33,7 @@ Same task, starting code, model and agent on both sides; small samples. A skill 
 
 | Skill or file | Result | Record |
 |---|---|---|
-| `bk-review` | equal outcome on one task; the kit used 2 to 3 times its sources' tokens | [`2026-09-24-benchmark-kit-vs-sources-design.md`](specs/2026-09-24-benchmark-kit-vs-sources-design.md) |
+| `bk-review` | equal outcome on one task (`review-01`); the kit used 2.1 and 3.3 times its sources' tokens (natural and command prompt), 2.9 and 3.9 times their cost | [`2026-09-24-benchmark-kit-vs-sources-design.md`](specs/2026-09-24-benchmark-kit-vs-sources-design.md) |
 | `bk-debug` | equal outcome | `docs/status.md`, section 2, row 7; design: [`2026-09-25-bk-debug-design.md`](specs/2026-09-25-bk-debug-design.md) |
 | `bk-plan` | met its registered bars on task `plan-01` with `claude-sonnet-5-5`, on the text's second run, under handling B with F, which the owner chose; better than `superpowers:writing-plans` as read on that task and that model only; against `to-tickets`, the source of the new reference, not compared; median cost 1.27 times the source's. Not to be said: that the second run replicates the first, or that the two runs pool; that the second freeze's edits caused the pass; anything about "Sonnet" in general; that the guard shows the text works (no session of the guard loaded `bk-plan`); that the two runs used the same model | [`2026-10-03-bk-plan-design.md`](specs/2026-10-03-bk-plan-design.md) |
 | `node.md`, `python.md`, `php-laravel.md` | no clear difference (`node-01` p = 1.0, `py-01` p = 0.2, `php-01` p = 1.0; eight sessions a side) | `docs/status-history.md`, appendix of 2026-10-29 (moved there from `docs/status.md`); designs: [`2026-09-26-stack-node-python-design.md`](specs/2026-09-26-stack-node-python-design.md), [`2026-09-28-stack-php-laravel-design.md`](specs/2026-09-28-stack-php-laravel-design.md) |
@@ -45,16 +45,17 @@ Same task, starting code, model and agent on both sides; small samples. A skill 
 Every ratio below is of median cost per session (USD, as the host estimates it) unless it says tokens. They are per task and do not form one range.
 
 - Against its sources, Sonnet:
-  - `debug-01`: level, 0.259 against 0.258 USD, sixteen sessions a side, with the `bk-debug` text of `77de975`; with the earlier step 4, 1.4 times. [`2026-09-24-benchmark-kit-vs-sources-design.md`](specs/2026-09-24-benchmark-kit-vs-sources-design.md), lines 314 and 351.
+  - `debug-01`: level, 0.259 against 0.258 USD, sixteen sessions a side, with the `bk-debug` text of `77de975`, which is still the current text (`git log 77de975..HEAD -- skills/bk-debug` prints nothing); with the earlier step 4, 1.4 times. [`2026-09-24-benchmark-kit-vs-sources-design.md`](specs/2026-09-24-benchmark-kit-vs-sources-design.md), lines 314 and 351.
   - `plan-01` (`claude-sonnet-5-5`): 1.27 times. [`2026-10-03-bk-plan-design.md`](specs/2026-10-03-bk-plan-design.md), line 579.
   - `review-01`: 2.9 times (natural prompt) and 3.9 times (command prompt); in tokens 2.1 and 3.3 times. Benchmark design, line 483.
   - On Haiku, the early tasks: 1.1 to 3.3 times. Benchmark design, line 202.
   - Not counted: the real-defect pilot's Stage 5 (`real-04`, 2026-12-05) recorded the kit at 5.67 against 6.63 USD, but its registered reading is "not compared under equal permissions" (`docs/autopilot/decisions.md` entry 135), so it is no comparison.
 - Against using no skill at all, Sonnet:
-  - `build-01`: 1.9 times. [`2026-09-26-bk-build-design.md`](specs/2026-09-26-bk-build-design.md), line 218.
+  - `build-01`: 1.9 times; the floor ran with narrower permissions than the kit (`docs/handoff/2026-09-26-p2-bk-build-guard.md`, line 45). [`2026-09-26-bk-build-design.md`](specs/2026-09-26-bk-build-design.md), line 218.
   - `test-01`: 2.1 times. [`2026-09-26-bk-test-design.md`](specs/2026-09-26-bk-test-design.md), line 90.
-  - `debug-01`: 2.5 times (0.330 against 0.131 USD), with the `bk-debug` text before `77de975`; no floor ran beside the later text. Benchmark design, lines 302 and 304.
+  - `debug-01`: 2.5 times (0.330 against 0.131 USD), with the `bk-debug` text before `77de975`; no floor ran beside the `77de975` text. An earlier, unregistered observation on another text gave 0.335 against 0.124 to 0.129 ([`2026-09-25-bk-debug-design.md`](specs/2026-09-25-bk-debug-design.md), line 150). Benchmark design, lines 302 and 304.
   - `review-01`, which uses an Opus reviewer: 7 times (4.4 times in tokens). Benchmark design, line 483.
+  - Recorded, not quoted on the site: `plan-01` (`claude-sonnet-5-5`), 2.65 times (bk-plan design, line 579). The site's "three tasks" are `build-01`, `test-01` and `debug-01`.
 - `docs/status.md`, section 2, row 7 says 1.9 to 2.1 for the first three; the records above give 1.9 to 2.5, the 2.5 being `debug-01` on its earlier text. That row is the dashboard's to correct.
 
 ## Not shown
