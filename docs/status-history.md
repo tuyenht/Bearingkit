@@ -284,3 +284,7 @@ So với skill nguồn, tám phiên xen kẽ mỗi bên: **không khác biệt r
 ## Phụ lục 2026-12-01: đoạn "Trước đó" của dòng "Cập nhật" (nguyên văn)
 
 - Trước đó: `PAUSE` (mục 105, kiểm toán trước merge); kiểm toán sau bốn phiên (mục 100); `RUN` (owner ghi, mục 97); `badcd49` merge ở `5a3f8c4` (mục 98); `PAUSE` từ `3e05307` (mục 94), soát bù (mục 95, 96); hai nhánh merge (`75edf59`, `02d63ec`), sổ lỗi thực tế mở (mục 90 tới 92);
+
+## Phụ lục 2026-12-09: một đoạn của dòng "Cập nhật" (nguyên văn)
+
+- 2026-11-26: `upstream-watch` chạy thật lần đầu (mục 111); bộ đếm 2. 2026-11-25: `RUN` (owner ghi, mục 106); `node-01` (mục 107) và `upstream-watch` (mục 110) vào `main`.
