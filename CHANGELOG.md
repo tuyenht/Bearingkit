@@ -4,6 +4,43 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Changed (2026-12-09, site and README cost figures)
+- Site and README (English and Vietnamese) now state cost against the sources per task (level, 1.3x, 2.9-3.9x median cost) in place of "1.3 to 3 times the tokens", and 1.9 to 2.5x against no skill. (37b0b45, merged in f76b701)
+- The test count is given as 974. (37b0b45, f76b701)
+- The kit-versus-stack measurement is marked as planned, not run. The claim "in the open since September" is dropped because the repository was private on 2026-09-24. (37b0b45, f76b701)
+
+### Changed (2026-12-01, bk-build and bk-test upgrade rules)
+- bk-build `references/major-upgrade.md` gains four rules: support is looked up, not recalled (only public product names and versions leave the machine; no lookup means "unverified"); a move over several majors goes in hops, each matching the baseline before the next; know what the test suite touches (databases, queues, services) before running it; a migration tool runs only on a scratch copy while probing and cataloguing. (58618a4)
+- bk-test `references/characterization.md` gains two rules: a comparison that cannot run is red and counted, never skipped; recordings are made only where it is safe, with tokens, passwords and cookies replaced by fixed fakes. (3a9cf11)
+- Measured on test-01 (24 sessions of claude-sonnet-5-5): killed 12 of 12; green and kept in all eight of K-after, K-before and S, so the task does not tell them apart. Stated as "Not better"; not compared with the sources (entry 124). (3a9cf11)
+- Measured on build-01 (claude-sonnet-5-5): the kit meets the registered bars, and the sources at their pins meet the same bars at 45% of the cost; not compared with the sources at 0fbfda5 (entry 122). (58618a4)
+
+### Added (2026-11-25, upstream drift report)
+- `bearingkit upstream-watch`: a read-only report of how far each source listed in `upstream/sources.json` has moved, written to `docs/upstream/<date>.md`. Sources marked head-only are checked with `ls-remote` only. It never changes `sources.json`, `skills/` or `NOTICE`. Exit 0 when every source was checked, 2 when the report was written but a source could not be checked, 1 when a prerequisite is missing. (eb7dae7, ab599a9)
+
+### Fixed (2026-11-01, bk-close and review loop)
+- bk-close: a second handoff on the same day is written as `docs/handoff/<date>-<topic>.md`, so the first one is never overwritten. (01f8981)
+- `scripts/review-loop.cjs`: findings written without a leading bullet are now handed back to the next round. (654385c)
+- `scripts/review-loop.cjs`: only a real exclude line counts as excluding `.review-loop.md` from git; a comment line or a line merely containing the path no longer passes. (654385c)
+
+### Fixed (2026-10-29, activation and scripts)
+- The activation script no longer takes the word after `--dry-run`, `--no-git-exclude` or `--no-pull` as the flag's value, so the project argument is kept. (207f9ac, merged in 3f99471)
+- Antigravity install: `--dry-run install` keeps its command. (d8f477e, merged in 3f99471)
+- Session state lookup compares the working directory without regard to case on Windows only; pruning keeps the session's own state file however long it sat idle; the `--session` path of `record-guardrail.cjs` prunes stale state files too. (d8f477e, 3f99471)
+
+### Added (2026-10-28, review loop)
+- bk-review runs a review loop that converges: `scripts/review-loop.cjs` keeps the round number, a snapshot of the reviewed tree and every posted finding in `.review-loop.md` (git-ignored, reset by the next commit). Round 1 reviews at full depth, later rounds only the fix diff, and no finding is posted twice. (9268d2e)
+- Round 4 on an ordinary change exits 3 unless `--beyond-cap` is given; hot paths beyond the cap only on the owner's word. bk-build runs the loop unasked; bk-ship never stages the file; the Antigravity copy carries the script. (9268d2e)
+- Not compared with the source skills ("not compared") at the time of the commit. (9268d2e)
+
+### Changed (2026-10-28, review loop)
+- bk-review tells the host to run the loop script as a command of its own, and if it still cannot run, to keep `.review-loop.md` by hand in its format. (103f286)
+- A loop does not survive a commit: where fixes are commits, bk-build's executing reference has the controller keep each task's posted findings and hand them, with the fix's commit range, to the next fresh reviewer (not compared with the sources, not measured). (59423b9)
+
+### Changed (2026-10-15, bk-spec)
+- bk-spec step 1 now runs `detect-stack` (unless its output is already in the session) and opens every file the profile lists under `stackFiles`, from `bk-build/references/stacks/`, before reading code; an empty list is said, not skipped. The hand-back lists the `stackFiles` and the files opened. (bc541c1)
+- Measured on node-01 and py-01 (claude-sonnet-5-5, host 2.1.291): the stack file was opened in 47 of 48 K-after sessions against 5 of 48 K-before, p = 3.6e-20 (entry 52 audit). (bc541c1)
+
 ### Changed (2026-10-09, site rewrite)
 - The site is rewritten in the author's own first-person voice, with an English-only page and a Vietnamese-only page (proper names, commands and verbatim test prompts excepted). Type is Be Vietnam Pro, which has full Vietnamese glyph coverage, with JetBrains Mono for code. The palette is chart-paper and navy, with teal for ACT and red for COUNCIL stops.
 - Three reviews used different models: English voice, Vietnamese voice, and facts plus technical checks. Fixes:
