@@ -18,7 +18,7 @@ The usual setup is a pile — a workflow pack, a review pack, a TDD pack, the ve
 
 ## Say it the way you'd say it to a colleague
 
-No slash commands to memorise. Every skill carries trigger phrases in English and Vietnamese. 44 of the 96 prompts in today's activation test set are Vietnamese; on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship), routing measured precision and recall ≥ 0.9 on Claude Code and Antigravity 2.0 on 2026-09-16/17 (Claude Code: recall 0.958, precision 1.000). That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf`; their prompts are in the set but not yet re-run. Routing is not a measure of code quality. Real prompts from the test set:
+No slash commands to memorise. Every skill carries trigger phrases in English and Vietnamese. 44 of the 96 prompts in today's activation test set are Vietnamese; on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship), routing measured precision and recall ≥ 0.9 on Claude Code and Antigravity 2.0 on 2026-09-16/17 (Claude Code: recall 0.958, precision 1.000). That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf`; their prompts are in the set. The whole set of 96 ran on Claude Code on 2026-12-09: 95 of 96 routed as labelled (Antigravity not yet rerun). Routing is not a measure of code quality. Real prompts from the test set:
 
 | You say | Opens |
 |---|---|

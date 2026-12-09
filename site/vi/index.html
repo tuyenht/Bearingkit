@@ -134,7 +134,7 @@
     </div>
     <h3>Những gì đã đo được</h3>
     <div class="story">
-      <p>Phần đã đo là routing, tức là một yêu cầu có mở đúng skill hay không. Bộ lõi 60 câu gồm sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship. Lần đo ngày 16–17/09/2026 cho precision và recall từ 0,9 trở lên trên cả hai agent; riêng Claude Code: recall 0,958, precision 1,000. Lần đo đó có trước <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> và <code>bk-perf</code>; mỗi skill này đã được kiểm trên các câu liên quan khi thêm vào, nhưng cả bộ 96 câu chưa lần nào được chạy trọn. Route đúng skill chưa nói lên điều gì về chất lượng code làm ra sau đó. Vài câu trong phần đã đo:</p>
+      <p>Phần đã đo là routing, tức là một yêu cầu có mở đúng skill hay không. Bộ lõi 60 câu gồm sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship. Lần đo ngày 16–17/09/2026 cho precision và recall từ 0,9 trở lên trên cả hai agent; riêng Claude Code: recall 0,958, precision 1,000. Lần đo đó có trước <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> và <code>bk-perf</code>; mỗi skill này đã được kiểm trên các câu liên quan khi thêm vào, và ngày 2026-12-09 cả bộ 96 câu đã chạy trọn trên Claude Code: 95/96 câu mở đúng skill như nhãn, không câu nào mở skill khi không cần. Antigravity chưa chạy lại. Route đúng skill chưa nói lên điều gì về chất lượng code làm ra sau đó. Vài câu trong phần đã đo:</p>
     </div>
     <ul class="prompts">
       <li><q>Thêm xuất CSV cho trang hóa đơn.</q><code>bk-spec</code></li>
@@ -143,7 +143,7 @@
       <li><q>Xong phần xuất hóa đơn rồi, ship đi.</q><code>bk-ship</code></li>
     </ul>
     <div class="story">
-      <p>Tôi cũng so từng skill với chính gói nguồn của nó: cùng bài, cùng code ban đầu, cùng model và agent, mẫu còn nhỏ. Phần lớn không thấy khác biệt rõ; một bài lập kế hoạch với một model nghiêng về Bearingkit. So với nguồn, chi phí tuỳ bài: gần như ngang nhau ở một bài sửa lỗi, khoảng 1,3 lần ở bài lập kế hoạch, và 2,9 đến 3,9 lần ở một bài review. So với không dùng skill nào, mức tốn là khoảng 1,9 đến 2,5 lần trên ba bài với Sonnet, và khoảng 7 lần trên một bài review dùng Opus.</p>
+      <p>Tôi cũng so từng skill với chính gói nguồn của nó: cùng bài, cùng code ban đầu, cùng model và agent, mẫu còn nhỏ. Phần lớn không thấy khác biệt rõ; một bài lập kế hoạch với một model nghiêng về Bearingkit. So với nguồn, chi phí tuỳ bài: gần như ngang nhau ở một bài sửa lỗi, khoảng 1,3 lần ở bài lập kế hoạch, và 2,9 đến 3,9 lần ở một bài review. So với không dùng skill nào, mức tốn là khoảng 1,9 đến 2,5 lần trên ba bài với Sonnet (số 2,5 đo trên bản cũ của skill sửa lỗi), và khoảng 7 lần trên một bài review dùng Opus.</p>
     </div>
     <div class="callout">
       <h3>Chưa chứng minh được</h3>
