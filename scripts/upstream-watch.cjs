@@ -191,9 +191,12 @@ function ensureCache(ctx, source) {
 function remoteFlags(ctx) {
   // core.askPass set empty: git then runs no askpass program, whatever a config file names (with the two askpass
   // variables removed in gitEnv). A user's `url.<base>.insteadOf` in a config file can still rewrite a URL that passed
-  // the policy; the owner's own configuration is trusted here.
+  // the policy; the owner's own configuration is trusted here. A fetch ends with `git maintenance run --auto`, which by
+  // default detaches and can still be writing in the cache after the command has returned; the two autoDetach flags
+  // keep it in the foreground, so it finishes (or does nothing, below its thresholds) inside the fetch it follows.
   const f = ['-c', 'protocol.allow=never', '-c', 'protocol.https.allow=always', '-c', `core.hooksPath=${ctx.emptyDir}`, '-c', 'core.askPass=',
-    '-c', 'transfer.fsckObjects=true', '-c', 'fetch.recurseSubmodules=false', '-c', 'submodule.recurse=false'];
+    '-c', 'transfer.fsckObjects=true', '-c', 'fetch.recurseSubmodules=false', '-c', 'submodule.recurse=false',
+    '-c', 'maintenance.autoDetach=false', '-c', 'gc.autoDetach=false'];
   if (ctx.allowFile) f.push('-c', 'protocol.file.allow=always');
   return f;
 }

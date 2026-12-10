@@ -363,6 +363,34 @@ test('12. timeout: a remote that hangs reads unreachable after the injected time
   assert.ok(fs.existsSync(res.reportPath));
 });
 
+test('no detached git: with automatic maintenance on, every maintenance a fetch starts runs in the foreground', () => {
+  const r = remote();
+  const base = r.commit({ 'a.txt': 'one\n' });
+  r.commit({ 'a.txt': 'two\n' }, 'drift', base);
+  const root = kitRoot([source('o/fg', { sha: base, tracked: ['a.txt'] })]);
+  const dir = tmpdir('bk-uw-trace-');
+  const emptyGlobal = path.join(dir, 'empty-gitconfig');
+  fs.writeFileSync(emptyGlobal, '');
+  const trace = path.join(dir, 'trace.txt');
+  const driver = path.join(dir, 'drive.cjs');
+  fs.writeFileSync(driver, [
+    `const uw = require(${JSON.stringify(SCRIPT)});`,
+    'const cfg = JSON.parse(process.argv[2]);',
+    "const res = uw.run({ root: cfg.root, reportDir: cfg.reportDir, now: () => new Date('2026-11-19T12:00:00Z'), allowFile: true, resolve: (u) => cfg.map[u] });",
+    'process.stdout.write(JSON.stringify(res.rows.map((x) => x.status)));',
+  ].join('\n'));
+  const home = tmpdir('bk-uw-home-');
+  // This file's own config turns maintenance off; here git's defaults are back (an empty global config), so the
+  // command's own flags are what decide.
+  const out = spawnSync(process.execPath, [driver, JSON.stringify({ root, reportDir: tmpdir('bk-uw-report-'), map: { 'https://github.com/o/fg': r.url } })],
+    { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, GIT_CONFIG_GLOBAL: emptyGlobal, GIT_TRACE: trace } });
+  assert.equal(out.status, 0, out.stderr);
+  assert.deepEqual(JSON.parse(out.stdout), ['moved']);
+  const starts = fs.readFileSync(trace, 'utf8').split('\n').filter((l) => /built-in: git maintenance run --auto/.test(l));
+  assert.ok(starts.length > 0, 'the fetches started automatic maintenance, so the check is not vacuous');
+  for (const l of starts) assert.match(l, /--no-detach/, l);
+});
+
 test('14. base missing: a sha absent from the remote reads base-missing, not moved', () => {
   const r = remote();
   r.commit({ 'a.txt': 'one\n' });

@@ -120,6 +120,8 @@ node --test tests/*.test.cjs
 node bin/bearingkit.cjs evals --config-dir <isolated Claude profile>
 ```
 
+In PowerShell, or with `npm test`, this needs Node 21+; bash expands the glob itself.
+
 Design: `docs/specs/2026-09-11-bearingkit-v2-design.md`. Session state for contributors: the newest file in `docs/handoff/`. Working agreement: `AGENTS.md`.
 
 ## License
