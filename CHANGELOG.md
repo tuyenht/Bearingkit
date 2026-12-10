@@ -4,6 +4,10 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Changed (2026-12-10, site and README routing line)
+- Site and README (English and Vietnamese) no longer say the 96-prompt routing set has never run as a whole: the whole set ran on Claude Code on 2026-12-09, 95 of 96 routed as labelled; Antigravity has not been rerun. (2077c02, 45df1c4, merged in 8cb9f5e)
+- The site's cost against using no skill, "about 1.9 to 2.5 times", now says the 2.5 was measured on an earlier version of the debugging skill. (2077c02, merged in 8cb9f5e)
+
 ### Changed (2026-12-09, site and README cost figures)
 - Site and README (English and Vietnamese) now state cost against the sources per task (level, 1.3x, 2.9-3.9x median cost) in place of "1.3 to 3 times the tokens", and 1.9 to 2.5x against no skill. (37b0b45, merged in f76b701)
 - The test count is given as 974. (37b0b45, f76b701)
