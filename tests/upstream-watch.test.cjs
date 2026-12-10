@@ -19,6 +19,12 @@ const BIN = path.join(ROOT, 'bin', 'bearingkit.cjs');
 const SCRIPT = path.join(ROOT, 'scripts', 'upstream-watch.cjs');
 const NOW = () => new Date('2026-11-19T12:00:00Z');
 const DATE = '2026-11-19';
+// Each `git fetch` starts `git maintenance run --auto --detach`, a process that can still write in a cache (a
+// `tmp_idx_*` under objects/pack) after the command under test has returned; test 7 once walked such a file as it
+// vanished (CI, ubuntu, git 2.56.1, 2026-12-07). Every git run of this file, the command's included, reads a global
+// config that turns automatic maintenance off, so no git process outlives the call that started it.
+process.env.GIT_CONFIG_GLOBAL = path.join(tmpdir('bk-uw-gitconfig-'), 'gitconfig');
+fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, '[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n');
 const GIT_ENV = {
   ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't',
   GIT_COMMITTER_EMAIL: 't@example.invalid', GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
