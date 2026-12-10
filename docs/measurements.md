@@ -22,7 +22,7 @@ Last checked on 2026-12-08, at `d643eb7`: every row of "Counts", the routing sec
 
 - Measured on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship).
 - Claude Code, 2026-09-16: recall 0.958, precision 1.000. Antigravity 2.0, 2026-09-17, rescored 2026-09-20: recall and precision 0.979.
-- That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf` (their design files in `docs/specs/` are dated 2026-09-18 to 2026-09-23). Each was checked when it was added, on Claude Code, on the prompts around it (for example `bk-db` 15 of 15 and `bk-map` 22 of 23 routed as labelled; line 3 of each design file). The 96-prompt set has not been run as a whole on either agent; a full rerun on both is planned for the v0.3 gate and has not started (`docs/autopilot/decisions.md` entry 138).
+- That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf` (their design files in `docs/specs/` are dated 2026-09-18 to 2026-09-23). Each was checked when it was added, on Claude Code, on the prompts around it (for example `bk-db` 15 of 15 and `bk-map` 22 of 23 routed as labelled; line 3 of each design file). The whole 96-prompt set ran on Claude Code on 2026-12-09 (host 2.1.332, Sonnet): 95 of 96 as labelled, 0 false activations; the 60-prompt core 59 of 60 against 58 of 60 in September, the 36 newer prompts 36 of 36 (`docs/autopilot/decisions.md` entry 146). Antigravity has not been rerun (the owner's run for the v0.3 gate).
 - The four prompts the site shows (`feat-en-01`, `bug-en-01`, `rev-en-04`, `ship-en-03`, and `feat-vi-01`, `bug-vi-01`, `rev-vi-04`, `ship-vi-03` on the Vietnamese page) are in the core 60 and none is among the misses of the 2026-09-16/17 run on either agent. In the earlier run of 2026-09-10, `feat-en-01`, `rev-vi-04` and `ship-vi-03` were misses, fixed by changes to the skills' cues before that run (`docs/compat/phase-1-gate.md`, lines 38, 39 and 92; `ship-vi-03` then had other wording).
 - Record: [`docs/compat/2026-09-16-daily-driver-gate.md`](compat/2026-09-16-daily-driver-gate.md).
 - Routing says nothing about the quality of the code that follows.
@@ -56,7 +56,7 @@ Every ratio below is of median cost per session (USD, as the host estimates it) 
   - `debug-01`: 2.5 times (0.330 against 0.131 USD), with the `bk-debug` text before `77de975`; no floor ran beside the `77de975` text. An earlier, unregistered observation on another text gave 0.335 against 0.124 to 0.129 ([`2026-09-25-bk-debug-design.md`](specs/2026-09-25-bk-debug-design.md), line 150). Benchmark design, lines 302 and 304.
   - `review-01`, which uses an Opus reviewer: 7 times (4.4 times in tokens). Benchmark design, line 483.
   - Recorded, not quoted on the site: `plan-01` (`claude-sonnet-5-5`), 2.65 times (bk-plan design, line 579). The site's "three tasks" are `build-01`, `test-01` and `debug-01`.
-- The site's 1.9 to 2.5 mixes two texts: the 2.5 is `debug-01` on its earlier text, while its "about the same" against the sources is on the current one.
+- The site's 1.9 to 2.5 mixes two texts: the 2.5 is `debug-01` on its earlier text, while its "about the same" against the sources is on the current one. The site says so beside the range (both languages).
 
 ## Not shown
 

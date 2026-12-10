@@ -18,7 +18,7 @@ Cách thường gặp là cài cả đống: gói quy trình, gói rà code, gó
 
 ## Nói như nói với đồng nghiệp
 
-Không phải nhớ lệnh gạch chéo. Mỗi skill có cụm từ kích hoạt bằng tiếng Việt và tiếng Anh. 44 trên 96 câu trong bộ test kích hoạt hiện nay là tiếng Việt; trên bộ lõi 60 câu (sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship), điều hướng đạt precision và recall ≥ 0,9 trên Claude Code và Antigravity 2.0, đo ngày 16–17/09/2026 (Claude Code: recall 0,958, precision 1,000). Lần đo đó có trước `bk-db`, `bk-ops`, `bk-map`, `bk-research` và `bk-perf`; câu cho các skill này đã có trong bộ test nhưng chưa đo lại. Routing không phải thước đo chất lượng code. Câu thật trong bộ test:
+Không phải nhớ lệnh gạch chéo. Mỗi skill có cụm từ kích hoạt bằng tiếng Việt và tiếng Anh. 44 trên 96 câu trong bộ test kích hoạt hiện nay là tiếng Việt; trên bộ lõi 60 câu (sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship), điều hướng đạt precision và recall ≥ 0,9 trên Claude Code và Antigravity 2.0, đo ngày 16–17/09/2026 (Claude Code: recall 0,958, precision 1,000). Lần đo đó có trước `bk-db`, `bk-ops`, `bk-map`, `bk-research` và `bk-perf`; câu cho các skill này đã có trong bộ test. Cả bộ 96 câu đã chạy trên Claude Code ngày 2026-12-09: 95/96 câu route đúng nhãn (Antigravity chưa chạy lại). Routing không phải thước đo chất lượng code. Câu thật trong bộ test:
 
 | Bạn nói | Skill được mở |
 |---|---|

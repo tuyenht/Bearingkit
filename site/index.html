@@ -134,7 +134,7 @@
     </div>
     <h3>What has been measured</h3>
     <div class="story">
-      <p>What has been measured is routing: whether a request opens the right skill. The core set is 60 prompts across six kinds of request (question, small change, feature, bug, review, ship), measured on 2026-09-16 and 17: precision and recall at least 0.9 on both agents; on Claude Code, recall 0.958 and precision 1.000. That run predates <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> and <code>bk-perf</code>; each newer skill was checked on the prompts around it when it was added, but the 96-prompt set has not yet been run as a whole. Routing correctly says nothing yet about the code that follows. Prompts from the measured set:</p>
+      <p>What has been measured is routing: whether a request opens the right skill. The core set is 60 prompts across six kinds of request (question, small change, feature, bug, review, ship), measured on 2026-09-16 and 17: precision and recall at least 0.9 on both agents; on Claude Code, recall 0.958 and precision 1.000. That run predates <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> and <code>bk-perf</code>; each newer skill was checked on the prompts around it when it was added, and on 2026-12-09 the whole 96-prompt set ran on Claude Code: 95 of 96 routed as labelled, with no skill opened where none was wanted. Antigravity has not been rerun yet. Routing correctly says nothing yet about the code that follows. Prompts from the measured set:</p>
     </div>
     <ul class="prompts">
       <li><q>Add CSV export to the invoices page.</q><code>bk-spec</code></li>
@@ -143,7 +143,7 @@
       <li><q>Ship the invoice export.</q><code>bk-ship</code></li>
     </ul>
     <div class="story">
-      <p>I also compared skills one at a time with the packs they came from: same task, starting code, model and agent, with small samples. Most showed no clear difference; one planning task with one model favored Bearingkit. Against its sources, the cost depended on the task: about the same on a debugging task, about 1.3 times on the planning task, and 2.9 to 3.9 times on a review task. Against using no skill at all, it cost about 1.9 to 2.5 times on three tasks with Sonnet, and about 7 times on one review task with an Opus reviewer.</p>
+      <p>I also compared skills one at a time with the packs they came from: same task, starting code, model and agent, with small samples. Most showed no clear difference; one planning task with one model favored Bearingkit. Against its sources, the cost depended on the task: about the same on a debugging task, about 1.3 times on the planning task, and 2.9 to 3.9 times on a review task. Against using no skill at all, it cost about 1.9 to 2.5 times on three tasks with Sonnet (the 2.5 measured on an earlier version of the debugging skill), and about 7 times on one review task with an Opus reviewer.</p>
     </div>
     <div class="callout">
       <h3>Not shown yet</h3>
