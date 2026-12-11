@@ -39,16 +39,22 @@ function client(ws, { timeoutMs = 60000 } = {}) {
   return { send, evaluate, close: () => ws.close() };
 }
 
+// The app's own page is served over http(s); Antigravity 2.37 also keeps `data:` pages open (its loading screen and a
+// blank one), and the order of the list changes between reads, so the first page is not always the app.
+function pickPage(list) {
+  return list.find((t) => t.type === 'page' && /^https?:/.test(t.url || '')) || list.find((t) => t.type === 'page') || list[0];
+}
+
 async function connect(port = 1405, opts) {
   const list = await getJson(`http://127.0.0.1:${port}/json/list`);
-  const page = list.find((t) => t.type === 'page') || list[0];
+  const page = pickPage(list);
   if (!page) throw new Error('no page target');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   return { page, ...client(ws, opts) };
 }
 
-module.exports = { connect, getJson, client };
+module.exports = { connect, getJson, client, pickPage };
 
 if (require.main === module) {
   (async () => {

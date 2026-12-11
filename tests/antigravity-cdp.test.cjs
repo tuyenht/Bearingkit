@@ -41,3 +41,16 @@ test('a request nobody answers is rejected after the timeout', async () => {
   const c = client(ws, { timeoutMs: 30 });
   await assert.rejects(c.send('Runtime.evaluate', {}), /timed out after 30 ms/);
 });
+
+// Antigravity 2.37 (2026-12-11) keeps `data:` pages open beside the app and lists them in a changing order; the
+// driver must attach to the app's own http(s) page whatever comes first.
+test('the page picked is the app, not a data: page listed before it', () => {
+  const { pickPage } = require('../scripts/antigravity/cdp.cjs');
+  const app = { type: 'page', url: 'https://127.0.0.1:51719/' };
+  const loading = { type: 'page', url: 'data:text/html;charset=utf-8,%0A' };
+  const blank = { type: 'page', url: 'data:text/html,<!doctype html>' };
+  const frame = { type: 'iframe', url: 'plugin://swarm--swarm_board-4091/' };
+  assert.equal(pickPage([loading, app, frame, blank]), app);
+  assert.equal(pickPage([frame, blank, app]), app);
+  assert.equal(pickPage([frame, blank]), blank, 'with no http(s) page, the first page as before');
+});
