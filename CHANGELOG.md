@@ -4,6 +4,19 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Known issue (2026-12-12, Antigravity 2.39)
+- `bearingkit activate --host antigravity` loads nothing on Antigravity 2.39: the app refuses a `.agents/plugins.json` entry outside the workspace (`escapes workspace root` in its language server log), so the store under `~/.bearingkit` is never read. A copy of the kit at `<project>/.agents/plugins/bearingkit` loads all its skills. The fix to `activate` waits on the owner's decision; `docs/hosts.md` describes it (entry 155). (8b7c763)
+
+### Measured (2026-12-12, Antigravity half of the v0.3 gate)
+- On Antigravity 2.39.0 with Gemini 4 Neon Medium, through a kit copy inside the workspace: acceptance 2 of 2; on the 60-prompt core set 58 of 60 routed as labelled, with 2 false activations against 1 in September, so the gate's routing row is not met on Antigravity under the reading approved before the data; the 36 newer prompts 36 of 36. A different model from the September baseline, so not the same conditions (entry 155). (8b7c763, a5b6eb3)
+
+### Fixed (2026-12-10 to 12-12, eval harness and upstream-watch)
+- Antigravity eval driver: attaches to the app's own page rather than a `data:` page listed before it (2f4b967); emulates focus, so typing works while the app window is not in front; the scorer recognises the hook note that 2.39 records as a system message; the hook no longer hands a queued prompt to a sub-conversation the model opens itself (8b7c763).
+- `bearingkit upstream-watch`: git maintenance after a fetch runs in the foreground, so no detached process outlives the command (a39cf49); its tests turn automatic maintenance off (7f0b071).
+
+### Added (2026-12-10, row 6 scorer)
+- `evals/analysis/v03-activation-score.cjs`, the script that scores the gate's routing row, with tests. (c58be3d)
+
 ### Changed (2026-12-10, site and README routing line)
 - Site and README (English and Vietnamese) no longer say the 96-prompt routing set has never run as a whole: the whole set ran on Claude Code on 2026-12-09, 95 of 96 routed as labelled; Antigravity has not been rerun. (2077c02, 45df1c4, merged in 8cb9f5e)
 - The site's cost against using no skill, "about 1.9 to 2.5 times", now says the 2.5 was measured on an earlier version of the debugging skill. (2077c02, merged in 8cb9f5e)
