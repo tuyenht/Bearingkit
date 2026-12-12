@@ -5,18 +5,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { tmpdir } = require('./fixtures/tmpdir.cjs');
 const { spawnSync } = require('node:child_process');
-const { activate, deactivate, status, storePath, PLUGIN_ID, AGENTS_FILE, CLAUDE_FILE } = require('../scripts/activation.cjs');
+const { activate, deactivate, status, storePath, storeEntry, registryFile, PLUGIN_ID, AGENTS_FILE, CLAUDE_FILE, PROJECT_COPY, EXCLUDE_HEAD } = require('../scripts/activation.cjs');
+const ROOT = path.join(__dirname, '..');
+const copyOf = (project) => path.join(project, ...PROJECT_COPY);
 
 const tmp = (p) => tmpdir(`bk-${p}-`);
+// The exclude tests are about the kit's own block: a machine-wide git ignore file (this workstation's has
+// `.claude/settings.local.json`) would make them pass without it. Every git the tests and the kit run sees none.
+{ const empty = path.join(tmpdir('bk-gitcfg-'), 'gitconfig'); fs.writeFileSync(empty, ''); process.env.GIT_CONFIG_GLOBAL = empty; process.env.GIT_CONFIG_NOSYSTEM = '1'; }
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const git = (cwd, args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...args], { cwd, encoding: 'utf8' });
 
-// Activation is the one thing the kit writes into a project, so it writes into the host's own file, adds nothing of
-// its own, and takes back exactly what it wrote. Everything else in the file has to survive both ways.
-test('activate writes one entry per host, keeps what the files already hold, and says so once', () => {
+// Antigravity 2.39 refuses a plugins.json entry outside the workspace (decisions entry 155), so for that host activation
+// copies the kit into the project, where the host discovers it by itself; for Claude Code it is still one entry in the
+// host's own file. Whatever else the host files hold survives both ways.
+test('activate copies the kit into the project for Antigravity and enables it for Claude Code, keeping what the files hold', () => {
   const project = tmp('proj');
   const home = tmp('home');
-  const store = storePath(home);
   fs.mkdirSync(path.join(project, '.agents'), { recursive: true });
   fs.writeFileSync(path.join(project, ...AGENTS_FILE), JSON.stringify({ entries: [{ path: '~/team-plugins' }] }, null, 2));
   fs.mkdirSync(path.join(project, '.claude'), { recursive: true });
@@ -24,8 +29,11 @@ test('activate writes one entry per host, keeps what the files already hold, and
 
   const first = activate({ project, home });
   assert.deepEqual(first.actions.map((a) => a.kind), ['+', '+'], 'one write per host');
-  const ag = readJson(path.join(project, ...AGENTS_FILE));
-  assert.deepEqual(ag.entries, [{ path: '~/team-plugins' }, { path: store.replace(/\\/g, '/') }], 'the kit is added after what was there');
+  const copy = copyOf(project);
+  for (const rel of ['.bearingkit-copy', 'plugin.json', path.join('skills', 'bk-spec', 'SKILL.md'), path.join('scripts', 'detect-stack.cjs')]) assert.ok(fs.existsSync(path.join(copy, rel)), rel);
+  // The rule tells the model where the kit is; inside the project is the only place 2.39 lets it read.
+  assert.ok(fs.readFileSync(path.join(copy, 'rules', 'bearingkit.md'), 'utf8').includes('`' + copy + '`'), 'the rule names the copy as the kit root');
+  assert.deepEqual(readJson(path.join(project, ...AGENTS_FILE)), { entries: [{ path: '~/team-plugins' }] }, 'the host file is left as it was');
   const cc = readJson(path.join(project, ...CLAUDE_FILE));
   assert.deepEqual(cc.enabledPlugins, { 'other@market': true, [PLUGIN_ID]: true });
   assert.deepEqual(cc.permissions, { allow: ['Read(//c/x/**)'] }, 'other settings untouched');
@@ -33,24 +41,37 @@ test('activate writes one entry per host, keeps what the files already hold, and
   // Running it again changes nothing and says nothing was written.
   const again = activate({ project, home });
   assert.deepEqual(again.actions.map((a) => a.kind), ['=', '=']);
-  assert.deepEqual(readJson(path.join(project, ...AGENTS_FILE)), ag);
 
   const off = deactivate({ project, home });
   assert.deepEqual(off.actions.map((a) => a.kind), ['-', '-']);
-  assert.deepEqual(readJson(path.join(project, ...AGENTS_FILE)).entries, [{ path: '~/team-plugins' }], 'only the kit entry goes');
+  assert.ok(!fs.existsSync(path.join(project, '.agents', 'plugins')), 'the copy and the folder made for it go');
+  assert.deepEqual(readJson(path.join(project, ...AGENTS_FILE)).entries, [{ path: '~/team-plugins' }], 'the host file stays');
   assert.deepEqual(readJson(path.join(project, ...CLAUDE_FILE)).enabledPlugins, { 'other@market': true });
   assert.deepEqual(deactivate({ project, home }).actions.map((a) => a.kind), ['=', '=']);
+});
+
+// A copy older than the checkout is refreshed by activate, the same as by update.
+test('activate refreshes a copy older than the checkout', () => {
+  const project = tmp('projS');
+  const home = tmp('homeS');
+  activate({ project, home, host: 'antigravity' });
+  const skill = path.join(copyOf(project), 'skills', 'bk-spec', 'SKILL.md');
+  fs.writeFileSync(skill, 'stale');
+  assert.equal(status({ project, home, root: ROOT }).hosts.antigravity.current, false);
+  assert.deepEqual(activate({ project, home, host: 'antigravity' }).actions.map((a) => a.kind), ['+']);
+  assert.equal(fs.readFileSync(skill, 'utf8'), fs.readFileSync(path.join(ROOT, 'skills', 'bk-spec', 'SKILL.md'), 'utf8'));
+  assert.equal(status({ project, home, root: ROOT }).hosts.antigravity.current, true);
 });
 
 test('a project with neither file gets them, and deactivate leaves no trace of the kit', () => {
   const project = tmp('proj2');
   const home = tmp('home2');
   activate({ project, home });
-  assert.ok(fs.existsSync(path.join(project, ...AGENTS_FILE)));
+  assert.ok(fs.existsSync(path.join(copyOf(project), '.bearingkit-copy')));
+  assert.ok(!fs.existsSync(path.join(project, ...AGENTS_FILE)), 'no declaration: the host finds the copy by itself');
   assert.ok(fs.existsSync(path.join(project, ...CLAUDE_FILE)));
   deactivate({ project, home });
-  // Files the kit created and emptied go, and so do the folders it made for them.
-  assert.ok(!fs.existsSync(path.join(project, ...AGENTS_FILE)), 'the file the kit created is removed when it is empty');
+  // What the kit created goes, and so do the folders it made for it.
   assert.ok(!fs.existsSync(path.join(project, '.agents')));
   assert.ok(!fs.existsSync(path.join(project, ...CLAUDE_FILE)));
   assert.ok(!fs.existsSync(path.join(project, '.claude')));
@@ -63,6 +84,7 @@ test('--dry-run says what it would do and writes nothing; --host does one host o
   const dry = activate({ project, home, dryRun: true });
   assert.deepEqual(dry.actions.map((a) => a.kind), ['+', '+']);
   assert.deepEqual(fs.readdirSync(project), [], 'a dry run writes nothing');
+  assert.ok(!fs.existsSync(path.join(home, '.bearingkit')), 'not even the list of activated projects');
   const one = activate({ project, home, host: 'claude' });
   assert.deepEqual(one.actions.map((a) => a.host), ['claude']);
   assert.ok(fs.existsSync(path.join(project, ...CLAUDE_FILE)));
@@ -79,11 +101,11 @@ test('in a git repository the two paths are ignored locally, and deactivate remo
   git(project, ['init', '-q']);
   const ignored = (rel) => git(project, ['check-ignore', '-q', rel]).status === 0;
   activate({ project, home });
-  assert.ok(ignored('.agents/plugins.json'), 'the Antigravity file is ignored in this clone');
+  assert.ok(ignored('.agents/plugins/bearingkit'), 'the copy is ignored in this clone');
   assert.ok(ignored('.claude/settings.local.json'), 'the Claude Code file is ignored in this clone');
   assert.equal(git(project, ['status', '--porcelain']).stdout, '', 'nothing new shows up in git status');
   deactivate({ project, home });
-  assert.ok(!ignored('.agents/plugins.json'), 'the block is taken back');
+  assert.ok(!ignored('.agents/plugins/bearingkit'), 'the block is taken back');
   const exclude = fs.readFileSync(path.join(project, '.git', 'info', 'exclude'), 'utf8');
   assert.doesNotMatch(exclude, /bearingkit/i);
 
@@ -120,6 +142,7 @@ test('the six commands run from bin, with the same flags and the same three line
   const on = run('status', '--project', project);
   assert.match(on.stdout, /antigravity: on/);
   assert.match(on.stdout, /claude: on/);
+  assert.doesNotMatch(run('activate', '--project', tmp('proj8b')).stdout, /store is not installed/, 'the copy does not need the store');
   assert.equal(run('deactivate', '--project', project).status, 0);
   assert.deepEqual(fs.readdirSync(project), []);
 
@@ -166,6 +189,7 @@ test('a host file that is not valid JSON stops the command and is left exactly a
     fs.writeFileSync(file, '{ "entries": [  // half an edit\n');
     assert.throws(() => activate({ project, home }), /not valid JSON/);
     assert.equal(fs.readFileSync(file, 'utf8'), '{ "entries": [  // half an edit\n');
+    assert.ok(!fs.existsSync(copyOf(project)), 'nothing is copied when the command stops');
     assert.throws(() => deactivate({ project, home }), /not valid JSON/);
     // status only reads, so it reports the broken file instead of throwing.
     const s = status({ project, home, root: path.join(__dirname, '..') });
@@ -218,27 +242,132 @@ test('deactivating one host leaves the other host ignored', () => {
   const ignored = (rel) => git(project, ['check-ignore', '-q', rel]).status === 0;
   activate({ project, home });
   deactivate({ project, home, host: 'claude' });
-  assert.ok(ignored('.agents/plugins.json'), 'the host still switched on keeps its file ignored');
+  assert.ok(ignored('.agents/plugins/bearingkit'), 'the host still switched on keeps its copy ignored');
   assert.equal(git(project, ['status', '--porcelain']).stdout, '', 'and nothing new shows up in git status');
   deactivate({ project, home, host: 'antigravity' });
   assert.doesNotMatch(fs.readFileSync(path.join(project, '.git', 'info', 'exclude'), 'utf8'), /bearingkit/i, 'the last one out removes the block');
 });
 
-// A store installed somewhere else (--dest) has to be the path a project then names; otherwise activate writes an
-// entry pointing at a store that is not there.
-test('--dest is the store activate names and status reads', () => {
-  const project = tmp('proj13');
+// Projects activated before 2.39 name the store in plugins.json, which 2.39 refuses. activate and deactivate take that
+// entry out (the one --dest names, or the default store), and deactivate takes out its old ignore line too.
+test('an old entry naming the store is taken out, --dest included, and so is its ignore line', () => {
   const home = tmp('home13');
-  const root = path.join(__dirname, '..');
   const dest = path.join(tmp('customstore'), 'kit');
-  require('../scripts/antigravity.cjs').install({ root, dest });
-  activate({ project, home, dest, host: 'antigravity' });
-  const entry = JSON.parse(fs.readFileSync(path.join(project, ...AGENTS_FILE), 'utf8')).entries[0].path;
-  assert.equal(entry, dest.replace(/\\/g, '/'));
-  const s = status({ project, home, root, dest });
-  assert.deepEqual([s.store.present, s.hosts.antigravity.activated], [true, true]);
-  deactivate({ project, home, dest, host: 'antigravity' });
-  assert.ok(!fs.existsSync(path.join(project, ...AGENTS_FILE)), 'and it is the entry that goes');
+  const project = tmp('proj13');
+  fs.mkdirSync(path.join(project, '.agents'), { recursive: true });
+  fs.writeFileSync(path.join(project, ...AGENTS_FILE), JSON.stringify({ entries: [{ path: '~/team' }, { path: dest.replace(/\\/g, '/') }] }));
+  assert.equal(status({ project, home, root: ROOT, dest }).hosts.antigravity.legacy, true, 'status sees the old entry');
+  assert.deepEqual(activate({ project, home, dest, host: 'antigravity' }).actions.map((a) => a.kind), ['+', '-']);
+  assert.deepEqual(readJson(path.join(project, ...AGENTS_FILE)).entries, [{ path: '~/team' }]);
+  assert.equal(status({ project, home, root: ROOT, dest }).hosts.antigravity.legacy, false);
+
+  const old = tmp('proj13b');
+  git(old, ['init', '-q']);
+  fs.mkdirSync(path.join(old, '.agents'), { recursive: true });
+  fs.writeFileSync(path.join(old, ...AGENTS_FILE), JSON.stringify({ entries: [{ path: storeEntry(home) }] }));
+  fs.appendFileSync(path.join(old, '.git', 'info', 'exclude'), `${EXCLUDE_HEAD}\n/.agents/plugins.json\n`);
+  assert.deepEqual(deactivate({ project: old, home, host: 'antigravity' }).actions.map((a) => a.kind), ['=', '-', '-']);
+  assert.ok(!fs.existsSync(path.join(old, '.agents')), 'the file held only the old entry, so it goes with its folder');
+  assert.doesNotMatch(fs.readFileSync(path.join(old, '.git', 'info', 'exclude'), 'utf8'), /bearingkit/i);
+});
+
+// The copy path is the one place the kit deletes inside a project, so it deletes only a real folder that carries its
+// marker and resolves inside the project. A junction there may point at the store; deleting through it would empty it.
+test('a folder at the copy path that the kit did not make is refused and left alone, a link included', () => {
+  const home = tmp('homeF');
+  const project = tmp('projF');
+  fs.mkdirSync(copyOf(project), { recursive: true });
+  fs.writeFileSync(path.join(copyOf(project), 'mine.txt'), 'mine');
+  assert.throws(() => activate({ project, home, host: 'antigravity' }), /not made by bearingkit/);
+  assert.deepEqual(deactivate({ project, home, host: 'antigravity' }).actions.map((a) => a.kind), ['!']);
+  assert.equal(fs.readFileSync(path.join(copyOf(project), 'mine.txt'), 'utf8'), 'mine');
+
+  const store = storePath(home);
+  require('../scripts/antigravity.cjs').install({ root: ROOT, dest: store });
+  const linked = tmp('projJ');
+  fs.mkdirSync(path.join(linked, '.agents', 'plugins'), { recursive: true });
+  fs.symlinkSync(store, copyOf(linked), 'junction');
+  assert.equal(status({ project: linked, home, root: ROOT }).hosts.antigravity.activated, false, 'a link is not a copy');
+  assert.throws(() => activate({ project: linked, home, host: 'antigravity' }), /not made by bearingkit/);
+  assert.deepEqual(deactivate({ project: linked, home, host: 'antigravity' }).actions.map((a) => a.kind), ['!']);
+  assert.ok(fs.existsSync(path.join(store, 'skills', 'bk-spec', 'SKILL.md')), 'the store behind the link is untouched');
+  assert.ok(fs.lstatSync(copyOf(linked)).isSymbolicLink(), 'and so is the link');
+
+  const outside = tmp('outside');
+  const leaky = tmp('projL');
+  fs.mkdirSync(path.join(leaky, '.agents'));
+  fs.symlinkSync(outside, path.join(leaky, '.agents', 'plugins'), 'junction');
+  assert.throws(() => activate({ project: leaky, home, host: 'antigravity' }), /outside/);
+  assert.deepEqual(fs.readdirSync(outside), [], 'nothing is written through a folder that leads out of the project');
+});
+
+// update can only refresh the copies it knows about, so activate keeps a list under the kit's own home, in a folder of
+// its own (record-guardrail prunes the state folder's top-level files). Only activate and deactivate write it.
+test('the projects activated for Antigravity are listed under the kit home, and a broken list is refused', () => {
+  const home = tmp('homeR');
+  const [a, b] = [tmp('projRa'), tmp('projRb')];
+  const file = registryFile(home);
+  const list = () => readJson(file).projects;
+  const norm = (p) => path.resolve(p).replace(/\\/g, '/');
+  activate({ project: a, home, host: 'antigravity' });
+  activate({ project: b, home, host: 'antigravity' });
+  activate({ project: a, home, host: 'antigravity' });
+  assert.deepEqual(list(), [norm(a), norm(b)], 'each project once');
+  assert.ok(file.startsWith(path.join(home, '.bearingkit', 'state', 'activation')), file);
+  const before = fs.readFileSync(file, 'utf8');
+  status({ project: a, home, root: ROOT });
+  activate({ project: tmp('projRc'), home, host: 'claude' });
+  assert.equal(fs.readFileSync(file, 'utf8'), before, 'status and the Claude Code host leave the list alone');
+  deactivate({ project: a, home, host: 'antigravity' });
+  assert.deepEqual(list(), [norm(b)]);
+  deactivate({ project: b, home, host: 'antigravity' });
+  assert.ok(!fs.existsSync(file), 'the last one out removes the list');
+
+  for (const body of ['{ half', '{"projects":"x"}']) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+    assert.throws(() => activate({ project: a, home, host: 'antigravity' }), /not valid JSON|list of activated projects/);
+    assert.equal(fs.readFileSync(file, 'utf8'), body, 'left as it was');
+    assert.ok(!fs.existsSync(copyOf(a)), 'and nothing copied');
+  }
+});
+
+// update refreshes every listed copy; what it cannot refresh it reports instead of recreating, and one bad project
+// does not stop the rest.
+test('update refreshes the copy in every listed project and reports the ones it cannot', () => {
+  const bin = path.join(__dirname, '..', 'bin', 'bearingkit.cjs');
+  const home = tmp('homeU');
+  const run = (...args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', env: { ...process.env, USERPROFILE: home, HOME: home } });
+  const [stale, gone, missing, foreign, fresh] = ['pUs', 'pUg', 'pUm', 'pUf', 'pUc'].map((p) => tmp(p));
+  for (const p of [stale, gone, missing, foreign, fresh]) assert.equal(run('activate', '--host', 'antigravity', '--project', p).status, 0);
+  const skill = path.join(copyOf(stale), 'skills', 'bk-spec', 'SKILL.md');
+  fs.writeFileSync(skill, 'stale');
+  fs.rmSync(gone, { recursive: true });
+  fs.rmSync(copyOf(missing), { recursive: true });
+  fs.rmSync(path.join(copyOf(foreign), '.bearingkit-copy'));
+  const norm = (p) => path.resolve(p).replace(/\\/g, '/');
+  const line = (out, p) => out.split('\n').find((l) => l.includes(norm(p))) || '';
+
+  const dry = run('update', '--host', 'antigravity', '--no-pull', '--dry-run');
+  assert.equal(dry.status, 0);
+  assert.equal(fs.readFileSync(skill, 'utf8'), 'stale', 'a dry run refreshes nothing');
+  assert.equal(readJson(registryFile(home)).projects.length, 5, 'and keeps the list');
+
+  const up = run('update', '--host', 'antigravity', '--no-pull');
+  assert.equal(up.status, 0, up.stderr);
+  assert.match(line(up.stdout, stale), /^\+ /);
+  assert.equal(fs.readFileSync(skill, 'utf8'), fs.readFileSync(path.join(ROOT, 'skills', 'bk-spec', 'SKILL.md'), 'utf8'));
+  assert.match(line(up.stdout, gone), /^- /);
+  assert.match(line(up.stdout, missing), /^! .*bearingkit activate/);
+  assert.ok(!fs.existsSync(copyOf(missing)), 'a copy someone removed is not recreated');
+  assert.match(line(up.stdout, foreign), /^! /);
+  assert.ok(fs.existsSync(path.join(copyOf(foreign), 'skills')), 'a copy without the marker is left alone');
+  assert.match(line(up.stdout, fresh), /^= /);
+  assert.deepEqual(readJson(registryFile(home)).projects, [stale, missing, foreign, fresh].map(norm), 'only the folder that is gone leaves the list');
+
+  // uninstall removes the store and names the projects that still hold a copy.
+  const un = run('uninstall', '--host', 'antigravity');
+  assert.ok(un.stdout.includes(norm(stale)), un.stdout);
 });
 
 test('status answers three things: is the store there, is it current, is this project on', () => {
@@ -253,7 +382,8 @@ test('status answers three things: is the store there, is it current, is this pr
   activate({ project, home });
   const after = status({ project, home, root });
   assert.deepEqual([after.store.present, after.store.current], [true, true]);
-  assert.deepEqual([after.hosts.antigravity.activated, after.hosts.claude.activated], [true, true]);
+  assert.deepEqual([after.hosts.antigravity.activated, after.hosts.antigravity.current, after.hosts.claude.activated], [true, true, true]);
+  assert.equal(after.hosts.antigravity.file, copyOf(project));
   assert.equal(after.store.path, storePath(home));
 
   // A store older than the checkout is what "update" is for, so status has to see it.
@@ -268,4 +398,95 @@ test('parseArgs keeps the project after a flag that takes no value', () => {
   assert.deepEqual(parseArgs(['--dry-run', 'C:/p']), { _: ['C:/p'], 'dry-run': true });
   assert.deepEqual(parseArgs(['--no-git-exclude', 'C:/p']), { _: ['C:/p'], 'no-git-exclude': true });
   assert.deepEqual(parseArgs(['--no-pull', 'C:/p', '--host', 'claude']), { _: ['C:/p'], 'no-pull': true, host: 'claude' });
+});
+
+// Refreshing and removing a copy both delete its folder first, so a copy holding a file the kit did not write is left
+// alone by every command, and said so.
+test('a copy holding a file the kit did not write is neither refreshed nor removed', () => {
+  const home = tmp('homeE');
+  const project = tmp('projE');
+  activate({ project, home, host: 'antigravity' });
+  const mine = path.join(copyOf(project), 'skills', 'my-notes.md');
+  fs.writeFileSync(mine, 'mine');
+  fs.writeFileSync(path.join(copyOf(project), 'skills', 'bk-spec', 'SKILL.md'), 'stale');
+  assert.throws(() => activate({ project, home, host: 'antigravity' }), /did not put there.*my-notes\.md/);
+  const logs = [];
+  require('../scripts/activation.cjs').refreshProjects({ root: ROOT, home, log: (l) => logs.push(l) });
+  assert.match(logs.join('\n'), /^! .*my-notes\.md/m);
+  assert.deepEqual(deactivate({ project, home, host: 'antigravity' }).actions.map((a) => a.kind), ['!']);
+  assert.equal(fs.readFileSync(mine, 'utf8'), 'mine');
+  const st = status({ project, home, root: ROOT }).hosts.antigravity;
+  assert.deepEqual([st.activated, st.edited, st.foreign], [true, true, false], 'it still loads, and status says why the kit leaves it');
+
+  // In a repository the kept copy stays ignored, or all of it would show up in git status.
+  const repo = tmp('projEg');
+  git(repo, ['init', '-q']);
+  activate({ project: repo, home, host: 'antigravity' });
+  fs.writeFileSync(path.join(copyOf(repo), 'mine.txt'), 'mine');
+  deactivate({ project: repo, home, host: 'antigravity' });
+  assert.equal(git(repo, ['status', '--porcelain']).stdout, '', 'the kept copy is still ignored');
+
+  // A copy whose install was cut off before the file list was written is still the kit's, and is refreshed.
+  const cut = tmp('projEc');
+  activate({ project: cut, home, host: 'antigravity' });
+  fs.rmSync(path.join(copyOf(cut), '.bearingkit-files'));
+  fs.rmSync(path.join(copyOf(cut), 'skills', 'bk-spec', 'SKILL.md'));
+  assert.deepEqual(activate({ project: cut, home, host: 'antigravity' }).actions.map((a) => a.kind), ['+']);
+  assert.ok(fs.existsSync(path.join(copyOf(cut), '.bearingkit-files')));
+});
+
+test('a mistyped project path is refused by activate, and status answers off', () => {
+  const home = tmp('homeM');
+  const nowhere = path.join(tmp('projM'), 'no-such-folder');
+  assert.throws(() => activate({ project: nowhere, home }), /does not exist/);
+  assert.ok(!fs.existsSync(nowhere), 'no folder is made for it');
+  assert.equal(status({ project: nowhere, home, root: ROOT }).hosts.antigravity.activated, false);
+});
+
+// A folder name with characters git reads as a pattern is escaped in the ignore line.
+test('a project folder named with pattern characters is still ignored exactly', () => {
+  const home = tmp('homeP');
+  const repo = tmp('repoP');
+  git(repo, ['init', '-q']);
+  const project = path.join(repo, 'a[1]');
+  fs.mkdirSync(project);
+  activate({ project, home, host: 'antigravity' });
+  assert.equal(git(repo, ['status', '--porcelain']).stdout, '');
+  deactivate({ project, home, host: 'antigravity' });
+  assert.doesNotMatch(fs.readFileSync(path.join(repo, '.git', 'info', 'exclude'), 'utf8'), /bearingkit/i);
+});
+
+// .git/info/exclude patterns start at the repository's top: a project in a subfolder gets lines with its own path.
+test('a project below the top of a repository is ignored too, and a block saved with CRLF is found again', () => {
+  const home = tmp('homeG');
+  const repo = tmp('repoG');
+  git(repo, ['init', '-q']);
+  const project = path.join(repo, 'apps', 'web');
+  fs.mkdirSync(project, { recursive: true });
+  activate({ project, home });
+  assert.equal(git(repo, ['status', '--porcelain']).stdout, '', 'nothing of the kit shows up in git status');
+  const exclude = path.join(repo, '.git', 'info', 'exclude');
+  assert.match(fs.readFileSync(exclude, 'utf8'), /^\/apps\/web\/\.agents\/plugins\/bearingkit$/m);
+  deactivate({ project, home, host: 'antigravity' });
+  assert.equal(git(repo, ['status', '--porcelain']).stdout, '', 'the Claude Code file is still ignored');
+  assert.doesNotMatch(fs.readFileSync(exclude, 'utf8'), /plugins\/bearingkit/);
+  fs.writeFileSync(exclude, fs.readFileSync(exclude, 'utf8').replace(/\n/g, '\r\n'));
+  activate({ project, home, host: 'antigravity' });
+  assert.equal(fs.readFileSync(exclude, 'utf8').split(EXCLUDE_HEAD).length, 2, 'one block, not two');
+  deactivate({ project, home });
+  assert.doesNotMatch(fs.readFileSync(exclude, 'utf8'), /bearingkit/i);
+});
+
+// A listed project on a drive that is not plugged in stays on the list.
+test('update keeps a project whose drive is not reachable', () => {
+  const home = tmp('homeD');
+  const letter = process.platform === 'win32' ? 'BCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').reverse().find((l) => !fs.existsSync(l + ':\\')) : null;
+  const away = letter ? letter + ':/projects/away' : '/nonexistent-mount-bk/projects/away';
+  if (!letter && fs.existsSync('/nonexistent-mount-bk')) return;
+  fs.mkdirSync(path.dirname(registryFile(home)), { recursive: true });
+  fs.writeFileSync(registryFile(home), JSON.stringify({ projects: [away, 'relative/path'] }));
+  const logs = [];
+  require('../scripts/activation.cjs').refreshProjects({ root: ROOT, home, log: (l) => logs.push(l) });
+  if (letter) assert.deepEqual(readJson(registryFile(home)).projects, [away, 'relative/path'], logs.join('\n'));
+  assert.match(logs.join('\n'), /relative\/path: not an absolute path/);
 });

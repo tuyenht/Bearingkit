@@ -1338,3 +1338,27 @@ One entry for every decision a session takes that the owner used to take, newest
    - **Found:** the repository is public and bearingkit.dev is published from it. README (`README.md:21`, `:97`, `:102`; `README.vi.md:21`, `:91`) and `site/index.html:137` (and `site/vi/`) still say Antigravity has not been rerun and that `activate` declares the store for Antigravity, which loads nothing on 2.39. Changing published text is the owner's; the session prepared nothing in those files.
    - **Done:** `CHANGELOG.md` gains the sections for 2026-12-10 to 12-12 (known issue, measurement, fixes, scorer), each with its commit.
    - **Checks:** docs and changelog only. Full suite under the machine lock: first run 981/982, the one failure `bench-node-01` "pooled with a deadline" (a timing test entry 101 records as sensitive to a busy machine); alone it passed twice, and the next full run was 982/982, 0 fail, 0 skipped (`_build/suite-156.txt`, `suite-156b.txt`, untracked).
+
+157. **`activate` copies the kit into the project for Antigravity, on the owner's word: "Duyệt sửa activate theo khuyến nghị" (2026-12-12, this session, switch at `PAUSE`).** It approves the recommendation of entry 156 and the handoff's item 1b; the plan is `docs/plans/2026-12-12-activate-copy.md`.
+   - **Changed (`scripts/activation.cjs`):**
+     - `activate --host antigravity` composes the copy at `<project>/.agents/plugins/bearingkit` with the installer, so its rule names the copy itself as the kit root, and records the files it wrote in `.bearingkit-files`. It writes no `plugins.json` entry, and takes out an old one naming the store.
+     - The copy is listed at `~/.bearingkit/state/activation/projects.json`. That is a subfolder, because `record-guardrail` prunes the state folder's top-level JSON files.
+     - It is ignored through `.git/info/exclude`, with the project's own prefix when the project sits below the repository's top.
+     - `deactivate` removes only a real folder inside the project that carries the marker and holds no file the kit did not write.
+     - `update` refreshes every listed copy. A folder that is gone leaves the list; a copy that is missing, foreign or edited is reported, never recreated or deleted; an unreachable drive or a relative path stays on the list.
+     - `status` reports the copy and an old entry; `uninstall` names the listed projects.
+     - The design spec §9 records this as the second exception to "no file of the kit's own in a project".
+   - **Eval harness:** `stage()` commits the copy and does not list the stage. Its `activated` field now names the copy, and `declares`/`storeMissing` are gone, a contract change covered by its tests. `--stage-only` says that `--arm` still writes the hook into the store, which 2.39 does not load. That gap predates this change and stays open.
+   - **Evidence:**
+     - The copy `activate` makes was compared with the tree measured in entry 155 (fixture branch `ag239-kit-copy`, without its `hooks/`): byte-identical apart from the kit-root line in `rules/bearingkit.md`. The comparison predates `.bearingkit-files`, which the new copy adds.
+     - 2.39's embedded `plugins.md` names `.agents/plugins/<name>` as a discovery root and says a discovered plugin is on by default.
+     - **Not verified on the app:** the measured project still carried the refused outside entry, so a copy with no entry at all is documented, not measured. The check needs the app restarted with the debugging port, which is the owner's.
+   - **Review:** an independent Opus subagent reviewed the deletion path. It found no path that deletes what the kit did not create; junctions, a parent junction leading outside, a mistyped project, a hand-listed `C:\`, the dry run and `status` all hold. Fixed from its findings:
+     - A file someone put inside the copy would have been deleted by the next refresh. It is now kept and reported.
+     - A project below the repository's top got an unanchored exclude line, so the copy showed in `git status`.
+     - An unreachable drive was dropped from the list.
+     - A CRLF exclude block got a second block.
+     - The tests passed through this machine's global git ignore; they now run with an empty global config.
+     - Each new protection has a negative control: removing it fails its test. Left as a nit: `deactivate` still removes an empty `.agents` folder, as before.
+     - A second Opus review of the whole change, after those fixes, found no data-loss path and five more points, all fixed. A copy whose install was cut off before its file list was written read as edited forever; it now counts the files the installer writes. A copy `deactivate` keeps lost its exclude line; it now keeps it. A missing project path crashed; `activate` now refuses it and makes no folder. A subfolder name with pattern characters is escaped. An edited copy reads as on in `status`. Left as a nit: the unreachable-drive test checks the absolute case only when a free drive letter exists. Loop record: `.review-loop.md` (git-ignored).
+   - **Left for the owner:** the live check on the app; the README and site text (public, item 1c); projects activated the old way, which need `bearingkit activate` once each (the session ran it in none of them).

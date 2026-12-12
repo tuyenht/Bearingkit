@@ -1,14 +1,18 @@
 'use strict';
-// Per-project activation (D5 question 29: installed once, used only where the owner says). The payload sits in one
-// store under the kit's own home; a project is switched on by one entry in the host's own configuration file:
+// Per-project activation (D5 question 29: installed once, used only where the owner says). Each host is switched on
+// in a project its own way:
 //
-//   Antigravity      <project>/.agents/plugins.json   entries[] with the store's path (the host's documented way of
-//                                                     declaring a plugin kept outside its discovery roots)
+//   Antigravity      <project>/.agents/plugins/bearingkit   a copy of the kit, which the host discovers by itself
+//                                                         (2.39's embedded plugins.md: `.agents/plugins/<name>` is a
+//                                                         discovery root, a discovered plugin is on by default)
 //   Claude Code      <project>/.claude/settings.local.json   enabledPlugins { "bearingkit@bearingkit": true }
 //
-// Nothing of the kit's own lands in a project, and `deactivate` takes back exactly what `activate` wrote. Both files
-// belong to the host, not to the repository, so in a git clone they are ignored through .git/info/exclude, which is
-// local and equally reversible. Sources for the two mechanisms: docs/compat/2026-09-19-per-project-activation.md.
+// Antigravity used to get one entry in <project>/.agents/plugins.json naming the store under ~/.bearingkit. 2.39
+// refuses any entry outside the workspace ("escapes workspace root", decisions entry 155), so since the owner's word of
+// 2026-12-12 (entry 157) the kit itself is copied into the project: the one place the kit puts files of its own there.
+// It removes only a copy that carries its marker, and lists the projects it copied into under its own home, so that
+// `update` can refresh every copy. In a git clone all of it is ignored through .git/info/exclude, which is local and
+// equally reversible. Sources for the mechanisms: docs/compat/2026-09-19-per-project-activation.md, docs/hosts.md.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -17,6 +21,8 @@ const { spawnSync } = require('node:child_process');
 
 const PLUGIN_ID = 'bearingkit@bearingkit';
 const AGENTS_FILE = ['.agents', 'plugins.json'];
+const PROJECT_COPY = ['.agents', 'plugins', 'bearingkit'];
+const ROOT = path.resolve(__dirname, '..');
 const CLAUDE_FILE = ['.claude', 'settings.local.json'];
 const EXCLUDE_HEAD = '# bearingkit: host files for this clone (bearingkit deactivate removes this block)';
 const HOSTS = ['antigravity', 'claude'];
@@ -24,6 +30,12 @@ const HOSTS = ['antigravity', 'claude'];
 const storePath = (home = os.homedir()) => path.join(home, '.bearingkit', 'antigravity', 'plugins', 'bearingkit');
 // The path travels into a JSON file a host reads on Windows too: forward slashes, no escaping surprises.
 const storeEntry = (home) => storePath(home).replace(/\\/g, '/');
+const slash = (p) => path.resolve(p).replace(/\\/g, '/');
+const samePath = (a, b) => (process.platform === 'win32' ? slash(a).toLowerCase() === slash(b).toLowerCase() : slash(a) === slash(b));
+
+// The list of projects that hold a copy. It sits in a folder of its own under the state directory: record-guardrail
+// prunes that directory's top-level JSON files after seven days, and State.latest parses every one of them.
+const registryFile = (home = os.homedir()) => path.join(home, '.bearingkit', 'state', 'activation', 'projects.json');
 
 // null means "no such file". A file that exists and does not parse is somebody's half-finished edit: the kit stops
 // rather than replacing it, because replacing it would throw their settings away silently.
@@ -54,17 +66,132 @@ function writeOrRemove(file, value) {
   writeJson(file, value);
 }
 
-function antigravityPlan(project, home, on, dest) {
+// A list that does not parse, or is not the kit's shape, is refused like a host file: rewriting it would drop the
+// projects it names from every later update.
+function readRegistry(home) {
+  const file = registryFile(home);
+  const doc = readJson(file);
+  if (doc === null) return { file, projects: [] };
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !Array.isArray(doc.projects) || !doc.projects.every((p) => typeof p === 'string')) throw new Error(`${file} is not the kit's list of activated projects; fix or move it, the kit will not overwrite it`);
+  return { file, projects: doc.projects };
+}
+function writeRegistry(file, projects) {
+  if (!projects.length) {
+    fs.rmSync(file, { force: true });
+    try { fs.rmdirSync(path.dirname(file)); } catch { /* not empty, or gone */ }
+    return;
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ projects }, null, 2) + '\n');
+  fs.renameSync(tmp, file);
+}
+function listProject(home, project, on) {
+  const r = readRegistry(home);
+  const listed = r.projects.some((p) => samePath(p, project));
+  if (on && !listed) writeRegistry(r.file, [...r.projects, slash(project)]);
+  if (!on && listed) writeRegistry(r.file, r.projects.filter((p) => !samePath(p, project)));
+}
+
+const realInside = (base, p) => {
+  let q = p;
+  while (!fs.existsSync(q) && path.dirname(q) !== q) q = path.dirname(q);
+  const rel = path.relative(fs.realpathSync.native(base), fs.realpathSync.native(q));
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+};
+
+const MARKER = () => require('./antigravity.cjs').MARKER;
+// The files the kit wrote into a project's copy, so that a file someone else put there is never deleted with it.
+const FILES = '.bearingkit-files';
+function filesUnder(dir) {
+  const out = [];
+  const walk = (d, rel) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory() && !e.isSymbolicLink()) walk(path.join(d, e.name), r); else out.push(r);
+    }
+  };
+  walk(dir, '');
+  return out.sort();
+}
+function installCopy(root, dir) {
+  require('./antigravity.cjs').install({ root, dest: dir });
+  fs.writeFileSync(path.join(dir, FILES), JSON.stringify(filesUnder(dir).filter((r) => r !== FILES), null, 1) + '\n');
+}
+
+// What sits at the copy path: nothing, a copy the kit made (current or older than the checkout), a copy holding files
+// the kit did not write, or something else. Only a real folder with the marker counts as the kit's: a link there may
+// lead to the store, and a folder reached through a link that leaves the project is not the project's. A copy with
+// files of someone else's is neither refreshed nor removed, since both delete the folder first.
+function copyState(project, dir, root) {
+  if (!fs.existsSync(project)) return { state: 'absent' };
+  if (!realInside(project, path.dirname(dir))) return { state: 'outside' };
+  const st = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (!st) return { state: 'absent' };
+  if (st.isSymbolicLink() || !st.isDirectory() || !fs.existsSync(path.join(dir, MARKER()))) return { state: 'foreign' };
+  // Without the list (an install cut off before its last step writes it), the files the installer writes from this
+  // checkout count as the kit's, so an interrupted copy is refreshed rather than held as someone else's.
+  let known;
+  try { const v = JSON.parse(fs.readFileSync(path.join(dir, FILES), 'utf8')); if (Array.isArray(v)) known = new Set(v); } catch { /* none */ }
+  if (!known) known = new Set([MARKER(), 'plugin.json', 'rules/bearingkit.md', ...require('./antigravity.cjs').SCRIPTS, ...filesUnder(path.join(root, 'skills')).map((r) => `skills/${r}`)]);
+  const extras = filesUnder(dir).filter((r) => r !== FILES && !known.has(r));
+  if (extras.length) return { state: 'edited', extras };
+  return { state: copyIsCurrent(root, dir) ? 'current' : 'stale' };
+}
+const editedText = (dir, extras) => `${dir} holds files bearingkit did not put there (${extras.slice(0, 3).join(', ')}${extras.length > 3 ? ', …' : ''}); move them out, the kit will not delete them`;
+function copyIsCurrent(root, dir) {
+  const ag = require('./antigravity.cjs');
+  const same = (a, b) => fs.existsSync(a) && fs.existsSync(b) && fs.readFileSync(a).equals(fs.readFileSync(b));
+  const rule = path.join(dir, 'rules', 'bearingkit.md');
+  return require('./doctor.cjs').sameTree(path.join(root, 'skills'), path.join(dir, 'skills'))
+    && same(path.join(root, '.antigravity', 'plugin.json'), path.join(dir, 'plugin.json'))
+    && ag.SCRIPTS.every((s) => same(path.join(root, ...s.split('/')), path.join(dir, ...s.split('/'))))
+    && fs.existsSync(rule) && fs.readFileSync(rule, 'utf8') === ag.ruleText(root, dir);
+}
+
+// Before 2.39 a project named the store in .agents/plugins.json. That entry loads nothing now, so it goes, whichever
+// way the project is being switched; the rest of the file stays.
+function legacyPlan(project, home, dest) {
   const file = path.join(project, ...AGENTS_FILE);
   const value = readHostFile(file);
   const entries = Array.isArray(value.entries) ? value.entries : [];
-  // The entry names the store this machine actually has: the default one, or the one --dest installed.
-  const wanted = dest ? path.resolve(dest).replace(/\\/g, '/') : storeEntry(home);
-  const has = entries.some((e) => e && typeof e.path === 'string' && e.path.replace(/\\/g, '/') === wanted);
-  if (on === has) return { host: 'antigravity', kind: '=', file, text: on ? `${file} already names the store` : `${file} does not name the store` };
-  const next = { ...value, entries: on ? [...entries, { path: wanted }] : entries.filter((e) => !(e && typeof e.path === 'string' && e.path.replace(/\\/g, '/') === wanted)) };
-  if (!on && next.entries.length === 0) delete next.entries;
-  return { host: 'antigravity', kind: on ? '+' : '-', file, text: `${on ? 'the store' : 'the kit entry'} ${on ? 'in' : 'out of'} ${file}`, apply: () => writeOrRemove(file, next) };
+  const stores = new Set([storeEntry(home), ...(dest ? [slash(dest)] : [])].map((p) => p.toLowerCase()));
+  const isOld = (e) => e && typeof e.path === 'string' && stores.has(e.path.replace(/\\/g, '/').toLowerCase());
+  if (!entries.some(isOld)) return null;
+  const next = { ...value, entries: entries.filter((e) => !isOld(e)) };
+  if (next.entries.length === 0) delete next.entries;
+  return { host: 'antigravity', kind: '-', file, text: `the old entry naming the store out of ${file} (Antigravity 2.39 refuses it)`, apply: () => writeOrRemove(file, next) };
+}
+
+function antigravityPlan(project, home, on, dest, root, register) {
+  const dir = path.join(project, ...PROJECT_COPY);
+  const { state, extras } = copyState(project, dir, root);
+  // Read now, so a broken list stops the command before anything is written.
+  const listed = register ? readRegistry(home).projects.some((p) => samePath(p, project)) : on;
+  const legacy = legacyPlan(project, home, dest);
+  const list = () => { if (register) listProject(home, project, on); };
+  const steps = [];
+  if (on) {
+    if (state === 'outside') throw new Error(`${path.dirname(dir)} leads outside ${project}; the kit will not write through it`);
+    if (state === 'foreign') throw new Error(`${dir} exists and was not made by bearingkit (no marker, or a link); move it, the kit will not overwrite it`);
+    if (state === 'edited') throw new Error(editedText(dir, extras));
+    if (state === 'current') steps.push(listed ? { host: 'antigravity', kind: '=', file: dir, text: `${dir} already holds the kit` } : { host: 'antigravity', kind: '+', file: dir, text: `${project} listed for update`, apply: list });
+    else steps.push({ host: 'antigravity', kind: '+', file: dir, text: `the kit ${state === 'stale' ? 'refreshed in' : 'copied into'} ${dir}`, apply: () => { installCopy(root, dir); list(); } });
+  } else if (state === 'outside' || state === 'foreign') {
+    steps.push({ host: 'antigravity', kind: '!', file: dir, text: `kept ${dir}: not a copy bearingkit made; remove it yourself`, apply: list });
+  } else if (state === 'edited') {
+    steps.push({ host: 'antigravity', kind: '!', file: dir, text: `kept ${editedText(dir, extras)}` });
+  } else if (state === 'absent') {
+    steps.push(!listed ? { host: 'antigravity', kind: '=', file: dir, text: `${dir} holds no copy of the kit` } : { host: 'antigravity', kind: '-', file: dir, text: `${project} off the list for update`, apply: list });
+  } else {
+    steps.push({ host: 'antigravity', kind: '-', file: dir, text: `the kit copy out of ${dir}`, apply: () => {
+      require('./antigravity.cjs').uninstall({ dest: dir });
+      for (const d of [path.dirname(dir), path.join(project, '.agents')]) { try { if (fs.readdirSync(d).length === 0) fs.rmdirSync(d); } catch { /* someone else's folder */ } }
+      list();
+    } });
+  }
+  if (legacy) steps.push(legacy);
+  return steps;
 }
 
 function claudePlan(project, home, on) {
@@ -90,23 +217,34 @@ const excludeFile = (project) => {
 // The paths are ignored only for this clone, and only when the repository does not ignore them already: a project
 // that has its own rule for `.claude/` keeps it, and nothing is ever written into .gitignore. One line per host, so
 // switching one host off leaves the other host's file ignored while it is still in use.
-const HOST_FILE = { antigravity: AGENTS_FILE, claude: CLAUDE_FILE };
+const HOST_FILE = { antigravity: PROJECT_COPY, claude: CLAUDE_FILE };
+// Lines an older kit wrote into the block, taken out when that host is switched off.
+const OLD_LINES = { antigravity: ['/' + AGENTS_FILE.join('/')], claude: [] };
 
 function excludePlan(project, on, hosts) {
   if (!isRepo(project)) return null;
   const file = excludeFile(project);
   if (!file) return null;
-  const rels = hosts.map((h) => '/' + HOST_FILE[h].join('/'));
+  // .git/info/exclude patterns are anchored at the repository's top, so a project below it needs its own prefix.
+  const prefix = String(git(project, ['rev-parse', '--show-prefix']).stdout || '').trim();
+  const esc = prefix.replace(/[\\[\]*?!#]/g, (c) => '\\' + c);
+  const line = (p) => '/' + esc + p.join('/');
+  const rels = hosts.map((h) => line(HOST_FILE[h]));
+  const plain = Object.fromEntries(hosts.map((h) => [line(HOST_FILE[h]), HOST_FILE[h].join('/')]));
   const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
   const lines = text.split('\n');
-  const start = lines.indexOf(EXCLUDE_HEAD);
-  // The block's own lines, whatever host wrote them, so a second host adds to the block instead of a second block.
-  const all = [AGENTS_FILE, CLAUDE_FILE].map((p) => '/' + p.join('/'));
+  // A file saved with Windows line endings still has its block found, so a second one is never added.
+  const bare = (l) => l.replace(/\r$/, '');
+  const start = lines.findIndex((l) => bare(l) === EXCLUDE_HEAD);
+  // The block's own lines, whatever host or project path wrote them, so a second host adds to the block.
+  const ends = [AGENTS_FILE, CLAUDE_FILE, PROJECT_COPY].map((p) => '/' + p.join('/'));
+  const kitLine = (l) => bare(l).startsWith('/') && ends.some((e) => bare(l).endsWith(e));
   let end = start === -1 ? -1 : start + 1;
-  while (end !== -1 && end < lines.length && all.includes(lines[end])) end++;
+  while (end !== -1 && end < lines.length && kitLine(lines[end])) end++;
   const block = start === -1 ? [] : lines.slice(start + 1, end);
+  const inBlock = (rel) => block.some((l) => bare(l) === rel);
   if (on) {
-    const missing = rels.filter((rel) => !block.includes(rel) && git(project, ['check-ignore', '-q', rel.slice(1)]).status !== 0);
+    const missing = rels.filter((rel) => !inBlock(rel) && git(project, ['check-ignore', '-q', plain[rel]]).status !== 0);
     if (!missing.length) return start === -1 ? null : { host: 'git', kind: '=', file, text: `${file} already ignores them` };
     const rest = start === -1 ? (text.endsWith('\n') || text === '' ? text : text + '\n') : lines.slice(0, start).concat(lines.slice(end)).join('\n');
     const next = (rest.endsWith('\n') || rest === '' ? rest : rest + '\n') + [EXCLUDE_HEAD, ...block, ...missing, ''].join('\n');
@@ -114,12 +252,13 @@ function excludePlan(project, on, hosts) {
   }
   if (start === -1) return null;
   // Only the lines of the hosts being switched off go; the block stays while another host still uses it.
-  const keep = block.filter((l) => !rels.includes(l));
+  const gone = [...rels, ...hosts.flatMap((h) => OLD_LINES[h].map((p) => '/' + esc + p.slice(1)))];
+  const keep = block.filter((l) => !gone.includes(bare(l)));
   if (keep.length === block.length) return null;
   const head = lines.slice(0, start);
   const tail = lines.slice(end);
   const next = (keep.length ? head.concat([EXCLUDE_HEAD, ...keep], tail) : head.concat(tail)).join('\n');
-  return { host: 'git', kind: '-', file, text: `${rels.join(', ')} out of ${file}`, apply: () => fs.writeFileSync(file, next) };
+  return { host: 'git', kind: '-', file, text: `${block.filter((l) => gone.includes(bare(l))).map(bare).join(', ')} out of ${file}`, apply: () => fs.writeFileSync(file, next) };
 }
 
 function plan(opts, on) {
@@ -128,10 +267,15 @@ function plan(opts, on) {
   const host = opts.host || 'all';
   if (host !== 'all' && !HOSTS.includes(host)) throw new Error(`unknown host ${host}; use ${HOSTS.join(', ')} or all`);
   const wanted = host === 'all' ? HOSTS : [host];
+  // A mistyped --project is said as such, not answered with a new folder.
+  if (on && !fs.existsSync(project)) throw new Error(`${project} does not exist; check the project path`);
   const steps = [];
-  if (wanted.includes('antigravity')) steps.push(antigravityPlan(project, home, on, opts.dest));
+  if (wanted.includes('antigravity')) steps.push(...antigravityPlan(project, home, on, opts.dest, opts.root || ROOT, opts.register !== false));
   if (wanted.includes('claude')) steps.push(claudePlan(project, home, on));
-  if (opts.gitExclude !== false) { const e = excludePlan(project, on, wanted); if (e) steps.push(e); }
+  // A copy deactivate had to keep stays ignored, or every file in it would show up in git status.
+  const kept = steps.some((st) => st.host === 'antigravity' && st.kind === '!');
+  const excluded = kept ? wanted.filter((h) => h !== 'antigravity') : wanted;
+  if (opts.gitExclude !== false && excluded.length) { const e = excludePlan(project, on, excluded); if (e) steps.push(e); }
   return { project, home, steps };
 }
 
@@ -168,14 +312,26 @@ function status(opts = {}) {
   // status only reads, so a file it cannot parse is reported, not thrown: the answer is still "not switched on".
   const tryRead = (file) => { try { return { value: readJson(file) }; } catch (e) { return { value: null, unreadable: e.message }; } };
   const ag = tryRead(path.join(project, ...AGENTS_FILE));
+  const copyDir = path.join(project, ...PROJECT_COPY);
+  const copy = copyState(project, copyDir, root).state;
   const cc = tryRead(path.join(project, ...CLAUDE_FILE));
-  // The project counts as switched on when it names the store this command is reading, or the default one.
+  // The store an old entry may name: the one this command is reading, or the default one.
   const wanted = new Set([store, storePath(home)].map((p) => p.replace(/\\/g, '/')));
   return {
     project,
     store: { path: store, present, current, which },
     hosts: {
-      antigravity: { activated: Boolean(ag.value && Array.isArray(ag.value.entries) && ag.value.entries.some((e) => e && typeof e.path === 'string' && wanted.has(e.path.replace(/\\/g, '/')))), unreadable: ag.unreadable, file: path.join(project, ...AGENTS_FILE) },
+      antigravity: {
+        activated: copy === 'current' || copy === 'stale' || copy === 'edited',
+        current: copy === 'current',
+        // A copy holding files the kit did not write still loads; update and deactivate leave it alone.
+        edited: copy === 'edited',
+        foreign: copy === 'foreign' || copy === 'outside',
+        // An entry from before 2.39, naming the store: it loads nothing now, and activate takes it out.
+        legacy: Boolean(ag.value && Array.isArray(ag.value.entries) && ag.value.entries.some((e) => e && typeof e.path === 'string' && wanted.has(e.path.replace(/\\/g, '/')))),
+        unreadable: ag.unreadable,
+        file: copyDir,
+      },
       claude: { activated: Boolean(cc.value && cc.value.enabledPlugins && cc.value.enabledPlugins[PLUGIN_ID] === true), unreadable: cc.unreadable, file: path.join(project, ...CLAUDE_FILE) },
     },
   };
@@ -206,7 +362,7 @@ const USAGE = [
   '  --project <dir>                 the project to switch on or off (default: the working directory)',
   '  --dest <dir>                    where the store lives (default ~/.bearingkit/antigravity/plugins/bearingkit)',
   '  --dry-run                       say what would change, write nothing',
-  '  --no-git-exclude                do not add the two host files to .git/info/exclude',
+  '  --no-git-exclude                do not add the copy and the host file to .git/info/exclude',
   '  --no-pull                       update: refresh the store without pulling the checkout first',
 ].join('\n') + '\n';
 
@@ -217,6 +373,32 @@ const CLAUDE_STEPS = (root) => [
   '  to follow the repository by itself, in ~/.claude/settings.json (documented, not run here):',
   '    "extraKnownMarketplaces": { "bearingkit": { "source": { "source": "github", "repo": "tuyenht/Bearingkit" }, "autoUpdate": true } }',
 ];
+
+// update refreshes the copy in every listed project. A folder that is gone leaves the list; a copy that is missing
+// or not the kit's is reported, never recreated (git clean -fdx removes an ignored copy, and the owner may have meant
+// to); one project that fails (a file the running app holds open) does not stop the others.
+function refreshProjects({ root = ROOT, home = os.homedir(), dryRun = false, log = () => {} } = {}) {
+  let reg;
+  try { reg = readRegistry(home); } catch (e) { log(`! ${e.message}`); return; }
+  const keep = [];
+  for (const p of reg.projects) {
+    // A drive that is not plugged in, or a hand-written relative path, is not proof the project is gone.
+    if (!path.isAbsolute(p)) { keep.push(p); log(`! ${p}: not an absolute path; left on the list, untouched`); continue; }
+    if (!fs.existsSync(path.parse(p).root)) { keep.push(p); log(`! ${p}: its drive is not reachable now; left on the list`); continue; }
+    if (!fs.existsSync(p)) { log(`- ${p}: the folder is gone, ${dryRun ? 'would be ' : ''}taken off the list`); continue; }
+    keep.push(p);
+    const dir = path.join(p, ...PROJECT_COPY);
+    try {
+      const { state, extras } = copyState(p, dir, root);
+      if (state === 'current') log(`= ${p}: copy current`);
+      else if (state === 'absent') log(`! ${p}: no copy of the kit any more; run  bearingkit activate  there to bring it back`);
+      else if (state === 'edited') log(`! ${p}: ${editedText(dir, extras)}`);
+      else if (state !== 'stale') log(`! ${p}: ${dir} is not a copy bearingkit made; left alone`);
+      else { log(`+ ${dryRun ? 'would be ' : ''}${p}: copy refreshed`); if (!dryRun) installCopy(root, dir); }
+    } catch (e) { log(`! ${p}: ${e.message}`); }
+  }
+  if (!dryRun && keep.length !== reg.projects.length) writeRegistry(reg.file, keep);
+}
 
 function cli(cmd, argv = []) {
   const args = parseArgs(argv);
@@ -233,9 +415,8 @@ function cli(cmd, argv = []) {
 
   if (cmd === 'activate' || cmd === 'deactivate') {
     const r = (cmd === 'activate' ? activate : deactivate)({ project, home, host, dryRun, dest: args.dest ? dest : undefined, gitExclude: args['git-exclude'] !== false && !args['no-git-exclude'], log: out });
-    const wrote = r.actions.filter((a) => a.kind !== '=').length;
+    const wrote = r.actions.filter((a) => a.kind === '+' || a.kind === '-').length;
     out(`${dryRun ? 'dry run: ' : ''}${project}: ${wrote ? `${wrote} change${wrote === 1 ? '' : 's'}` : 'nothing to change'}`);
-    if (cmd === 'activate' && wants('antigravity') && !fs.existsSync(path.join(dest, '.bearingkit-copy'))) out(`! the store is not installed yet: run  bearingkit install`);
     return;
   }
 
@@ -243,7 +424,11 @@ function cli(cmd, argv = []) {
     const s = status({ project, home, root, dest: args.dest ? dest : undefined });
     out(`store: ${s.store.present ? (s.store.current ? `installed and current, ${s.store.which} (${s.store.path})` : `installed but older than this checkout, ${s.store.which} (${s.store.path}) — run  bearingkit update`) : `not installed (${s.store.path}) — run  bearingkit install`}`);
     out(`project ${s.project}`);
-    for (const h of HOSTS) out(`  ${h}: ${s.hosts[h].activated ? 'on' : 'off'}  (${s.hosts[h].file})${s.hosts[h].unreadable ? '  ! not valid JSON, fix it before activating' : ''}`);
+    for (const h of HOSTS) {
+      const x = s.hosts[h];
+      out(`  ${h}: ${x.activated ? 'on' : 'off'}  (${x.file})${x.activated && x.current === false ? '  ! older than this checkout, run  bearingkit update' : ''}${x.foreign ? '  ! a folder bearingkit did not make is there' : ''}${x.edited ? '  ! it holds files bearingkit did not put there; update and deactivate leave it alone' : ''}${x.unreadable ? '  ! not valid JSON, fix it before activating' : ''}`);
+      if (x.legacy) out('  ! .agents/plugins.json still names the store, which Antigravity 2.39 refuses: run  bearingkit activate');
+    }
     return;
   }
 
@@ -261,6 +446,7 @@ function cli(cmd, argv = []) {
     if (wants('antigravity')) {
       const r = antigravity.install({ root, dest, dryRun, log: out });
       out(`${dryRun ? 'dry run: ' : ''}store ${cmd === 'install' ? 'installed' : 'refreshed'} at ${r.dest}`);
+      if (cmd === 'update') refreshProjects({ root, home, dryRun, log: out });
     }
     if (wants('claude')) {
       out('for Claude Code, run these yourself (they write under ~/.claude):');
@@ -272,7 +458,12 @@ function cli(cmd, argv = []) {
   }
 
   if (cmd === 'uninstall') {
-    if (wants('antigravity')) { antigravity.uninstall({ dest, dryRun, log: out }); out('projects you activated keep their entry; run  bearingkit deactivate  in each of them'); }
+    if (wants('antigravity')) {
+      antigravity.uninstall({ dest, dryRun, log: out });
+      let listed = [];
+      try { listed = readRegistry(home).projects; } catch (e) { out(`! ${e.message}`); }
+      if (listed.length) { out('these projects still hold a copy of the kit; run  bearingkit deactivate  in each of them:'); for (const p of listed) out(`  ${p}`); }
+    }
     if (wants('claude')) { out('for Claude Code, run this yourself:'); out('  claude plugin uninstall bearingkit@bearingkit'); }
     return;
   }
@@ -281,4 +472,4 @@ function cli(cmd, argv = []) {
   process.exitCode = 2;
 }
 
-module.exports = { activate, deactivate, status, storePath, storeEntry, plan, cli, parseArgs, USAGE, PLUGIN_ID, AGENTS_FILE, CLAUDE_FILE, EXCLUDE_HEAD, HOSTS };
+module.exports = { activate, deactivate, status, storePath, storeEntry, registryFile, refreshProjects, plan, cli, parseArgs, USAGE, PLUGIN_ID, AGENTS_FILE, CLAUDE_FILE, PROJECT_COPY, EXCLUDE_HEAD, HOSTS };

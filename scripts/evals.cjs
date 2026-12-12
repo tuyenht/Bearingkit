@@ -405,7 +405,7 @@ async function run(argv) {
     if (args['stage-only']) {
       // Antigravity's own copy of the fixture, away from the checkout (see stage() in antigravity-evals.cjs).
       const st = ag.stage({ dir: args['stage-dir'] ? path.resolve(args['stage-dir']) : undefined, activate: Boolean(args.activate), dest: args.dest ? path.resolve(String(args.dest)) : undefined });
-      process.stdout.write(`staged at ${st.cwd}, commit ${st.sha.slice(0, 12)}${st.reused ? ' (held open: emptied and staged in place)' : ''}\n${st.activated ? `the store is declared in ${st.activated}, in that commit, so the driver's reset keeps it\n` : ''}${st.storeMissing ? `! nothing is installed at ${st.declares}: run  bearingkit install --host antigravity  before measuring, or the run proves nothing about the declaration\n` : ''}the Antigravity project for it is a file under ~/.gemini/config/projects/ with gitFolder.folderUri ${st.folderUri}\n`);
+      process.stdout.write(`staged at ${st.cwd}, commit ${st.sha.slice(0, 12)}${st.reused ? ' (held open: emptied and staged in place)' : ''}\n${st.activated ? `the kit is copied into ${st.activated}, in that commit, so the driver's reset keeps it\n! --arm writes the driver hook into the store, which Antigravity 2.39 does not load: on 2.39 the hook has to be in that copy and in that commit (docs/hosts.md)\n` : ''}`);
       return;
     }
     if (args.arm) {

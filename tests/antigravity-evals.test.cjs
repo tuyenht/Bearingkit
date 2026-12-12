@@ -266,42 +266,39 @@ test('the eval queue lives outside the kit home, and every part of the harness a
   assert.equal(home.length > 0, true);
 });
 
-// The driver resets the stage with `git reset --hard` and `git clean -fdx` before every prompt, so a declaration
-// written into the project afterwards would be gone after the first one. An activated stage therefore carries the
-// host's own file in the stage's first commit; the kit itself still puts nothing of its own in the project.
-test('an activated stage carries the declaration in its own commit, so the driver reset keeps it', () => {
+// The driver resets the stage with `git reset --hard` and `git clean -fdx` before every prompt, so a copy made in the
+// project afterwards would be gone after the first one. An activated stage therefore carries the kit copy `activate`
+// makes in the stage's first commit. Since 2.39 that copy is the kit itself, so it is the one place the stage names
+// the kit (the v2 §9 exception, widened on the owner's word of 2026-12-12); every other file still says nothing.
+test('an activated stage carries the kit copy in its own commit, so the driver reset keeps it', () => {
   const home = tmp('aghome');
   const dir = path.join(tmp('agact'), 'apps', 'sample-app');
   const st = stage({ root: REPO, dir, forbidden: [], activate: true, home });
-  const file = path.join(dir, '.agents', 'plugins.json');
-  assert.equal(st.activated, file, 'the stage reports the file it declared the store in');
-  const store = path.join(home, '.bearingkit', 'antigravity', 'plugins', 'bearingkit').replace(/\\/g, '/');
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).entries, [{ path: store }]);
+  const copy = path.join(dir, '.agents', 'plugins', 'bearingkit');
+  assert.equal(st.activated, copy, 'the stage reports where the kit was copied');
+  assert.ok(fs.existsSync(path.join(copy, '.bearingkit-copy')));
+  assert.ok(!fs.existsSync(path.join(dir, '.agents', 'plugins.json')), 'no declaration: the host finds the copy by itself');
   const git = (args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
-  assert.equal(git(['status', '--porcelain']).stdout, '', 'the declaration is committed, not left untracked');
-  assert.match(git(['ls-files', '.agents/plugins.json']).stdout, /plugins\.json/);
-  // What the driver does before every prompt: the declaration comes back, a conversation's leftovers do not.
-  fs.rmSync(file);
+  assert.equal(git(['status', '--porcelain']).stdout, '', 'the copy is committed, not left untracked');
+  assert.match(git(['ls-files', '.agents/plugins/bearingkit/plugin.json']).stdout, /plugin\.json/);
+  // What the driver does before every prompt: the copy comes back, a conversation's leftovers do not.
+  const skill = path.join(copy, 'skills', 'bk-spec', 'SKILL.md');
+  fs.rmSync(skill);
   fs.writeFileSync(path.join(dir, 'stray.txt'), 'stray');
   assert.equal(driver.resetFixture(dir), true);
-  assert.ok(fs.existsSync(file), 'the declaration survives the reset');
+  assert.ok(fs.existsSync(skill), 'the copy survives the reset');
   assert.ok(!fs.existsSync(path.join(dir, 'stray.txt')));
-  // Only the host's own file names the kit (the v2 §9 exception); every other file still says nothing.
   const files = [];
-  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === '.git') continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else files.push(p); } };
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === '.git') continue; const p = path.join(d, e.name); if (p === copy) continue; if (e.isDirectory()) walk(p); else files.push(p); } };
   walk(dir);
-  for (const f of files.filter((x) => x !== file)) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), TELLS, `${path.relative(dir, f)} tells the model it is measured`);
-  // The declaration names a store that has to exist: a stage pointed at a store nobody installed would still
-  // load the kit if the old global copy were lying around, and the probe would prove nothing. The stage reports it.
-  assert.equal(st.declares, path.join(home, ".bearingkit", "antigravity", "plugins", "bearingkit"), "the store it declared, as a path");
-  assert.equal(st.storeMissing, true, 'no store was installed under this home');
-  fs.mkdirSync(path.join(home, '.bearingkit', 'antigravity', 'plugins', 'bearingkit'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.bearingkit', 'antigravity', 'plugins', 'bearingkit', '.bearingkit-copy'), 'x');
-  assert.equal(stage({ root: REPO, dir, forbidden: [], activate: true, home }).storeMissing, false, 'with the store installed there is nothing to warn about');
-  // Without the option the stage declares nothing at all.
+  assert.ok(files.length > 0);
+  for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), TELLS, `${path.relative(dir, f)} tells the model it is measured`);
+  // A stage is replaced by the next one, so it is not put on the list `update` refreshes.
+  assert.ok(!fs.existsSync(path.join(home, '.bearingkit', 'state')), 'no list written for the stage');
+  // Without the option the stage holds no copy at all.
   const plain = path.join(tmp('agplain'), 'apps', 'sample-app');
   stage({ root: REPO, dir: plain, forbidden: [] });
-  assert.ok(!fs.existsSync(path.join(plain, '.agents', 'plugins.json')));
+  assert.ok(!fs.existsSync(path.join(plain, '.agents')));
 });
 
 test('the Antigravity stage refuses a folder near the kit, under the home folder, below a memory file, or holding other work', () => {

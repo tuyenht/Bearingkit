@@ -223,23 +223,16 @@ function stage(opts = {}) {
   fs.cpSync(path.join(root, 'evals', 'fixtures', 'sample-app'), dir, { recursive: true });
   const overlay = path.join(root, 'evals', 'fixtures', 'antigravity-stage');
   if (fs.existsSync(overlay)) fs.cpSync(overlay, dir, { recursive: true, force: true });
-  // Measuring a per-project activation means the stage has to be an activated project. The declaration goes in
-  // before the first commit: the driver resets with `git reset --hard` and `git clean -fdx` before every prompt, so
-  // an untracked one would be gone after the first prompt and the rest of the run would measure an unactivated
-  // project. It is written by `activate` itself, so the file is the one the owner's projects get.
-  // The declared store has to be installed, and the caller is told when it is not: with an old global copy on the
-  // machine the kit would load anyway, and a probe meant to show that the declaration alone loads it would pass
-  // while proving nothing.
+  // Measuring a per-project activation means the stage has to be an activated project. The copy `activate` makes
+  // goes in before the first commit: the driver resets with `git reset --hard` and `git clean -fdx` before every
+  // prompt, so an untracked one would be gone after the first prompt and the rest of the run would measure an
+  // unactivated project. It is made by `activate` itself, so it is the copy the owner's projects get; the stage is
+  // not added to the list `update` refreshes, since the next stage replaces it anyway.
   let activated = null;
-  let declares = null;
-  let storeMissing = false;
   if (opts.activate) {
-    const { activate, AGENTS_FILE, storePath } = require('./activation.cjs');
-    const { MARKER } = require('./antigravity.cjs');
-    activate({ project: dir, home: opts.home, host: 'antigravity', dest: opts.dest, gitExclude: false });
-    activated = path.join(dir, ...AGENTS_FILE);
-    declares = opts.dest ? path.resolve(opts.dest) : storePath(opts.home || os.homedir());
-    storeMissing = !fs.existsSync(path.join(declares, MARKER));
+    const { activate, PROJECT_COPY } = require('./activation.cjs');
+    activate({ project: dir, home: opts.home, host: 'antigravity', dest: opts.dest, root, gitExclude: false, register: false });
+    activated = path.join(dir, ...PROJECT_COPY);
   }
   const git = (args) => {
     const r = spawnSync('git', ['-c', 'user.name=Developer', '-c', 'user.email=developer@example.com', ...args], { cwd: dir, encoding: 'utf8' });
@@ -253,7 +246,7 @@ function stage(opts = {}) {
   git(['commit', '-q', '-m', 'Initial commit']);
   const sha = git(['rev-parse', 'HEAD']);
   fs.writeFileSync(path.join(dir, STAGE_MARKER), sha + '\n');
-  return { cwd: dir, sha, reused, activated, declares, storeMissing, folderUri: folderUri(dir) };
+  return { cwd: dir, sha, reused, activated, folderUri: folderUri(dir) };
 }
 
 module.exports = { activationFromTranscript, arm, disarm, score, stage, folderUri, defaultPluginDir, DEFAULT_EVAL_DIR, DEFAULT_STAGE, DEFAULT_TRIGGER, HOOK_NAME, PROBE_GLOB };

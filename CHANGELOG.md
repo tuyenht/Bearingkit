@@ -4,8 +4,14 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Changed (2026-12-12, `activate` on Antigravity)
+- `bearingkit activate --host antigravity` now copies the kit into `<project>/.agents/plugins/bearingkit`, which Antigravity 2.39 discovers by itself, instead of naming the store in `.agents/plugins.json`; 2.39 refuses that entry. The copy's rule names the copy itself as the kit root. `.git/info/exclude` ignores it. Old entries naming the store are taken out.
+- The kit keeps a list of activated projects at `~/.bearingkit/state/activation/projects.json`. `bearingkit update` refreshes every listed copy; a removed copy is reported, never recreated. `deactivate` removes only a real folder carrying the kit's marker, and `uninstall` names the projects that still hold a copy. `status` reports the copy, whether it is current, and any old entry.
+- Not yet measured on the app: a copy with no `plugins.json` entry at all (documented by 2.39's embedded plugin guide). Projects activated before need `bearingkit activate` once more.
+- The eval stage commits the copy and is not added to the list. `--arm` still writes the driver hook into the store, which 2.39 does not load.
+
 ### Known issue (2026-12-12, Antigravity 2.39)
-- `bearingkit activate --host antigravity` loads nothing on Antigravity 2.39: the app refuses a `.agents/plugins.json` entry outside the workspace (`escapes workspace root` in its language server log), so the store under `~/.bearingkit` is never read. A copy of the kit at `<project>/.agents/plugins/bearingkit` loads all its skills. The fix to `activate` waits on the owner's decision; `docs/hosts.md` describes it (entry 155). (8b7c763)
+- `bearingkit activate --host antigravity` loads nothing on Antigravity 2.39: the app refuses a `.agents/plugins.json` entry outside the workspace (`escapes workspace root` in its language server log), so the store under `~/.bearingkit` is never read. A copy of the kit at `<project>/.agents/plugins/bearingkit` loads all its skills. The fix to `activate` waits on the owner's decision; `docs/hosts.md` describes it (entry 155). (8b7c763) Addressed by the change of the same day above; not yet rerun on the app.
 
 ### Measured (2026-12-12, Antigravity half of the v0.3 gate)
 - On Antigravity 2.39.0 with Gemini 4 Neon Medium, through a kit copy inside the workspace: acceptance 2 of 2; on the 60-prompt core set 58 of 60 routed as labelled, with 2 false activations against 1 in September, so the gate's routing row is not met on Antigravity under the reading approved before the data; the 36 newer prompts 36 of 36. A different model from the September baseline, so not the same conditions (entry 155). (8b7c763, a5b6eb3)

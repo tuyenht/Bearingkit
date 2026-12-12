@@ -419,14 +419,14 @@ test('--file finds a prompt file of the checkout from any working directory, and
 
 // The Antigravity stage is reached through the CLI, so what the CLI hands stage() is part of the contract: one
 // manual run on the host is not a regression test.
-test('--stage-only forwards --activate and --dest to the stage, and says where the store was declared', async () => {
+test('--stage-only forwards --activate and --dest to the stage, and says where the kit was copied', async () => {
   const evals = require('../scripts/evals.cjs');
   const ag = require('../scripts/antigravity-evals.cjs');
   const realStage = ag.stage;
   const out = [];
   const write = process.stdout.write.bind(process.stdout);
   let seen = null;
-  ag.stage = (opts) => { seen = opts; return { cwd: 'C:\\work\\apps\\sample-app', sha: 'abcdef0123456789', reused: false, activated: 'C:\\work\\apps\\sample-app\\.agents\\plugins.json', declares: 'C:/store', storeMissing: true, folderUri: 'file:///c%3A/work/apps/sample-app' }; };
+  ag.stage = (opts) => { seen = opts; return { cwd: 'C:\\work\\apps\\sample-app', sha: 'abcdef0123456789', reused: false, activated: 'C:\\work\\apps\\sample-app\\.agents\\plugins\\bearingkit', folderUri: 'file:///c%3A/work/apps/sample-app' }; };
   process.stdout.write = (s) => { out.push(String(s)); return true; };
   try {
     await evals.run(['--host', 'antigravity', '--stage-only', '--activate', '--dest', 'C:\\store', '--stage-dir', 'C:\\work\\apps\\sample-app']);
@@ -435,8 +435,8 @@ test('--stage-only forwards --activate and --dest to the stage, and says where t
   assert.equal(seen.dest, path.resolve('C:\\store'));
   assert.equal(seen.dir, path.resolve('C:\\work\\apps\\sample-app'));
   const text = out.join('');
-  assert.match(text, /plugins\.json/, 'the run says which file carries the declaration');
-  assert.match(text, /not installed|bearingkit install/, 'and warns that the declared store is not there');
+  assert.match(text, /plugins\\bearingkit/, 'the run says where the copy is');
+  assert.match(text, /2\.39 does not load/, 'and that --arm does not reach it on 2.39');
 });
 
 // On 2026-09-18 `bearingkit evals --help` ran the prompt set: there was no help flag, the unknown option was ignored,
