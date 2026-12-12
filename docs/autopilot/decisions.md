@@ -1363,3 +1363,24 @@ One entry for every decision a session takes that the owner used to take, newest
      - A second Opus review of the whole change, after those fixes, found no data-loss path and five more points, all fixed. A copy whose install was cut off before its file list was written read as edited forever; it now counts the files the installer writes. A copy `deactivate` keeps lost its exclude line; it now keeps it. A missing project path crashed; `activate` now refuses it and makes no folder. A subfolder name with pattern characters is escaped. An edited copy reads as on in `status`. Left as a nit: the unreachable-drive test checks the absolute case only when a free drive letter exists. Loop record: `.review-loop.md` (git-ignored).
      - A third Opus review, of those fixes, after the commit `961f587`, found five more, all fixed in the next commit. The worst: Node 25.3's `fs.cpSync` on Windows writes into a second folder with a garbled name when the destination holds non-ASCII letters (reproduced: a project named `dự án`), so such a project got a copy without skills and a stray folder git could see. Every `cpSync` in `scripts/` now goes through `scripts/lib/copy-tree.cjs`, which copies file by file; the store install shares it. Also: a folder name starting with a space lost its space in the ignore line; `status` told an edited copy to run `update`; a folder the kit never made kept its ignore line on deactivate (now only the kit's own edited copy keeps it); `--project` naming a file failed with a bare system error. The review loop reached its cap of three rounds; the fixes of the third were not reviewed again, each has a negative control.
    - **Left for the owner:** the live check on the app; the README and site text (public, item 1c); projects activated the old way, which need `bearingkit activate` once each (the session ran it in none of them).
+
+158. **`activate`'s copy checked on the app, on the owner's word "Được, kiểm đi" (2026-12-13, this session, switch at `PAUSE`): a project with the copy and no `plugins.json` at all loads the kit.**
+   - **What ran:**
+     - `bearingkit activate --host antigravity --project C:\work\apps\sample-app` at `ad1c8cb`. It copied the kit, took out the old entry, which left no `.agents/plugins.json`, and added the ignore line.
+     - Antigravity closed (`taskkill /F /T`) and reopened with `--remote-debugging-port=1405`. It came back as **2.40.0**, the app's own update since entry 155.
+     - Two new conversations in that project, model Gemini 4 Neon Medium, each told to open no file and run no tool.
+   - **Results:**
+     - The first answer listed **17** `bk-*` skills: every skill in the copy except `bk-protocol`, which carries `disable-model-invocation: true` and so is hidden from the model by design. Entry 155's "18" counted the skill folders.
+     - The second answer quoted the rule's kit-root line verbatim as `C:\work\apps\sample-app\.agents\plugins\bearingkit`, the copy itself.
+     - The language server log has no `escapes workspace root` and no `Failed to resolve` line.
+     - No `bearingkit` folder exists under `~/.gemini` (read in entry 156), and no entry names the store, so the copy is what loaded.
+   - **Afterwards:**
+     - `deactivate` removed the copy and the ignore line; the list file went with it.
+     - `git checkout` restored the fixture's tracked `.agents/plugins.json`. The fixture is clean at `de34379`.
+     - `doctor`: six `ok`.
+     - The app stays open with the debugging port. The two conversations stay in the app.
+   - **Not covered:**
+     - 2.39 itself: the app had already updated.
+     - The hooks of the copy: the eval hook, `--arm`, still goes to the store.
+     - The Antigravity IDE.
+     - The README and site text, still the owner's (handoff item 1c).

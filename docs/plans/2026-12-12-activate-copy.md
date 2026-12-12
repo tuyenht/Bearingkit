@@ -35,7 +35,7 @@ Antigravity 2.39 refuses a `.agents/plugins.json` entry outside the workspace (`
 - The full suite passes under the machine lock, and CI is green.
 - The produced copy equals the measured `ag239-kit-copy` tree apart from `hooks/` and the kit-root line.
 - An independent Opus review of the deletion path.
-- Live check on the app: a copy with no `plugins.json` entry lists the 18 skills. Until it runs: not verified.
+- Live check on the app: a copy with no `plugins.json` entry lists the 18 skills. Until it runs: not verified. Ran 2026-12-13 on 2.40.0 (entry 158): 17 listed, every skill but `bk-protocol`, which is hidden from the model by design; passed.
 
 ## Out of scope
 
