@@ -422,7 +422,7 @@ function cli(cmd, argv = []) {
 
   if (cmd === 'status') {
     const s = status({ project, home, root, dest: args.dest ? dest : undefined });
-    out(`store: ${s.store.present ? (s.store.current ? `installed and current, ${s.store.which} (${s.store.path})` : `installed but older than this checkout, ${s.store.which} (${s.store.path}) — run  bearingkit update`) : `not installed (${s.store.path}) — run  bearingkit install`}`);
+    out(`store: ${s.store.present ? (s.store.current ? `installed and current, ${s.store.which} (${s.store.path})` : `installed but older than this checkout, ${s.store.which} (${s.store.path}) — run  bearingkit update`) : `not installed (${s.store.path}); activate does not need it, it copies the kit into each project`}`);
     out(`project ${s.project}`);
     for (const h of HOSTS) {
       const x = s.hosts[h];

@@ -134,7 +134,7 @@
     </div>
     <h3>What has been measured</h3>
     <div class="story">
-      <p>What has been measured is routing: whether a request opens the right skill. The core set is 60 prompts across six kinds of request (question, small change, feature, bug, review, ship), measured on 2026-09-16 and 17: precision and recall at least 0.9 on both agents; on Claude Code, recall 0.958 and precision 1.000. That run predates <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> and <code>bk-perf</code>; each newer skill was checked on the prompts around it when it was added, and on 2026-12-09 the whole 96-prompt set ran on Claude Code: 95 of 96 routed as labelled, with no skill opened where none was wanted. Antigravity has not been rerun yet. Routing correctly says nothing yet about the code that follows. Prompts from the measured set:</p>
+      <p>What has been measured is routing: whether a request opens the right skill. The core set is 60 prompts across six kinds of request (question, small change, feature, bug, review, ship), measured on 2026-09-16 and 17: precision and recall at least 0.9 on both agents; on Claude Code, recall 0.958 and precision 1.000. That run predates <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> and <code>bk-perf</code>; each newer skill was checked on the prompts around it when it was added, and on 2026-12-09 the whole 96-prompt set ran on Claude Code: 95 of 96 routed as labelled, with no skill opened where none was wanted. Antigravity 2.39 ran it on 2026-12-12 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, and 2 skills opened where none was wanted, against 1 before; whether that passes is still open. Routing correctly says nothing yet about the code that follows. Prompts from the measured set:</p>
     </div>
     <ul class="prompts">
       <li><q>Add CSV export to the invoices page.</q><code>bk-spec</code></li>
@@ -163,9 +163,6 @@ git clone https://github.com/tuyenht/Bearingkit.git $HOME/bearingkit
 <span class="c"># Claude Code: add the marketplace and install the plugin</span>
 claude plugin marketplace add https://github.com/tuyenht/Bearingkit
 claude plugin install bearingkit@bearingkit
-
-<span class="c"># Antigravity only: install the skills store</span>
-node $HOME/bearingkit/bin/bearingkit.cjs install --host antigravity
 
 <span class="c"># In each project that should use it</span>
 cd path/to/your-project

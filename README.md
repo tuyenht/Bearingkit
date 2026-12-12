@@ -18,7 +18,7 @@ The usual setup is a pile — a workflow pack, a review pack, a TDD pack, the ve
 
 ## Say it the way you'd say it to a colleague
 
-No slash commands to memorise. Every skill carries trigger phrases in English and Vietnamese. 44 of the 96 prompts in today's activation test set are Vietnamese; on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship), routing measured precision and recall ≥ 0.9 on Claude Code and Antigravity 2.0 on 2026-09-16/17 (Claude Code: recall 0.958, precision 1.000). That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf`; their prompts are in the set. The whole set of 96 ran on Claude Code on 2026-12-09: 95 of 96 routed as labelled (Antigravity not yet rerun). Routing is not a measure of code quality. Real prompts from the test set:
+No slash commands to memorise. Every skill carries trigger phrases in English and Vietnamese. 44 of the 96 prompts in today's activation test set are Vietnamese; on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship), routing measured precision and recall ≥ 0.9 on Claude Code and Antigravity 2.0 on 2026-09-16/17 (Claude Code: recall 0.958, precision 1.000). That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf`; their prompts are in the set. The whole set of 96 ran on Claude Code on 2026-12-09: 95 of 96 routed as labelled (Antigravity 2.39 ran it on 2026-12-12 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, and 2 skills opened where none was wanted against 1 before; whether that passes is still open). Routing is not a measure of code quality. Real prompts from the test set:
 
 | You say | Opens |
 |---|---|
@@ -81,26 +81,23 @@ git clone https://github.com/tuyenht/Bearingkit.git $HOME/bearingkit
 claude plugin marketplace add https://github.com/tuyenht/Bearingkit
 claude plugin install bearingkit@bearingkit
 
-# Antigravity only: install the skills store
-node $HOME/bearingkit/bin/bearingkit.cjs install --host antigravity
-
 # In each project that should use it
 cd path/to/your-project
 node $HOME/bearingkit/bin/bearingkit.cjs activate
 node $HOME/bearingkit/bin/bearingkit.cjs status   # what is installed, what this project has on, what is out of date
 ```
 
-The other three verbs are `update` (pull the checkout, refresh the store), `deactivate` and `uninstall`. Every command takes `--host all|antigravity|claude` (default all; a host you do not have is skipped), a project path (default: the working directory), and `--dry-run`, which says what would change and writes nothing.
+The other three verbs are `update` (pull the checkout, refresh the kit in every project activated for Antigravity), `deactivate` and `uninstall`. Every command takes `--host all|antigravity|claude` (default all; a host you do not have is skipped), a project path (default: the working directory), and `--dry-run`, which says what would change and writes nothing.
 
 **How to spell `bearingkit`.** The package is not published yet, so below `bearingkit …` stands for `node $HOME/bearingkit/bin/bearingkit.cjs …` from the clone above. After publication: `pnpm add -g bearingkit` (or `npm i -g bearingkit`) and then plain `bearingkit …`; `pnpm dlx bearingkit …` and `npx bearingkit …` run it once without installing, and both need the matching package manager on your PATH.
 
-**What each host needs.** `activate` writes one entry in that host's own configuration file inside the project — `.agents/plugins.json` for Antigravity, `.claude/settings.local.json` for Claude Code — and nothing else; in a git clone both are ignored locally through `.git/info/exclude` unless you pass `--no-git-exclude`. Claude Code also needs its own two commands once per machine, because only its CLI may write under `~/.claude`; `bearingkit install` prints them, together with the `extraKnownMarketplaces` entry that makes Claude Code follow the repository on its own.
+**What each host needs.** For Claude Code, `activate` writes one entry in the project's `.claude/settings.local.json`. For Antigravity it copies the kit into the project's `.agents/plugins/bearingkit`, because since 2.39 the app loads plugins only from inside the workspace; `update` refreshes every such copy, and `deactivate` removes it, never a folder holding files the kit did not write. In a git clone both are ignored locally through `.git/info/exclude` unless you pass `--no-git-exclude`. Claude Code also needs its own two commands once per machine, because only its CLI may write under `~/.claude`; `bearingkit install` prints them, together with the `extraKnownMarketplaces` entry that makes Claude Code follow the repository on its own.
 
 | Host | State |
 |---|---|
 | Claude Code | acceptance passed; install with `claude plugin marketplace add <repository URL>` (not a development checkout: the install copies untracked files too, `docs/hosts.md`) then `claude plugin install bearingkit@bearingkit`, activate per project as above; development: `claude --plugin-dir <checkout>` |
-| Antigravity 2.0 | acceptance passed; `bearingkit install` writes the store, `bearingkit activate` declares it in a project. Measured on the app 2026-09-20: an activated project lists the kit's skills and runs its hooks, a project without the entry lists none of them ([docs/compat/2026-09-19-per-project-activation.md](docs/compat/2026-09-19-per-project-activation.md)) |
-| Antigravity IDE | loads the kit per project (full acceptance test not yet run); it honours a project's `.agents/plugins.json` exactly as 2.0 does (measured 2026-09-20: the activated folder lists the kit's skills, and a running IDE picks the declaration up when the folder is opened) |
+| Antigravity 2.0 | acceptance passed; `bearingkit activate` copies the kit into the project. Measured on the app 2026-09-20, then through a `plugins.json` entry naming a shared store: an activated project lists the kit's skills and runs its hooks, a project without the entry lists none of them ([docs/compat/2026-09-19-per-project-activation.md](docs/compat/2026-09-19-per-project-activation.md)). Since 2.39 the app refuses such an entry; the copy was checked on 2.40.0 on 2026-12-13: the project lists the kit's skills and loads its rule ([docs/hosts.md](docs/hosts.md)) |
+| Antigravity IDE | loads the kit per project (full acceptance test not yet run); measured 2026-09-20 through the old `.agents/plugins.json` entry (the activated folder lists the kit's skills, and a running IDE picks the declaration up when the folder is opened); the copy `activate` makes now is not yet checked on the IDE |
 | Gemini CLI | `gemini extensions install https://github.com/tuyenht/Bearingkit`; acceptance pending |
 | Cursor, Codex, Copilot CLI, Factory Droid | manifests are in place; listed as supported after their acceptance test |
 

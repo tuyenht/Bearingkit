@@ -18,7 +18,7 @@ Cách thường gặp là cài cả đống: gói quy trình, gói rà code, gó
 
 ## Nói như nói với đồng nghiệp
 
-Không phải nhớ lệnh gạch chéo. Mỗi skill có cụm từ kích hoạt bằng tiếng Việt và tiếng Anh. 44 trên 96 câu trong bộ test kích hoạt hiện nay là tiếng Việt; trên bộ lõi 60 câu (sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship), điều hướng đạt precision và recall ≥ 0,9 trên Claude Code và Antigravity 2.0, đo ngày 16–17/09/2026 (Claude Code: recall 0,958, precision 1,000). Lần đo đó có trước `bk-db`, `bk-ops`, `bk-map`, `bk-research` và `bk-perf`; câu cho các skill này đã có trong bộ test. Cả bộ 96 câu đã chạy trên Claude Code ngày 2026-12-09: 95/96 câu route đúng nhãn (Antigravity chưa chạy lại). Routing không phải thước đo chất lượng code. Câu thật trong bộ test:
+Không phải nhớ lệnh gạch chéo. Mỗi skill có cụm từ kích hoạt bằng tiếng Việt và tiếng Anh. 44 trên 96 câu trong bộ test kích hoạt hiện nay là tiếng Việt; trên bộ lõi 60 câu (sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship), điều hướng đạt precision và recall ≥ 0,9 trên Claude Code và Antigravity 2.0, đo ngày 16–17/09/2026 (Claude Code: recall 0,958, precision 1,000). Lần đo đó có trước `bk-db`, `bk-ops`, `bk-map`, `bk-research` và `bk-perf`; câu cho các skill này đã có trong bộ test. Cả bộ 96 câu đã chạy trên Claude Code ngày 2026-12-09: 95/96 câu route đúng nhãn (Antigravity 2.39 chạy ngày 2026-12-12 với mô hình khác, vì mô hình cũ không còn: bộ lõi 58/60, và 2 câu mở skill khi không cần, so với 1 trước đó; có tính là đạt hay không vẫn chưa chốt). Routing không phải thước đo chất lượng code. Câu thật trong bộ test:
 
 | Bạn nói | Skill được mở |
 |---|---|
@@ -79,16 +79,13 @@ git clone https://github.com/tuyenht/Bearingkit.git $HOME/bearingkit
 claude plugin marketplace add https://github.com/tuyenht/Bearingkit
 claude plugin install bearingkit@bearingkit
 
-# Chỉ cho Antigravity: cài kho skill
-node $HOME/bearingkit/bin/bearingkit.cjs install --host antigravity
-
 # Trong từng dự án cần dùng
 cd path/to/your-project
 node $HOME/bearingkit/bin/bearingkit.cjs activate
 node $HOME/bearingkit/bin/bearingkit.cjs status
 ```
 
-`activate` chỉ ghi `.claude/settings.local.json` và `.agents/plugins.json` trong dự án (git bỏ qua cả hai trong bản clone); `status` cho biết host nào đang bật. Chi tiết từng host, cách gỡ, phát triển: [README tiếng Anh](README.md) và [`docs/hosts.md`](docs/hosts.md).
+Với Claude Code, `activate` ghi một dòng vào `.claude/settings.local.json` của dự án. Với Antigravity, nó chép kit vào `.agents/plugins/bearingkit` của dự án, vì từ bản 2.39 app chỉ nạp plugin nằm trong dự án; `update` làm mới mọi bản chép, `deactivate` gỡ bản chép nhưng không bao giờ xóa thư mục có tệp kit không tạo ra. Git bỏ qua cả hai trong bản clone; `status` cho biết host nào đang bật. Chi tiết từng host, cách gỡ, phát triển: [README tiếng Anh](README.md) và [`docs/hosts.md`](docs/hosts.md).
 
 ## Giấy phép và hỗ trợ
 
