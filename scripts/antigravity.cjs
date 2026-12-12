@@ -82,7 +82,7 @@ function install(opts = {}) {
     // instead of refusing to touch what it can no longer recognise as its own.
     fs.writeFileSync(marker, root + '\n');
     fs.copyFileSync(manifest, path.join(dest, 'plugin.json'));
-    fs.cpSync(skills, path.join(dest, 'skills'), { recursive: true, dereference: true });
+    require('./lib/copy-tree.cjs').copyTree(skills, path.join(dest, 'skills'));
     for (const s of SCRIPTS) { const to = path.join(dest, ...s.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(root, ...s.split('/')), to); }
     fs.writeFileSync(path.join(dest, 'rules', 'bearingkit.md'), ruleText(root, dest));
   }

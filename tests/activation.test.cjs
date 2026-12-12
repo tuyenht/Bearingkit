@@ -425,6 +425,9 @@ test('a copy holding a file the kit did not write is neither refreshed nor remov
   fs.writeFileSync(path.join(copyOf(repo), 'mine.txt'), 'mine');
   deactivate({ project: repo, home, host: 'antigravity' });
   assert.equal(git(repo, ['status', '--porcelain']).stdout, '', 'the kept copy is still ignored');
+  deactivate({ project: repo, home });
+  assert.equal(git(repo, ['status', '--porcelain']).stdout, '', 'still ignored when every host is switched off');
+  assert.match(fs.readFileSync(path.join(repo, '.git', 'info', 'exclude'), 'utf8'), /^\/\.agents\/plugins\/bearingkit$/m);
 
   // A copy whose install was cut off before the file list was written is still the kit's, and is refreshed.
   const cut = tmp('projEc');
@@ -438,7 +441,10 @@ test('a copy holding a file the kit did not write is neither refreshed nor remov
 test('a mistyped project path is refused by activate, and status answers off', () => {
   const home = tmp('homeM');
   const nowhere = path.join(tmp('projM'), 'no-such-folder');
-  assert.throws(() => activate({ project: nowhere, home }), /does not exist/);
+  assert.throws(() => activate({ project: nowhere, home }), /is not a folder/);
+  const file = path.join(path.dirname(nowhere), 'a-file');
+  fs.writeFileSync(file, '');
+  assert.throws(() => activate({ project: file, home }), /is not a folder/);
   assert.ok(!fs.existsSync(nowhere), 'no folder is made for it');
   assert.equal(status({ project: nowhere, home, root: ROOT }).hosts.antigravity.activated, false);
 });
@@ -489,4 +495,34 @@ test('update keeps a project whose drive is not reachable', () => {
   require('../scripts/activation.cjs').refreshProjects({ root: ROOT, home, log: (l) => logs.push(l) });
   if (letter) assert.deepEqual(readJson(registryFile(home)).projects, [away, 'relative/path'], logs.join('\n'));
   assert.match(logs.join('\n'), /relative\/path: not an absolute path/);
+});
+
+// A folder the kit never made gets its ignore line taken out on deactivate, so git sees the owner's own folder again.
+test('deactivate over a folder bearingkit did not make takes the ignore line out', () => {
+  const home = tmp('homeF');
+  const repo = tmp('repoF');
+  git(repo, ['init', '-q']);
+  activate({ project: repo, home, host: 'antigravity' });
+  fs.rmSync(copyOf(repo), { recursive: true, force: true });
+  fs.mkdirSync(copyOf(repo), { recursive: true });
+  fs.writeFileSync(path.join(copyOf(repo), 'own.md'), 'own');
+  assert.deepEqual(deactivate({ project: repo, home, host: 'antigravity' }).actions.map((a) => a.kind), ['!', '-']);
+  assert.equal(fs.readFileSync(path.join(copyOf(repo), 'own.md'), 'utf8'), 'own');
+  assert.match(git(repo, ['status', '--porcelain']).stdout, /\.agents/);
+});
+
+// Folder names with Vietnamese letters, and one starting with a space, get the copy in the right place, ignored.
+test('a project named with Vietnamese letters or a leading space gets its copy in place, ignored', () => {
+  const home = tmp('homeV');
+  const repo = tmp('repoV');
+  git(repo, ['init', '-q']);
+  for (const name of ['dự án', ' lead']) {
+    const project = path.join(repo, name);
+    fs.mkdirSync(project);
+    activate({ project, home, host: 'antigravity' });
+    assert.ok(fs.existsSync(path.join(copyOf(project), 'skills', 'bk-spec', 'SKILL.md')), name);
+    assert.equal(status({ project, home, root: ROOT }).hosts.antigravity.current, true, name);
+  }
+  assert.deepEqual(fs.readdirSync(repo).filter((n) => n !== '.git').sort(), [' lead', 'dự án'], 'no stray folder');
+  assert.equal(git(repo, ['status', '--porcelain']).stdout, '');
 });

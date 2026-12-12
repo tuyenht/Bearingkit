@@ -256,7 +256,7 @@ function stageFixture(root, base) {
   try { fs.rmSync(dst, { recursive: true, force: true }); } catch { reused = true; }
   // Held open: empty the directory instead (its history stays), so the staging commit holds exactly the source tree.
   if (reused) for (const entry of fs.readdirSync(dst)) if (entry !== '.git') fs.rmSync(path.join(dst, entry), { recursive: true, force: true });
-  fs.cpSync(src, dst, { recursive: true, force: true });
+  require('./lib/copy-tree.cjs').copyTree(src, dst);
   fs.writeFileSync(path.join(dst, '.bearingkit-fixture'), 'bearingkit eval fixture: sessions may edit freely, the runner resets it\n');
   // autocrlf off: a reset must restore the bytes that were copied, not a line-ending conversion of them.
   const git = (args) => spawnSync('git', ['-c', 'user.name=bearingkit', '-c', 'user.email=evals@bearingkit.invalid', '-c', 'core.autocrlf=false', ...args], { cwd: dst, encoding: 'utf8' });
@@ -267,7 +267,7 @@ function stageFixture(root, base) {
   // Sessions edit, create and even commit files; every prompt must start from the same tree, so the copy is
   // reset to the staging commit before each session (and once more after the run).
   const reset = () => {
-    if (!sha) { fs.cpSync(src, dst, { recursive: true, force: true }); return false; }
+    if (!sha) { require('./lib/copy-tree.cjs').copyTree(src, dst); return false; }
     return git(['reset', '-q', '--hard', 'bearingkit-stage']).status === 0 && git(['clean', '-q', '-fdx']).status === 0;
   };
   return { cwd: dst, vcs, reused, sha, reset, ancestors: ancestorMemoryFiles(path.dirname(dst)) };

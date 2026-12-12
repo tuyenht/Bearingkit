@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { copyTree } = require('./lib/copy-tree.cjs');
 const { spawnSync } = require('node:child_process');
 const { STAGE_MARKER } = require('./antigravity/eval-driver.cjs');
 
@@ -220,9 +221,9 @@ function stage(opts = {}) {
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch { reused = true; }
   if (reused) for (const e of fs.readdirSync(dir)) fs.rmSync(path.join(dir, e), { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  fs.cpSync(path.join(root, 'evals', 'fixtures', 'sample-app'), dir, { recursive: true });
+  copyTree(path.join(root, 'evals', 'fixtures', 'sample-app'), dir);
   const overlay = path.join(root, 'evals', 'fixtures', 'antigravity-stage');
-  if (fs.existsSync(overlay)) fs.cpSync(overlay, dir, { recursive: true, force: true });
+  if (fs.existsSync(overlay)) copyTree(overlay, dir);
   // Measuring a per-project activation means the stage has to be an activated project. The copy `activate` makes
   // goes in before the first commit: the driver resets with `git reset --hard` and `git clean -fdx` before every
   // prompt, so an untracked one would be gone after the first prompt and the rest of the run would measure an

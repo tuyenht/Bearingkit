@@ -180,7 +180,7 @@ function antigravityPlan(project, home, on, dest, root, register) {
   } else if (state === 'outside' || state === 'foreign') {
     steps.push({ host: 'antigravity', kind: '!', file: dir, text: `kept ${dir}: not a copy bearingkit made; remove it yourself`, apply: list });
   } else if (state === 'edited') {
-    steps.push({ host: 'antigravity', kind: '!', file: dir, text: `kept ${editedText(dir, extras)}` });
+    steps.push({ host: 'antigravity', kind: '!', file: dir, keepIgnored: true, text: `kept ${editedText(dir, extras)}` });
   } else if (state === 'absent') {
     steps.push(!listed ? { host: 'antigravity', kind: '=', file: dir, text: `${dir} holds no copy of the kit` } : { host: 'antigravity', kind: '-', file: dir, text: `${project} off the list for update`, apply: list });
   } else {
@@ -221,12 +221,12 @@ const HOST_FILE = { antigravity: PROJECT_COPY, claude: CLAUDE_FILE };
 // Lines an older kit wrote into the block, taken out when that host is switched off.
 const OLD_LINES = { antigravity: ['/' + AGENTS_FILE.join('/')], claude: [] };
 
-function excludePlan(project, on, hosts) {
+function excludePlan(project, on, hosts, keepCopy) {
   if (!isRepo(project)) return null;
   const file = excludeFile(project);
   if (!file) return null;
   // .git/info/exclude patterns are anchored at the repository's top, so a project below it needs its own prefix.
-  const prefix = String(git(project, ['rev-parse', '--show-prefix']).stdout || '').trim();
+  const prefix = String(git(project, ['rev-parse', '--show-prefix']).stdout || '').replace(/\r?\n$/, '');
   const esc = prefix.replace(/[\\[\]*?!#]/g, (c) => '\\' + c);
   const line = (p) => '/' + esc + p.join('/');
   const rels = hosts.map((h) => line(HOST_FILE[h]));
@@ -252,7 +252,7 @@ function excludePlan(project, on, hosts) {
   }
   if (start === -1) return null;
   // Only the lines of the hosts being switched off go; the block stays while another host still uses it.
-  const gone = [...rels, ...hosts.flatMap((h) => OLD_LINES[h].map((p) => '/' + esc + p.slice(1)))];
+  const gone = [...rels.filter((rel) => !(keepCopy && rel === line(PROJECT_COPY))), ...hosts.flatMap((h) => OLD_LINES[h].map((p) => '/' + esc + p.slice(1)))];
   const keep = block.filter((l) => !gone.includes(bare(l)));
   if (keep.length === block.length) return null;
   const head = lines.slice(0, start);
@@ -268,14 +268,14 @@ function plan(opts, on) {
   if (host !== 'all' && !HOSTS.includes(host)) throw new Error(`unknown host ${host}; use ${HOSTS.join(', ')} or all`);
   const wanted = host === 'all' ? HOSTS : [host];
   // A mistyped --project is said as such, not answered with a new folder.
-  if (on && !fs.existsSync(project)) throw new Error(`${project} does not exist; check the project path`);
+  if (on && !fs.statSync(project, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`${project} is not a folder; check the project path`);
   const steps = [];
   if (wanted.includes('antigravity')) steps.push(...antigravityPlan(project, home, on, opts.dest, opts.root || ROOT, opts.register !== false));
   if (wanted.includes('claude')) steps.push(claudePlan(project, home, on));
-  // A copy deactivate had to keep stays ignored, or every file in it would show up in git status.
-  const kept = steps.some((st) => st.host === 'antigravity' && st.kind === '!');
-  const excluded = kept ? wanted.filter((h) => h !== 'antigravity') : wanted;
-  if (opts.gitExclude !== false && excluded.length) { const e = excludePlan(project, on, excluded); if (e) steps.push(e); }
+  // A copy of the kit's that deactivate had to keep (it holds someone's files) stays ignored, or every file in it would
+  // show up in git status; a folder the kit never made gets its line back out, so git sees it again.
+  const keepCopy = steps.some((st) => st.keepIgnored);
+  if (opts.gitExclude !== false) { const e = excludePlan(project, on, wanted, keepCopy); if (e) steps.push(e); }
   return { project, home, steps };
 }
 
@@ -426,7 +426,7 @@ function cli(cmd, argv = []) {
     out(`project ${s.project}`);
     for (const h of HOSTS) {
       const x = s.hosts[h];
-      out(`  ${h}: ${x.activated ? 'on' : 'off'}  (${x.file})${x.activated && x.current === false ? '  ! older than this checkout, run  bearingkit update' : ''}${x.foreign ? '  ! a folder bearingkit did not make is there' : ''}${x.edited ? '  ! it holds files bearingkit did not put there; update and deactivate leave it alone' : ''}${x.unreadable ? '  ! not valid JSON, fix it before activating' : ''}`);
+      out(`  ${h}: ${x.activated ? 'on' : 'off'}  (${x.file})${x.activated && x.current === false && !x.edited ? '  ! older than this checkout, run  bearingkit update' : ''}${x.foreign ? '  ! a folder bearingkit did not make is there' : ''}${x.edited ? '  ! it holds files bearingkit did not put there; update and deactivate leave it alone' : ''}${x.unreadable ? '  ! not valid JSON, fix it before activating' : ''}`);
       if (x.legacy) out('  ! .agents/plugins.json still names the store, which Antigravity 2.39 refuses: run  bearingkit activate');
     }
     return;
