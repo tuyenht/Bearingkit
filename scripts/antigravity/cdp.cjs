@@ -45,16 +45,24 @@ function pickPage(list) {
   return list.find((t) => t.type === 'page' && /^https?:/.test(t.url || '')) || list.find((t) => t.type === 'page') || list[0];
 }
 
+// While the app window is not the focused one (the owner working in another program), the composer ignores
+// `insertText`: the call returns true and the box stays empty (Antigravity 2.39, 2026-12-12). With focus emulated the
+// page behaves as focused whatever window is in front.
+async function emulateFocus(c) {
+  await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  return c;
+}
+
 async function connect(port = 1405, opts) {
   const list = await getJson(`http://127.0.0.1:${port}/json/list`);
   const page = pickPage(list);
   if (!page) throw new Error('no page target');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  return { page, ...client(ws, opts) };
+  return emulateFocus({ page, ...client(ws, opts) });
 }
 
-module.exports = { connect, getJson, client, pickPage };
+module.exports = { connect, getJson, client, pickPage, emulateFocus };
 
 if (require.main === module) {
   (async () => {

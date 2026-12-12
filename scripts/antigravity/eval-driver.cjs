@@ -73,11 +73,12 @@ function decide(payload, userInput, queue, trigger, workspaceIsFixture) {
   if (p.conversationId && served.has(p.conversationId)) return { action: 'skip', reason: 'already served this conversation' };
   if (p.invocationNum !== undefined && Number(p.invocationNum) > 1) return { action: 'skip', reason: 'not the first invocation' };
   // Injection happens only inside the kit's own marked stage: the opening phrase typed elsewhere is ignored, so a
-  // queued prompt can never land in a real project. Inside the stage, a transcript that has no user input yet (the
-  // hook may run before it is written) counts as opened.
+  // queued prompt can never land in a real project. A conversation with no user input yet is not opened either: on
+  // Antigravity 2.39 that is a sub-conversation the model starts itself (an independent reviewer), which took the next
+  // queued prompt twice in the run of 2026-12-12; every conversation the driver opened already held the phrase.
   if (workspaceIsFixture !== true) return { action: 'skip', reason: 'not the eval fixture' };
-  const triggered = isTrigger(userInput, trigger) || userInput === null;
-  if (!triggered) return { action: 'skip', reason: 'no trigger' };
+  if (userInput === null) return { action: 'skip', reason: 'no user input yet' };
+  if (!isTrigger(userInput, trigger)) return { action: 'skip', reason: 'no trigger' };
   const q = queue || {};
   const pending = Array.isArray(q.pending) ? q.pending : [];
   if (!pending.length) return { action: 'empty' };

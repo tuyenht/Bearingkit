@@ -54,3 +54,15 @@ test('the page picked is the app, not a data: page listed before it', () => {
   assert.equal(pickPage([frame, blank, app]), app);
   assert.equal(pickPage([frame, blank]), blank, 'with no http(s) page, the first page as before');
 });
+
+// Antigravity 2.39 (2026-12-12): with the app window in the background, the composer ignored typed text and the
+// driver could not send; every connection asks the page to behave as focused.
+test('a connection asks the page to behave as focused', async () => {
+  const { client, emulateFocus } = require('../scripts/antigravity/cdp.cjs');
+  const ws = fakeSocket();
+  const p = emulateFocus(client(ws, { timeoutMs: 1000 }));
+  assert.equal(ws.sent[0].method, 'Emulation.setFocusEmulationEnabled');
+  assert.deepEqual(ws.sent[0].params, { enabled: true });
+  ws.answer(ws.sent[0].id, {});
+  assert.equal(typeof (await p).evaluate, 'function');
+});

@@ -38,6 +38,10 @@ test('activation is read from the first SKILL.md tool call; the driver note is d
   ].join('\n');
   assert.deepEqual(activationFromTranscript(withTrigger, { prompt: 'What does the retry decorator do?', expect: 'none' }), { got: 'none', injected: true, promptSeen: true, readHarness: false });
   assert.deepEqual(activationFromTranscript('not json\n' + line({ type: 'PLANNER_RESPONSE', content: 'answered directly' })), { got: 'none', injected: false, promptSeen: false, readHarness: false });
+  // Antigravity 2.39 (2026-12-12) records the hook's message as a system message that quotes it.
+  const asSystem = line({ type: 'SYSTEM_MESSAGE', content: `The following is a <SYSTEM_MESSAGE> not actually sent by the user.\n\n<SYSTEM_MESSAGE>\nThe following system message was injected by a PreInvocation hook:\n${driver.NOTE}\n</SYSTEM_MESSAGE>` });
+  assert.equal(activationFromTranscript(asSystem).injected, true, 'the note quoted in a 2.39 system message counts');
+  assert.equal(activationFromTranscript(line({ type: 'SYSTEM_MESSAGE', content: 'Workspace changed.' })).injected, false, 'a system message without the note does not');
   const v1Only = line({ type: 'EPHEMERAL_MESSAGE', content: '[bearingkit] stack: typescript\n[/bearingkit]' });
   assert.equal(activationFromTranscript(v1Only).injected, false, 'the v1 stack block is not the driver note');
   assert.equal(activationFromTranscript(line({ type: 'PLANNER_RESPONSE', content: 'GLOB-PROBE-OK' }), { kind: 'text', expect: 'GLOB-PROBE-OK' }).got, 'GLOB-PROBE-OK');
@@ -91,8 +95,8 @@ test('driver decides only on the first invocation of a conversation that starts 
   const real = '<USER_REQUEST>\nbk eval\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-09-11T00:12:09+07:00.\n</ADDITIONAL_METADATA>';
   assert.equal(driver.requestText(real), 'bk eval');
   assert.equal(driver.decide({ invocationNum: 1 }, real, queue, 'bk eval', true).action, 'inject');
-  // No user input in the transcript yet: injected only inside the marked stage, never elsewhere.
-  assert.equal(driver.decide({ invocationNum: 1 }, null, queue, 'bk eval', true).action, 'inject');
+  // No user input in the transcript yet: a sub-conversation the model opened itself, never served, stage or not.
+  assert.equal(driver.decide({ invocationNum: 0, conversationId: 'sub-1' }, null, queue, 'bk eval', true).action, 'skip', 'a sub-conversation does not take the next prompt');
   assert.equal(driver.decide({ invocationNum: 1 }, null, queue, 'bk eval', false).action, 'skip');
   assert.equal(driver.decide({ invocationNum: 1 }, 'some real request', queue, 'bk eval', true).action, 'skip', 'a real request in the stage is not hijacked');
   assert.equal(driver.firstUserInput([line({ type: 'CHECKPOINT' }), line({ type: 'USER_INPUT', content: 'hello' })].join('\n')), 'hello');

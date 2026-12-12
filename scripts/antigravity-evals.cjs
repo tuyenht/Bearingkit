@@ -74,8 +74,9 @@ function activationFromTranscript(text, item, opts = {}) {
     try { o = JSON.parse(line); } catch { continue; }
     // The eval driver's own note: proof that the harness, not the owner, put the prompt in. [relay] from the neutral
     // harness of 2026-09-19 evening, [bearingkit-eval] before, so saved queues still score. (v1 looked for the kit's
-    // [bearingkit] block; v2 loads the protocol as an always-on rule, which a transcript never records.)
-    if (o && o.type === 'EPHEMERAL_MESSAGE' && /\[relay\]|\[bearingkit-eval\]/.test(typeof o.content === 'string' ? o.content : JSON.stringify(o.content || ''))) injected = true;
+    // [bearingkit] block; v2 loads the protocol as an always-on rule, which a transcript never records.) Antigravity
+    // 2.39 records the hook's message as a SYSTEM_MESSAGE that quotes it (2026-12-12).
+    if (o && (o.type === 'EPHEMERAL_MESSAGE' || o.type === 'SYSTEM_MESSAGE') && /\[relay\]|\[bearingkit-eval\]/.test(typeof o.content === 'string' ? o.content : JSON.stringify(o.content || ''))) injected = true;
   }
   let pos = 0;
   let skillAt = null;
