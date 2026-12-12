@@ -1384,3 +1384,15 @@ One entry for every decision a session takes that the owner used to take, newest
      - The hooks of the copy: the eval hook, `--arm`, still goes to the store.
      - The Antigravity IDE.
      - The README and site text, still the owner's (handoff item 1c).
+
+159. **README and site updated for `activate`'s copy and the Antigravity 2.39 run, on the owner's words "Soạn đi", then "Đẩy cả hai phần" (2026-12-13, this session, switch at `PAUSE`).** Closes handoff item 1c.
+   - **Part A, how `activate` works:**
+     - The install blocks of `README.md`, `README.vi.md`, `site/index.html` and `site/vi/index.html` lose the "Antigravity only: install the skills store" step; `activate` copies the kit from the clone and does not need the store.
+     - The README's per-host paragraph and the Vietnamese one name the copy in `.agents/plugins/bearingkit` and why (2.39 loads plugins only from inside the workspace).
+     - The host table: the 2.0 row adds the 2.39 refusal and the 2.40.0 check of entry 158; the IDE row says its 2026-09-20 measurement used the old entry and that the copy is not checked on the IDE.
+     - `status` no longer tells a machine without the store to run `install`.
+   - **Part B, the gate run:** "Antigravity not yet rerun" is replaced, in four places, by the result of entry 155: 58 of 60 on the core set, 2 false activations against 1, another model, verdict still open. The gate verdict itself stays the owner's.
+   - **Checks:**
+     - Full suite 993/993 on the change.
+     - CI `test` and `site` green at `2e9f171`.
+     - The live `bearingkit.dev` and `/vi/` carry the new sentence and no longer carry the store step or "not rerun". Read with `curl`; the pages were not viewed in a browser.
