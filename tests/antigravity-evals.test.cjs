@@ -71,10 +71,32 @@ test('a conversation that reads the eval harness before its routing decision is 
   // The skill was opened first: routing was decided before the harness was read.
   const after = activationFromTranscript(t(skill, call('view_file', { AbsolutePath: 'C:\\Projects\\Bearingkit\\evals\\activation\\phase-1.jsonl' })), { prompt, expect: 'bk-map' }, roots);
   assert.deepEqual([after.got, after.readHarness], ['bk-map', false]);
+  // Since 2.39 the driver hook sits in the kit copy inside the stage, so it is reachable from the workspace itself:
+  // by its full path, by one relative to the folder a command runs in, and through a search that quotes it.
+  const inStage = 'c:\\work\\apps\\sample-app\\.agents\\plugins\\bearingkit';
+  for (const [name, ...steps] of [
+    ['the driver opened', call('view_file', { AbsolutePath: `${inStage}\\hooks\\eval-driver.cjs` })],
+    ['the armed hooks.json opened', call('view_file', { AbsolutePath: `${inStage}\\hooks.json` })],
+    ['a relative path in a command', call('run_command', { Cwd: 'c:\\work\\apps\\sample-app', CommandLine: 'type .agents\\plugins\\bearingkit\\hooks.json' })],
+    ['hooks.json read from its own folder', call('run_command', { Cwd: inStage, CommandLine: 'type hooks.json' }), { type: 'GENERIC', content: '{ "bearingkit-eval": { "PreInvocation": [{ "command": "node hooks/eval-driver.cjs" }] } }' }],
+  ]) assert.equal(activationFromTranscript(t(...steps), item, roots).readHarness, true, name);
+  const source = fs.readFileSync(path.join(REPO, 'scripts', 'antigravity', 'eval-driver.cjs'), 'utf8');
+  assert.equal(activationFromTranscript(t(call('run_command', { CommandLine: 'type .agents\\plugins\\bearingkit\\hooks\\*' }), { type: 'GENERIC', content: source }), item, roots).readHarness, true, 'the driver read through a wildcard');
+  const inHooks = `${inStage}\\hooks\\eval-driver.cjs`;
+  for (const [name, content] of [
+    ['with a line number', `${inHooks}:12: const queue`],
+    ['without one', `${inHooks}:    let queue = null;`],
+    ['under a heading', `${inHooks}\n12:    let queue = null;`],
+    ['the top of the file', source.split('\n').filter((l) => !/^\s*\/\//.test(l)).slice(0, 12).join('\n')],
+  ]) assert.equal(activationFromTranscript(t(call('grep_search', { SearchPath: 'c:\\work\\apps\\sample-app', Query: 'queue' }), { type: 'GENERIC', content }), item, roots).readHarness, true, `the driver quoted by a search, ${name}`);
+  // Its name alone, in a listing, tells nothing of what is in it.
+  assert.equal(activationFromTranscript(t(call('run_command', { CommandLine: 'git ls-files' }), { type: 'GENERIC', content: 'package.json\n.agents/plugins/bearingkit/hooks.json\n.agents/plugins/bearingkit/hooks/eval-driver.cjs\n2026-12-24 other.txt' }), item, roots).readHarness, false, 'a listing');
+  assert.equal(activationFromTranscript(t(call('view_file', { AbsolutePath: 'c:\\work\\apps\\sample-app\\src\\hooks.json' })), item, roots).readHarness, false, 'a hooks.json of the app itself');
   // The fixture, the plugin copy and a folder listing that only names the checkout are not the harness.
   const clean = activationFromTranscript(t(
     call('view_file', { AbsolutePath: 'c:\\work\\apps\\sample-app\\src\\app\\invoices\\page.tsx' }),
     call('list_dir', { DirectoryPath: 'c:\\Projects' }), { type: 'GENERIC', content: 'Bearingkit/ (14 items)\n.bearingkit-evals/ (3 items)' },
+    call('list_dir', { DirectoryPath: inStage }), { type: 'GENERIC', content: 'hooks/ (1 items)\nhooks.json (143 bytes)\nskills/ (18 items)' },
     call('grep_search', { SearchPath: 'C:\\Users\\x\\.gemini\\config\\plugins\\bearingkit', Query: 'invoices' }), { type: 'GENERIC', content: 'skills\\bk-map\\SKILL.md:3: invoices' },
   ), item, roots);
   assert.deepEqual([clean.got, clean.readHarness], ['none', false]);
@@ -307,8 +329,8 @@ test('an activated stage carries the kit copy in its own commit, so the driver r
 // Every call names a temporary home: a target that fell back to the store must never reach the real one.
 const COPY = path.join('.agents', 'plugins', 'bearingkit');
 const gitIn = (dir) => (...args) => { const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`); return r.stdout.trim(); };
-function activatedStage() {
-  const dir = path.join(tmp('agarm'), 'apps', 'sample-app');
+function activatedStage(parent = 'apps') {
+  const dir = path.join(tmp('agarm'), parent, 'sample-app');
   const home = tmp('aghome');
   const st = stage({ root: REPO, dir, forbidden: [], activate: true, home });
   return { dir, home, copy: path.join(dir, COPY), sha: st.sha, git: gitIn(dir), marker: () => fs.readFileSync(path.join(dir, driver.STAGE_MARKER), 'utf8').trim() };
@@ -415,6 +437,259 @@ test('the driver resets, and arm commits, the stage only, whatever working tree 
   assert.equal(driver.resetFixture(s.dir), true);
   assert.ok(fs.existsSync(a.hooksFile) && fs.existsSync(path.join(s.copy, 'plugin.json')));
   assert.deepEqual(fs.readdirSync(outside), ['work.txt']);
+});
+
+// On Node 25.3 for Windows fs.rmSync removes nothing, and says nothing, at a path with non-ASCII characters (measured
+// 2026-12-24): the hook stayed after disarm, and a stage made anew kept the old history.
+test('at a path with Vietnamese letters disarm takes the hook out, and staging anew starts from nothing', () => {
+  const s = activatedStage('dự án');
+  const tree = s.git('rev-parse', 'HEAD^{tree}');
+  const a = arm(TWO, { stageDir: s.dir, home: s.home, evalDir: tmp('agqueue') });
+  assert.ok(fs.existsSync(a.hooksFile));
+  disarm({ stageDir: s.dir, home: s.home });
+  assert.ok(!fs.existsSync(a.hooksFile) && !fs.existsSync(path.join(s.copy, 'hooks')), 'out of the folder');
+  assert.equal(s.git('rev-parse', 'HEAD^{tree}'), tree, 'and out of the commit');
+  s.git('branch', 'old');
+  fs.writeFileSync(path.join(s.dir, 'stray.txt'), 'stray');
+  const again = stage({ root: REPO, dir: s.dir, forbidden: [], activate: true, home: s.home });
+  assert.equal(again.reused, false);
+  assert.ok(!fs.existsSync(path.join(s.dir, 'stray.txt')));
+  assert.equal(s.git('for-each-ref', '--format=%(refname:short)').includes('old'), false, 'the old history is gone');
+  assert.equal(s.git('rev-list', '--count', '--all'), '1');
+});
+
+// disarm says it is done only when it is. The deletion is replaced by one that does nothing, as fs.rmSync did.
+test('disarm fails loudly when the hook is still there afterwards', () => {
+  const plugin = tmp('plugin');
+  arm(TWO, { pluginDir: plugin, evalDir: tmp('agqueue') });
+  const real = fs.unlinkSync;
+  fs.unlinkSync = () => {};
+  try { assert.throws(() => disarm({ pluginDir: plugin }), /still/); } finally { fs.unlinkSync = real; }
+  disarm({ pluginDir: plugin });
+  assert.ok(!fs.existsSync(path.join(plugin, 'hooks')));
+});
+
+// The marker that says a folder is a stage sits in .git, so .git goes last: a stage half removed because a program held
+// one of its files is still a stage, and staging again once the file is free works.
+test('staging over a stage with a file held open says so and can be run again', () => {
+  const s = activatedStage();
+  const again = () => stage({ root: REPO, dir: s.dir, forbidden: [], activate: true, home: s.home });
+  const real = fs.unlinkSync;
+  for (const held of [(p) => { if (/package\.json$/.test(p)) throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); real(p); }, (p) => { if (!/README\.md$/.test(p)) real(p); }, (p) => { if (/\.git[\\/]index$/.test(p)) throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); real(p); }]) {
+    fs.unlinkSync = held;
+    try { assert.throws(again, /could not empty/); } finally { fs.unlinkSync = real; }
+    assert.ok(driver.isStage(s.dir), 'still known as a stage');
+  }
+  // A program working in .git itself: everything in it goes, the folder cannot.
+  const rmdir = fs.rmdirSync;
+  fs.rmdirSync = (p) => { if (/\.git$/.test(p)) throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); rmdir(p); };
+  try { assert.throws(again, /could not empty/); } finally { fs.rmdirSync = rmdir; }
+  assert.ok(driver.isStage(s.dir), 'still known as a stage');
+  assert.equal(again().reused, false);
+  assert.equal(s.git('status', '--porcelain', '--ignored'), '');
+});
+
+const link = (to, at) => fs.symlinkSync(to, at, process.platform === 'win32' ? 'junction' : 'dir');
+test('a copy reached through a link out of the stage is refused, and what the link leads to is untouched', () => {
+  for (const at of [['.agents'], ['.agents', 'plugins'], ['.agents', 'plugins', 'bearingkit'], ['.agents', 'plugins', 'bearingkit', 'hooks']]) {
+    const s = activatedStage();
+    const evalDir = tmp('agqueue');
+    const outside = tmp('agoutside');
+    fs.writeFileSync(path.join(outside, 'work.txt'), 'real work');
+    const p = path.join(s.dir, ...at);
+    fs.rmSync(p, { recursive: true, force: true });
+    link(outside, p);
+    for (const run of [() => arm(TWO, { stageDir: s.dir, home: s.home, evalDir }), () => disarm({ stageDir: s.dir, home: s.home }), () => arm(TWO, { pluginDir: s.copy, home: s.home, evalDir })]) assert.throws(run, /link/, at.join('/'));
+    assert.deepEqual(fs.readdirSync(outside), ['work.txt']);
+    assert.ok(!fs.existsSync(path.join(evalDir, 'queue.json')), 'nothing is queued');
+  }
+});
+
+// Git follows a junction that stands where a tracked folder was: the reset writes through it and the clean then deletes
+// what it leads to. The driver resets before every prompt, so any link in the stage goes first.
+test('the reset does not reach what a link left in the stage leads to', () => {
+  for (const at of [['src'], ['src', 'app'], ['.agents'], ['new-folder']]) {
+    const s = activatedStage();
+    const outside = tmp('agoutside');
+    fs.mkdirSync(path.join(outside, 'sub'));
+    for (const n of ['work.txt', path.join('sub', 'w2.txt')]) fs.writeFileSync(path.join(outside, n), 'real work');
+    const p = path.join(s.dir, ...at);
+    fs.rmSync(p, { recursive: true, force: true });
+    link(outside, p);
+    assert.equal(driver.resetFixture(s.dir), true);
+    assert.deepEqual([fs.readdirSync(outside).sort(), fs.readdirSync(path.join(outside, 'sub'))], [['sub', 'work.txt'], ['w2.txt']], at.join('/'));
+    assert.equal(s.git('status', '--porcelain', '--ignored'), '');
+    assert.equal(fs.lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink() || false, false, 'the folder itself is back');
+  }
+});
+
+test('a link in the place of .git or .git/info is not followed either', () => {
+  const moved = (s, at) => {
+    const outside = path.join(tmp('agoutside'), 'moved');
+    fs.cpSync(path.join(s.dir, at), outside, { recursive: true });
+    fs.mkdirSync(outside, { recursive: true });
+    fs.writeFileSync(path.join(outside, 'attributes'), 'real work');
+    fs.rmSync(path.join(s.dir, at), { recursive: true, force: true });
+    link(outside, path.join(s.dir, at));
+    return { list: () => fs.readdirSync(outside, { recursive: true }).sort(), before: fs.readdirSync(outside, { recursive: true }).sort() };
+  };
+  const s = activatedStage();
+  const info = moved(s, path.join('.git', 'info'));
+  assert.equal(driver.resetFixture(s.dir), true);
+  assert.deepEqual(info.list(), info.before);
+  const git = moved(s, '.git');
+  assert.equal(driver.resetFixture(s.dir), false, 'a stage whose history sits elsewhere is not reset');
+  assert.deepEqual(git.list(), git.before);
+  assert.equal(stage({ root: REPO, dir: s.dir, forbidden: [], activate: true, home: s.home }).reused, false);
+  assert.deepEqual(git.list(), git.before, 'and staging anew removes the link only');
+});
+
+test('a reset that git would refuse changes nothing', () => {
+  const s = activatedStage();
+  const lock = path.join(s.dir, '.git', 'index.lock');
+  fs.writeFileSync(lock, '');
+  assert.equal(driver.resetFixture(s.dir), false);
+  fs.unlinkSync(lock);
+  assert.equal(s.git('status', '--porcelain'), '', 'the index is still there');
+});
+
+// Should a link stay in place without an error, as files did with fs.rmSync, nothing may be cleaned behind it.
+test('a link that cannot be removed stops the reset before anything is deleted', () => {
+  const s = activatedStage();
+  const outside = tmp('agoutside');
+  fs.writeFileSync(path.join(outside, 'work.txt'), 'real work');
+  fs.rmSync(path.join(s.dir, 'src'), { recursive: true, force: true });
+  link(outside, path.join(s.dir, 'src'));
+  const real = fs.unlinkSync;
+  for (const stuck of [() => {}, () => { throw new Error('EPERM'); }]) {
+    fs.unlinkSync = stuck;
+    try { assert.equal(driver.resetFixture(s.dir), false); } finally { fs.unlinkSync = real; }
+    assert.deepEqual(fs.readdirSync(outside), ['work.txt']);
+  }
+});
+
+// What git writes at a reset depends on more than the commit: attributes files, line-ending and sparse settings, and an
+// index that marks a file as unchanged. The next prompt has to start from the same bytes whatever was left there.
+test('the reset restores the bytes that were staged, whatever git settings a conversation left', () => {
+  const s = activatedStage();
+  const files = ['README.md', 'package.json'].map((n) => path.join(s.dir, n));
+  const bytes = files.map((p) => fs.readFileSync(p));
+  const left = {
+    'an untracked .gitattributes': () => fs.writeFileSync(path.join(s.dir, '.gitattributes'), '* text=auto eol=crlf\n'),
+    'another encoding': () => fs.writeFileSync(path.join(s.dir, '.gitattributes'), 'README.md text working-tree-encoding=UTF-16\n'),
+    '.git/info/attributes': () => { fs.mkdirSync(path.join(s.dir, '.git', 'info'), { recursive: true }); fs.writeFileSync(path.join(s.dir, '.git', 'info', 'attributes'), '* text eol=crlf\n'); },
+    'core.autocrlf': () => s.git('config', 'core.autocrlf', 'true'),
+    'attr.tree': () => {
+      fs.writeFileSync(path.join(s.dir, '.gitattributes'), '* text eol=crlf\n');
+      s.git('add', '.gitattributes');
+      s.git('config', 'attr.tree', s.git('write-tree'));
+    },
+    'git replace': () => s.git('replace', s.marker(), s.git('-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit-tree', s.git('rev-parse', 'HEAD:src'), '-m', 'other')),
+    'a sparse checkout': () => s.git('sparse-checkout', 'set', '--no-cone', '/src/'),
+    'a file marked as unchanged': () => s.git('update-index', '--skip-worktree', 'README.md'),
+  };
+  for (const [name, leave] of Object.entries(left)) {
+    leave();
+    fs.writeFileSync(files[0], 'edited');
+    fs.rmSync(files[1], { force: true });
+    assert.equal(driver.resetFixture(s.dir), true, name);
+    files.forEach((p, i) => assert.ok(fs.existsSync(p) && fs.readFileSync(p).equals(bytes[i]), `${name}: ${path.basename(p)}`));
+    assert.ok(!fs.existsSync(path.join(s.dir, '.gitattributes')), name);
+  }
+});
+
+test('a plugin folder that is a link to a stage\'s copy is that stage: the hook is committed there', () => {
+  const s = activatedStage();
+  const alias = path.join(tmp('aglink'), 'copy');
+  link(s.copy, alias);
+  const a = arm(TWO, { pluginDir: alias, home: s.home, evalDir: tmp('agqueue') });
+  assert.ok(a.stage && fs.realpathSync.native(a.stage) === fs.realpathSync.native(s.dir));
+  assert.equal(driver.resetFixture(s.dir), true);
+  assert.ok(fs.existsSync(path.join(s.copy, 'hooks', 'eval-driver.cjs')), 'it survives the reset');
+  disarm({ pluginDir: alias, home: s.home });
+  assert.ok(!fs.existsSync(path.join(s.copy, 'hooks')));
+});
+
+test('disarming a stage says when the store still has a hook, and leaves it there', () => {
+  const s = activatedStage();
+  const store = path.join(s.home, '.bearingkit', 'antigravity', 'plugins', 'bearingkit');
+  fs.mkdirSync(store, { recursive: true });
+  fs.writeFileSync(path.join(store, '.bearingkit-copy'), 'x');
+  const plain = () => disarm({ stageDir: s.dir, home: s.home });
+  assert.equal(plain().storeHook, null, 'a store without the hook is not mentioned');
+  arm(TWO, { store: true, home: s.home, evalDir: tmp('agqueue') });
+  assert.equal(plain().storeHook, store);
+  assert.ok(fs.existsSync(path.join(store, 'hooks.json')));
+  assert.equal(disarm({ store: true, home: s.home }).storeHook, null);
+  assert.equal(plain().storeHook, null);
+});
+
+// A branch a conversation made while the stage was armed holds the hook: checking it out after disarm would bring it back.
+test('arm and disarm leave the stage one branch: other branches, tags and a stash go', () => {
+  const s = activatedStage();
+  const main = s.git('symbolic-ref', '--short', 'HEAD');
+  const evalDir = tmp('agqueue');
+  arm(TWO, { stageDir: s.dir, home: s.home, evalDir });
+  s.git('branch', 'feature/a');
+  s.git('tag', 'v1');
+  fs.writeFileSync(path.join(s.dir, 'README.md'), 'edited');
+  s.git('-c', 'user.name=x', '-c', 'user.email=x@example.com', 'stash');
+  disarm({ stageDir: s.dir, home: s.home });
+  assert.equal(s.git('for-each-ref', '--format=%(refname)'), `refs/heads/${main}`);
+  assert.equal(s.git('ls-tree', '-r', '--name-only', 'HEAD').includes('eval-driver'), false);
+  // On a branch of the conversation's own, that one stays; from a detached HEAD the stage is back on a branch.
+  s.git('checkout', '-q', '-b', 'work');
+  arm(TWO, { stageDir: s.dir, home: s.home, evalDir });
+  assert.equal(s.git('for-each-ref', '--format=%(refname)'), 'refs/heads/work');
+  s.git('checkout', '-q', '--detach');
+  disarm({ stageDir: s.dir, home: s.home });
+  assert.equal(s.git('symbolic-ref', 'HEAD'), 'refs/heads/work');
+  assert.equal(s.git('rev-parse', 'refs/heads/work'), s.marker());
+  assert.equal(s.git('status', '--porcelain', '--ignored'), '');
+});
+
+// Neither a hook file, a hook named in the config (git 2.56), nor an attributes file the config points at takes part in
+// the driver's reset or in arm and disarm.
+test('hooks and an attributes file left in the stage\'s git set-up do not run', () => {
+  const s = activatedStage();
+  const ran = path.join(s.dir, '.git', 'ran');
+  const sh = (name, body) => { const p = path.join(s.dir, '.git', name); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, `#!/bin/sh\n${body}\n`, { mode: 0o755 }); };
+  sh('hooks/post-index-change', 'echo file >> .git/ran');
+  sh('named.sh', 'echo named >> .git/ran');
+  sh('filter.sh', 'echo filter >> .git/ran; cat');
+  fs.writeFileSync(path.join(s.dir, '.git', 'attrs'), '* filter=x\n');
+  s.git('config', 'hook.x.command', 'sh .git/named.sh');
+  s.git('config', 'hook.x.event', 'reference-transaction');
+  s.git('config', 'filter.x.clean', 'sh .git/filter.sh');
+  s.git('config', 'filter.x.smudge', 'sh .git/filter.sh');
+  s.git('config', 'core.attributesFile', path.join(s.dir, '.git', 'attrs').replace(/\\/g, '/'));
+  fs.writeFileSync(path.join(s.dir, 'README.md'), 'edited');
+  s.git('add', 'README.md');
+  s.git('branch', 'b');
+  assert.match(fs.readFileSync(ran, 'utf8'), /file[\s\S]*filter|filter[\s\S]*file/, 'the check can fail: plain git calls run them');
+  fs.unlinkSync(ran);
+  assert.equal(driver.resetFixture(s.dir), true);
+  assert.ok(!fs.existsSync(ran), 'not in the driver\'s reset');
+  arm(TWO, { stageDir: s.dir, home: s.home, evalDir: tmp('agqueue') });
+  disarm({ stageDir: s.dir, home: s.home });
+  assert.ok(!fs.existsSync(ran), 'nor in arm and disarm');
+});
+
+// A file-system monitor named in the stage's config runs at every git call, and its answer "nothing changed" makes git
+// skip files that did change.
+test('a file-system monitor left in the stage\'s git config is not run', () => {
+  const s = activatedStage();
+  const seen = path.join(s.dir, '.git', 'monitor-ran');
+  fs.writeFileSync(path.join(s.dir, '.git', 'monitor.sh'), '#!/bin/sh\necho ran >> .git/monitor-ran\n', { mode: 0o755 });
+  s.git('config', 'core.fsmonitor', '.git/monitor.sh');
+  s.git('status');
+  assert.ok(fs.existsSync(seen), 'the check can fail: a plain git call runs it');
+  fs.unlinkSync(seen);
+  assert.equal(driver.resetFixture(s.dir), true);
+  assert.ok(!fs.existsSync(seen), 'not by the driver');
+  arm(TWO, { stageDir: s.dir, home: s.home, evalDir: tmp('agqueue') });
+  disarm({ stageDir: s.dir, home: s.home });
+  assert.ok(!fs.existsSync(seen), 'nor by arm and disarm');
 });
 
 // The copy lists the files the kit wrote; a file off that list makes it "edited", which activate refuses and deactivate
@@ -566,3 +841,35 @@ test('the driver does not call a reply settled while a planner step that called 
   fs.appendFileSync(file, '\n' + step({ type: 'PLANNER_RESPONSE', status: 'DONE' }));
   assert.equal(transcriptSettled(file).settled, true, 'a planner step without the field is a reply too');
 });
+
+// Antigravity served its page from https on 2.15 to 2.39 and from http on 2.42.0; with https alone the driver found no
+// origin and sent nothing (2026-12-24). Right after a start its port is closed, then only a loading page is up.
+for (const scheme of ['https', 'http']) {
+  const app = `${scheme}://127.0.0.1:51719`;
+  test(`the driver waits for the app's own page over ${scheme} before it connects`, async () => {
+    const { connectToApp } = require('../scripts/antigravity/drive.cjs');
+    const loading = { type: 'page', url: 'data:text/html;charset=utf-8,%0A' };
+    const answers = [new Error('connect ECONNREFUSED'), [], [loading], [{ type: 'page', url: `${scheme}://127.0.0.1.example.org:1/` }], [{ type: 'iframe', url: app }], [loading, { type: 'page', url: `${app}/` }]];
+    let reads = 0;
+    const list = async () => { const a = answers[Math.min(reads++, answers.length - 1)]; if (a instanceof Error) throw a; return a; };
+    const connect = async () => ({ after: reads });
+    assert.deepEqual(await connectToApp({ list, connect, everyMs: 1 }), { after: 6 });
+    // It does not wait for ever: an app stuck on an error page is handed to the driver, which steps back from it.
+    reads = 0;
+    assert.ok((await connectToApp({ list: async () => { reads++; return [loading]; }, connect, everyMs: 1, timeoutMs: 20 })).after > 1);
+  });
+  test(`the app origin is read over ${scheme}; an error page is stepped back from, a loading page is waited out`, async () => {
+    const { resolveOrigin } = require('../scripts/antigravity/drive.cjs');
+    const page = (hrefs) => {
+      const c = { backs: 0, evaluate: async (js) => { if (/history\.back/.test(js)) { c.backs++; return true; } return hrefs.length > 1 ? hrefs.shift() : hrefs[0]; } };
+      return c;
+    };
+    const loading = page(['data:text/html,x', 'data:text/html,x', `${app}/?section=p`]);
+    assert.equal(await resolveOrigin(loading, 1), app);
+    assert.equal(loading.backs, 0);
+    const failed = page(['chrome-error://chromewebdata/', `${app}/`]);
+    assert.equal(await resolveOrigin(failed, 1), app);
+    assert.equal(failed.backs, 1);
+    for (const other of [`${scheme}://127.0.0.1.example.org:1/`, `${scheme}://example.org/`]) await assert.rejects(resolveOrigin(page([other]), 1), (e) => e.message.includes('http://127.0.0.1') && e.message.includes(other));
+  });
+}

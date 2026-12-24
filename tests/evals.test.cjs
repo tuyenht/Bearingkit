@@ -349,6 +349,18 @@ test('the fixture is staged outside the repository so the repository CLAUDE.md d
   }
 });
 
+// fs.rmSync removes nothing at such a path on Node 25.3 for Windows, so the next run started from the last one's files.
+test('staging the fixture anew at a path with Vietnamese letters leaves nothing of the last copy', () => {
+  const fs = require('node:fs');
+  const { stageFixture } = require('../scripts/evals.cjs');
+  const base = path.join(tmpdir('bk-evals-'), 'dự án');
+  const first = stageFixture(path.join(__dirname, '..'), base);
+  fs.writeFileSync(path.join(first.cwd, 'junk.txt'), 'left behind');
+  const again = stageFixture(path.join(__dirname, '..'), base);
+  assert.equal(again.reused, false);
+  assert.ok(!fs.existsSync(path.join(again.cwd, 'junk.txt')));
+});
+
 // On 2026-09-20 thirteen prompts came back \"no-action\" because the measurement profile's login had expired: the
 // table said nothing about why, and the run spent every prompt on it. A session that did not authenticate is not a
 // measurement, so it is named and it stops the run.
@@ -450,7 +462,7 @@ test('--arm and --disarm name the stage, the store or the folder they were given
   const out = [];
   const write = process.stdout.write.bind(process.stdout);
   ag.arm = (items, opts) => { seen.push(opts); return { hooksFile: 'H', queueFile: 'Q', count: items.length, trigger: 'T', ids: [], stage: opts.store ? null : 'STAGE' }; };
-  ag.disarm = (opts) => { seen.push(opts); return { hooksFile: 'H', stage: opts.store ? null : 'STAGE' }; };
+  ag.disarm = (opts) => { seen.push(opts); return { hooksFile: 'H', stage: opts.store ? null : 'STAGE', storeHook: opts.store ? null : 'C:\\the-store' }; };
   process.stdout.write = (s) => { out.push(String(s)); return true; };
   try {
     await evals.run(['--host', 'antigravity', '--arm', '--id', 'q-en-02']);
@@ -463,7 +475,21 @@ test('--arm and --disarm name the stage, the store or the folder they were given
   assert.equal(seen[1].stageDir, path.resolve('C:\\s'));
   assert.equal(seen[2].store, true);
   assert.match(out.find((l) => /^armed/.test(l)), /STAGE/, 'arming says the stage was committed to');
-  assert.match(out.find((l) => /^disarmed/.test(l)), /STAGE/, 'disarming says the stage was reset');
+  const said = out.filter((l) => /^disarmed/.test(l));
+  assert.match(said[0], /STAGE/, 'disarming says the stage was reset');
+  assert.match(said[0], /C:\\the-store[\s\S]*--disarm --store/, 'and that the store still has a hook, with the way to take it out');
+  assert.doesNotMatch(said[1], /--disarm --store/);
+});
+
+// `--store C:\\dir` armed the default store and said nothing of the folder; every option that takes no value had the same gap.
+test('an option that takes no value refuses one', () => {
+  const { parseArgs, preflight } = require('../scripts/evals.cjs');
+  for (const o of ['store', 'arm', 'disarm', 'score', 'activate', 'stage-only', 'probe-glob', 'raw', 'daily', 'allow-ancestor-memory']) {
+    const p = preflight(parseArgs(['--host', 'antigravity', `--${o}`, 'C:\\dir']));
+    assert.equal(p && p.exit, 2, o);
+    assert.match(p.message, new RegExp(`--${o} takes no value`));
+    assert.equal(preflight(parseArgs(['--host', 'antigravity', `--${o}`])), null, `${o} alone`);
+  }
 });
 
 // On 2026-09-18 `bearingkit evals --help` ran the prompt set: there was no help flag, the unknown option was ignored,

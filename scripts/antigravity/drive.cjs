@@ -7,7 +7,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { connect } = require('./cdp.cjs');
+const { connect, getJson, APP_PAGE } = require('./cdp.cjs');
 
 const { EVAL_DIR } = require('./eval-driver.cjs');
 const QUEUE = path.join(EVAL_DIR, 'queue.json');
@@ -37,17 +37,27 @@ function transcriptSettled(file) {
   return { settled: Boolean(done), lines: lines.length, lastType: last && last.type, lastStatus: last && last.status };
 }
 
-// The app serves its UI from https://127.0.0.1:<port> and the port changes with every launch (1407 on one day,
-// 29065 the next); a fixed port lands the renderer on chrome-error and the composer never appears. The origin is
-// read from the page, stepping back through history when an earlier bad navigation left an error page on top.
-async function resolveOrigin(c) {
+// The app serves its UI from 127.0.0.1, and the port changes with every launch (1407 on one day, 29065 the next); a fixed address lands the renderer on chrome-error and the
+// composer never appears. The origin is read from the page, stepping back through history when an earlier bad
+// navigation left an error page on top; any other page (the loading screen) is waited out.
+async function resolveOrigin(c, everyMs = 1500) {
+  let href = '';
   for (let i = 0; i < 10; i++) {
-    const origin = await c.evaluate('location.origin').catch(() => '');
-    if (/^https:\/\/127\.0\.0\.1:\d+$/.test(String(origin))) return origin;
-    await c.evaluate('history.back(); true').catch(() => {});
-    await sleep(1500);
+    href = String(await c.evaluate('location.href').catch(() => ''));
+    const app = href.match(APP_PAGE);
+    if (app) return app[1];
+    if (href.startsWith('chrome-error:')) await c.evaluate('history.back(); true').catch(() => {});
+    await sleep(everyMs);
   }
-  throw new Error('could not find the app origin: the page is not on https://127.0.0.1:<port>; bring the app window to its project view first');
+  throw new Error(`the app window is not on the app's own page, http://127.0.0.1:<port> or https (it shows ${href.slice(0, 80) || 'nothing readable'}); bring it to its project view first`);
+}
+
+// Right after the app starts, its DevTools port is closed, then only a loading page is listed, and the app's own page
+// comes later as another page. Past the limit it connects to what is there, and resolveOrigin says what that is.
+async function connectToApp({ list = () => getJson('http://127.0.0.1:1405/json/list'), connect: open = connect, timeoutMs = 120000, everyMs = 1000 } = {}) {
+  const up = async () => (await list().catch(() => [])).some((t) => t.type === 'page' && APP_PAGE.test(t.url || ''));
+  if (!await waitFor(up, timeoutMs, everyMs)) console.log(`the app shows no page of its own after ${Math.round(timeoutMs / 1000)} s; going on with what is open`);
+  return open();
 }
 
 async function runOne(c, projectId, trigger) {
@@ -91,7 +101,7 @@ async function runOne(c, projectId, trigger) {
   return { id: entry.id, conversationId: entry.conversationId, status: settled ? `settled after ${settled.lines} steps` : 'timeout while waiting for the reply', model: entry.modelName };
 }
 
-module.exports = { transcriptSettled };
+module.exports = { transcriptSettled, connectToApp, resolveOrigin };
 
 // Run only as a script: a test that requires this file for transcriptSettled must not connect to the app.
 if (require.main === module) (async () => {
@@ -99,7 +109,7 @@ if (require.main === module) (async () => {
   if (!projectId) throw new Error('usage: node drive.cjs <projectId> [maxPrompts]');
   const max = Number(maxArg || 1);
   const trigger = readQueue().trigger; // the phrase the armed driver expects
-  let c = await connect();
+  let c = await connectToApp();
   // A run that ends early must say so: before the client rejected on a closed socket, the process could simply stop.
   let finished = false;
   process.on('exit', (code) => { if (!finished) console.log(`driver exited before finishing (status ${code})`); });

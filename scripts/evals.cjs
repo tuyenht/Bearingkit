@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { copyTree, removeTree } = require('./lib/copy-tree.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -34,6 +35,9 @@ const OPTIONS = new Set(['activate', 'allow-ancestor-memory', 'arm', 'config-dir
   'eval-dir', 'file', 'help', 'host', 'id', 'intent', 'limit', 'max-seven-day', 'max-utilization', 'model', 'out', 'per-intent',
   'plugin-dir', 'probe-glob', 'raw', 'score', 'stage-dir', 'stage-only', 'store', 'tag', 'timeout', 'trigger', 'turns']);
 
+// Options that take no value. A word after one was read as its value and dropped: `--store <dir>` armed the default store.
+const FLAGS = ['activate', 'allow-ancestor-memory', 'arm', 'daily', 'disarm', 'probe-glob', 'raw', 'score', 'stage-only', 'store'];
+
 // Everything that must stop a run before a session starts. A Claude run without --config-dir would use the daily
 // profile and leave its sessions there, so it has to be asked for by name (--daily); `--help` and a typo used to be
 // ignored and start the whole set (2026-09-18).
@@ -41,6 +45,8 @@ function preflight(args) {
   if (args.help) return { exit: 0, message: USAGE };
   const unknown = Object.keys(args).filter((k) => k !== '_' && !OPTIONS.has(k));
   if (unknown.length) return { exit: 2, message: `unknown option ${unknown.map((u) => '--' + u).join(', ')}\n` + USAGE };
+  const valued = FLAGS.filter((o) => args[o] !== undefined && args[o] !== true);
+  if (valued.length) return { exit: 2, message: valued.map((o) => `--${o} takes no value, but was given ${args[o]}\n`).join('') + USAGE };
   if (args._.length) return { exit: 2, message: `unexpected argument ${args._.join(' ')}\n` + USAGE };
   if (args.timeout !== undefined && !(typeof args.timeout === 'string' && Number(args.timeout) > 0)) return { exit: 2, message: `--timeout takes a number of seconds above 0, not ${args.timeout}\n` + USAGE };
   if ((args.host || 'claude') === 'claude' && !args['config-dir'] && !args.daily && !args['stage-only']) {
@@ -255,10 +261,10 @@ function stageFixture(root, base) {
   // A previous copy may be held open (an interactive session's working directory on Windows cannot be deleted);
   // then the files are refreshed in place instead of the directory being recreated.
   let reused = false;
-  try { fs.rmSync(dst, { recursive: true, force: true }); } catch { reused = true; }
+  try { removeTree(dst); } catch { reused = true; }
   // Held open: empty the directory instead (its history stays), so the staging commit holds exactly the source tree.
-  if (reused) for (const entry of fs.readdirSync(dst)) if (entry !== '.git') fs.rmSync(path.join(dst, entry), { recursive: true, force: true });
-  require('./lib/copy-tree.cjs').copyTree(src, dst);
+  if (reused) for (const entry of fs.readdirSync(dst)) if (entry !== '.git') removeTree(path.join(dst, entry));
+  copyTree(src, dst);
   fs.writeFileSync(path.join(dst, '.bearingkit-fixture'), 'bearingkit eval fixture: sessions may edit freely, the runner resets it\n');
   // autocrlf off: a reset must restore the bytes that were copied, not a line-ending conversion of them.
   const git = (args) => spawnSync('git', ['-c', 'user.name=bearingkit', '-c', 'user.email=evals@bearingkit.invalid', '-c', 'core.autocrlf=false', ...args], { cwd: dst, encoding: 'utf8' });
@@ -269,7 +275,7 @@ function stageFixture(root, base) {
   // Sessions edit, create and even commit files; every prompt must start from the same tree, so the copy is
   // reset to the staging commit before each session (and once more after the run).
   const reset = () => {
-    if (!sha) { require('./lib/copy-tree.cjs').copyTree(src, dst); return false; }
+    if (!sha) { copyTree(src, dst); return false; }
     return git(['reset', '-q', '--hard', 'bearingkit-stage']).status === 0 && git(['clean', '-q', '-fdx']).status === 0;
   };
   return { cwd: dst, vcs, reused, sha, reset, ancestors: ancestorMemoryFiles(path.dirname(dst)) };
@@ -312,7 +318,7 @@ function runClaudePrompt(prompt, opts) {
     r = process.platform === 'win32'
       ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', ['claude', ...args].join(' ')], spawnOpts)
       : spawnSync('claude', args, spawnOpts);
-  } finally { fs.closeSync(fd); fs.rmSync(promptFile, { force: true }); }
+  } finally { fs.closeSync(fd); removeTree(promptFile); }
   const raw = r.stdout || '';
   // A session killed at the ceiling leaves a stream with no result: its routing may be right while its answer is lost.
   const timedOut = Boolean(r.error && r.error.code === 'ETIMEDOUT');
@@ -419,7 +425,7 @@ async function run(argv) {
       process.stdout.write(`armed ${a.count} prompts behind ${a.hooksFile}${a.stage ? ` (the stage ${a.stage} is reset and the hook committed in it)` : ''}; opening phrase: "${a.trigger}"; queue: ${a.queueFile}\n${a.ids.join(' ')}\n`);
       return;
     }
-    if (args.disarm) { const d = ag.disarm(agOpts); process.stdout.write(`disarmed: ${d.hooksFile}${d.stage ? ` (the stage ${d.stage} is reset to its commit, without the hook)` : ''}\n`); return; }
+    if (args.disarm) { const d = ag.disarm(agOpts); process.stdout.write(`disarmed: ${d.hooksFile}${d.stage ? ` (the stage ${d.stage} is reset to its commit, without the hook)` : ''}${d.storeHook ? `\nthe store at ${d.storeHook} still has a driver hook from an earlier run; take it out with --disarm --store` : ''}\n`); return; }
     if (args.drive) {
       // Needs the Antigravity 2.0 app running (DevTools on its local port) and a project file that points at the staged fixture.
       const { spawn } = require('node:child_process');
