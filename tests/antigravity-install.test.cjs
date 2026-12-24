@@ -229,7 +229,11 @@ test('an empty folder is the kit\'s only at the default store, and never through
     fs.mkdirSync(at);
     assert.match(run(cmd).stdout, /^- remove /, `${cmd[0]}, the store itself`);
     assert.ok(!fs.existsSync(at));
-    fs.mkdirSync(at);
+    if (process.platform === 'win32') {
+      fs.mkdirSync(at);
+      assert.match(run([...cmd, '--dest', at.toUpperCase()]).stdout, /^- remove /, `${cmd[0]}, the store in other letter case`);
+    }
+    fs.mkdirSync(at, { recursive: true });
     const again = run(cmd.map((a) => (a === 'uninstall' ? 'install' : a)));
     assert.equal(again.status, 0, again.stderr);
     assert.ok(fs.existsSync(path.join(at, 'plugin.json')), `${cmd[0]}: install over an empty store`);
