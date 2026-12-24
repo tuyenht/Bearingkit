@@ -256,6 +256,71 @@ test('a loop file with Windows line endings keeps one header', () => {
   assert.match(text, /wrong constant/);
 });
 
+// Audit 2026-12-24: each of these left a round with no usable snapshot, or with one that missed a change.
+test('a nested repository without a commit is left out with a warning, and a retry spends no round', () => {
+  const dir = repo();
+  git(dir, 'init', '-q', 'nested');
+  write(dir, 'nested/x.txt', 'x\n');
+  const first = run(dir, 'start');
+  assert.match(first.stdout, /Warning: left out of the snapshot[^\n]*nested/);
+  assert.match(run(dir, 'start').stdout, /this is round 1 again/i);
+  write(dir, 'src/a.js', 'module.exports = 60;\n');
+  write(dir, 'zz.js', 'module.exports = "after nested in the order git adds";\n');
+  const m = run(dir, 'start').stdout.match(/git diff ([0-9a-f]{40}) ([0-9a-f]{40})/);
+  assert.deepEqual(git(dir, 'diff', '--name-only', m[1], m[2]).split('\n').sort(), ['src/a.js', 'zz.js']);
+});
+
+test('an edit to a file that is ignored but was added by force is a change', () => {
+  const dir = repo();
+  write(dir, '.gitignore', 'dist/\n');
+  write(dir, 'dist/x.js', 'one\n');
+  git(dir, 'add', '-f', 'dist/x.js');
+  run(dir, 'start');
+  write(dir, 'dist/x.js', 'two\n');
+  const r = run(dir, 'start');
+  assert.match(r.stdout, /round 2 of 3/i);
+  assert.match(r.stdout, /dist\/x\.js/);
+});
+
+test('the snapshot leaves the index of the repository as it was', () => {
+  const dir = repo();
+  write(dir, 'src/staged.js', 'staged\n');
+  git(dir, 'add', 'src/staged.js');
+  const before = git(dir, 'ls-files', '-s');
+  run(dir, 'start');
+  assert.equal(git(dir, 'ls-files', '-s'), before);
+});
+
+test('a repository with SHA-256 object names gets the scope of a later round too', () => {
+  const dir = tmpdir('bk-rl-');
+  git(dir, 'init', '-q', '--object-format=sha256');
+  write(dir, 'a.js', 'one\n');
+  run(dir, 'start');
+  write(dir, 'a.js', 'two\n');
+  assert.match(run(dir, 'start').stdout, /git diff [0-9a-f]{64} [0-9a-f]{64}/);
+});
+
+// git warns once per file whose line endings it will change, so a large untracked tree on Windows passes the default
+// buffer of a child process; a clean filter that writes to stderr stands in for thousands of files.
+test('more than a megabyte of git messages does not cost the snapshot', () => {
+  const dir = repo();
+  write(dir, 'loud.cjs', "process.stderr.write('n'.repeat(1500000)); process.stdin.pipe(process.stdout);\n");
+  git(dir, 'config', 'filter.loud.clean', `"${process.execPath.replace(/\\/g, '/')}" loud.cjs`);
+  write(dir, '.gitattributes', '*.loud filter=loud\n');
+  write(dir, 'x.loud', 'x\n');
+  run(dir, 'start');
+  assert.match(loopFile(dir), /^Snapshot: [0-9a-f]{40}$/m);
+});
+
+test('a loop file saved with a byte order mark keeps one header and gains no finding', () => {
+  const dir = repo();
+  run(dir, 'start');
+  fs.writeFileSync(path.join(dir, '.review-loop.md'), '\ufeff' + loopFile(dir));
+  write(dir, 'src/a.js', 'module.exports = 70;\n');
+  assert.match(run(dir, 'start').stdout, /Findings already posted: none/);
+  assert.equal(loopFile(dir).match(/# Review loop/g).length, 1);
+});
+
 test('the temporary index is removed when the temp folder has non-ASCII characters', () => {
   const dir = repo();
   const temp = path.join(tmpdir('bk-rl-temp-'), 'tạm');
@@ -263,4 +328,52 @@ test('the temporary index is removed when the temp folder has non-ASCII characte
   const r = spawnSync(process.execPath, [script, 'start'], { cwd: dir, encoding: 'utf8', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(fs.readdirSync(temp).filter((f) => f.startsWith('bk-review-loop-')), []);
+});
+
+test('when git cannot add at all, there is no snapshot, never one that lacks the change', () => {
+  const dir = repo();
+  git(dir, 'config', 'filter.gone.clean', 'bk-no-such-program');
+  git(dir, 'config', 'filter.gone.required', 'true');
+  run(dir, 'start');
+  write(dir, '.gitattributes', '*.big filter=gone\n');
+  write(dir, 'a.big', 'x\n');
+  write(dir, 'src/a.js', 'module.exports = 80;\n');
+  const r = run(dir, 'start');
+  assert.match(r.stdout, /round 2 of 3/i);
+  assert.match(r.stdout, /no usable snapshot from round 1, so the whole change again/);
+  assert.match(r.stdout, /Warning: no snapshot of this round[^\n]*a\.big/);
+  assert.match(loopFile(dir), /^Snapshot: none$/m);
+});
+
+test('a merge conflict outside the sparse checkout or on an ignored path keeps the snapshot, and a retry spends no round', () => {
+  const dir = repo();
+  const main = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD');
+  write(dir, 'out/b.js', '0\n');
+  git(dir, 'add', '-A'); git(dir, 'commit', '-qm', 'b');
+  git(dir, 'checkout', '-qb', 'side');
+  write(dir, 'out/b.js', 'side\n'); git(dir, 'commit', '-qam', 'side');
+  git(dir, 'checkout', '-q', main);
+  write(dir, 'out/b.js', 'main\n'); git(dir, 'commit', '-qam', 'main');
+  git(dir, 'sparse-checkout', 'set', 'src');
+  assert.throws(() => git(dir, 'merge', 'side'));
+  assert.match(git(dir, 'ls-files', '-u'), /out\/b\.js/, 'the conflict is there');
+  run(dir, 'start');
+  assert.match(loopFile(dir), /^Snapshot: [0-9a-f]{40}$/m);
+  assert.match(run(dir, 'start').stdout, /this is round 1 again/i);
+
+  const other = repo();
+  const trunk = git(other, 'rev-parse', '--abbrev-ref', 'HEAD');
+  write(other, 'dist/x.js', '0\n');
+  git(other, 'add', '-A'); git(other, 'commit', '-qm', 'dist');
+  git(other, 'checkout', '-qb', 'side');
+  write(other, 'dist/x.js', 'side\n'); git(other, 'commit', '-qam', 'side');
+  git(other, 'checkout', '-q', trunk);
+  git(other, 'rm', '-q', '--cached', 'dist/x.js');
+  write(other, '.gitignore', 'dist/\n');
+  git(other, 'add', '.gitignore'); git(other, 'commit', '-qm', 'untrack dist');
+  fs.unlinkSync(path.join(other, 'dist', 'x.js'));
+  assert.throws(() => git(other, 'merge', 'side'));
+  run(other, 'start');
+  assert.match(loopFile(other), /^Snapshot: [0-9a-f]{40}$/m);
+  assert.match(run(other, 'start').stdout, /this is round 1 again/i);
 });

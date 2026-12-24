@@ -18,23 +18,51 @@ const FILE = '.review-loop.md';
 const CAP = 3;
 const INTRO = 'Findings posted in this loop, one line each: `file:line` · bug class · what. A finding here is never posted again; one still unfixed is listed as open with its round. Written by bk-review (`scripts/review-loop.cjs start`); git-ignored, and a new commit starts a fresh loop.';
 
+// git warns once per file whose line endings it will change, so a large tree passes the one megabyte spawnSync allows.
+function spawnGit(cwd, args, { env, input } = {}) {
+  return spawnSync('git', args, { cwd, input, maxBuffer: 1 << 26, env: { ...process.env, ...env } });
+}
+
 function git(cwd, args, env) {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: env ? { ...process.env, ...env } : process.env });
-  return r.status === 0 ? r.stdout.trim() : null;
+  const r = spawnGit(cwd, args, { env });
+  return r.status === 0 ? r.stdout.toString('utf8').trim() : null;
+}
+
+// What git could not add, in its own words: the lines that name a path, five at most.
+function complaint(r) {
+  const said = String(r.stderr).split(/\r?\n/).filter(Boolean);
+  const named = said.filter((l) => /^(error|fatal): /.test(l));
+  const lines = named.length ? named : said;
+  return lines.slice(0, 5).join('; ') + (lines.length > 5 ? `; and ${lines.length - 5} more` : '');
 }
 
 // The tree as it stands, untracked files included and the loop file left out, written through a temporary index so
-// neither the index nor the working tree changes.
+// neither the index nor the working tree changes. It starts from the commit and the entries of the real index, so an
+// ignored file that was added by force is in it too. Returns the tree and what git could not add.
 function snapshot(top, head) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-review-loop-'));
   const env = { GIT_INDEX_FILE: path.join(dir, 'index') };
   try {
-    if (git(top, head === 'none' ? ['read-tree', '--empty'] : ['read-tree', head], env) === null) return null;
+    if (git(top, head === 'none' ? ['read-tree', '--empty'] : ['read-tree', head], env) === null) return { tree: null, left: '' };
+    // Only settled entries (stage 0) go on top: git writes no tree while a merge conflict is open, so a conflicted path
+    // starts from the commit. latin1 keeps the bytes of every name as they are.
+    const entries = spawnGit(top, ['ls-files', '-s', '-z']);
+    if (entries.status !== 0) return { tree: null, left: '' };
+    const settled = entries.stdout.toString('latin1').split('\0').filter((e) => /^\d+ [0-9a-f]+ 0\t/.test(e)).map((e) => `${e}\0`).join('');
+    if (spawnGit(top, ['update-index', '-z', '--index-info'], { env, input: Buffer.from(settled, 'latin1') }).status !== 0) return { tree: null, left: '' };
+    let left = '';
     // No pathspec for the loop file: once it is ignored, naming it makes `git add` fail. It is dropped afterwards
     // instead, for a host where the exclude line could not be written.
-    if (git(top, ['add', '-A'], env) === null) return null;
-    if (git(top, ['rm', '--cached', '-q', '--ignore-unmatch', '--', FILE], env) === null) return null;
-    return git(top, ['write-tree'], env);
+    if (git(top, ['add', '-A'], env) === null) {
+      // One path git cannot add (a nested repository without a commit, a file it may not read) stops the whole add:
+      // the rest is still added, and that path is named.
+      const add = spawnGit(top, ['add', '-A', '--ignore-errors'], { env });
+      left = complaint(add);
+      // Exit 1 is "all but these were added"; anything else stopped part way, and that tree would lack real changes.
+      if (add.status !== 0 && add.status !== 1) return { tree: null, left };
+    }
+    if (git(top, ['rm', '--cached', '-q', '--ignore-unmatch', '--', FILE], env) === null) return { tree: null, left };
+    return { tree: git(top, ['write-tree'], env), left };
   } finally {
     // Not rmSync: on Node 25.3 for Windows it leaves a path with non-ASCII characters in place, silently.
     for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));
@@ -56,7 +84,7 @@ function keepOutOfCommits(gitdir) {
   }
 }
 
-const SHA = /^[0-9a-f]{40}$/;
+const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
 // Every line but the header this script owns: another host's agent may have written the file by hand.
 function ownLinesRemoved(text) {
@@ -80,11 +108,11 @@ function start(cwd, { beyondCap = false } = {}) {
   const warning = keepOutOfCommits(path.resolve(top, git(top, ['rev-parse', '--git-common-dir']) || '.git'));
   const head = git(top, ['rev-parse', '--verify', '-q', 'HEAD']) || 'none';
   const file = path.join(top, FILE);
-  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '') : null;
   const prev = old === null ? null : parse(old);
   // A file with no Head line was written by hand on another host; that host clears it at its own commits.
   const fresh = prev === null || (prev.head !== null && prev.head !== head);
-  const snap = snapshot(top, head);
+  const { tree: snap, left } = snapshot(top, head);
   // An unchanged tree is the same round again: a retry, or a second look at a change already committed, never spends
   // a round.
   const same = !fresh && snap !== null && snap === prev.snapshot;
@@ -112,6 +140,7 @@ function start(cwd, { beyondCap = false } = {}) {
   lines.push(posted.length ? 'Findings already posted (never post one again; one still unfixed is listed as open, with its round):' : 'Findings already posted: none.');
   lines.push(...posted);
   lines.push(`Record each finding of this round under "## Round ${round}" in ${FILE}: \`file:line\` · bug class · what.`);
+  if (left) lines.push(snap ? `Warning: left out of the snapshot, review it by hand: ${left}` : `Warning: no snapshot of this round, git could not add: ${left}`);
   if (warning) lines.push(`Warning: ${warning}`);
   return { exit: 0, out: lines.join('\n') + '\n' };
 }
