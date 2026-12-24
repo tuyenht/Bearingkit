@@ -57,7 +57,11 @@ function ruleText(root, dest) {
 // A removal can stop part way (a file another process holds, on Windows, or the process killed). The marker goes last,
 // after the list activation keeps of a project's copy, so what is left is still known as the kit's; an empty folder,
 // the one state after that, holds nothing of anyone's.
-const removeCopy = (dest) => removeTree(dest, ['.bearingkit-files', MARKER]);
+const LAST = ['.bearingkit-files', MARKER];
+function removeCopy(dest) {
+  if (fs.lstatSync(dest).isDirectory()) for (const name of [...fs.readdirSync(dest).filter((n) => !LAST.includes(n)), ...LAST]) removeTree(path.join(dest, name));
+  removeTree(dest);
+}
 const isOwn = (dest) => fs.existsSync(path.join(dest, MARKER)) || (fs.statSync(dest).isDirectory() && fs.readdirSync(dest).length === 0);
 
 // The copy is composed from the checkout: the Antigravity manifest, every skill folder (files dereferenced), and the
