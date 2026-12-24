@@ -346,7 +346,7 @@ function status(opts = {}) {
 }
 
 // The six commands, one verb set for every host: install, update, activate, deactivate, status, uninstall. Each takes
-// --host all|claude|antigravity, a project (positional or --project), --dry-run, and prints `+`, `-` or `=` lines.
+// --host all|claude|antigravity and --dry-run, the three that act on a project take it (positional or --project), and prints `+`, `-` or `=` lines.
 // What only the host's own CLI may do — registering the marketplace, fetching the plugin into its cache — is printed
 // for the owner to run, never run here: those write under ~/.claude.
 // Flags that take no value: the word after one is the project, not its value (`activate --no-git-exclude <dir>`).
@@ -377,7 +377,7 @@ function parseArgs(argv) {
 const USAGE = [
   'usage: bearingkit <install|update|activate|deactivate|status|uninstall> [options]',
   '  --host all|antigravity|claude   which host (default all)',
-  '  --project <dir>                 the project to switch on or off (default: the working directory)',
+  '  --project <dir>                 activate, deactivate, status: the project (default: the working directory)',
   '  --dest <dir>                    where the store lives (default ~/.bearingkit/antigravity/plugins/bearingkit)',
   '  --dry-run                       say what would change, write nothing',
   '  --no-git-exclude                do not add the copy and the host file to .git/info/exclude',
@@ -424,7 +424,8 @@ function cli(cmd, argv = []) {
   let args;
   try {
     args = parseArgs(argv);
-    if (args._.length && ['install', 'update', 'uninstall'].includes(cmd)) throw new Error(`${cmd} takes no project: ${args._[0]}; name another store with --dest <dir>`);
+    const named = args.project || args._[0];
+    if (named && ['install', 'update', 'uninstall'].includes(cmd)) throw new Error(`${cmd} takes no project: ${named}; name another store with --dest <dir>`);
   } catch (e) { process.stderr.write(`${e.message}\n${USAGE}`); process.exitCode = 2; return; }
   const out = (l) => process.stdout.write(l + '\n');
   const host = args.host === undefined ? 'all' : String(args.host);
