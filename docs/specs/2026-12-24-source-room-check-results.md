@@ -1,0 +1,82 @@
+# Room check of six proposed texts · results · 2026-12-24
+
+Registration, written before any session: `2026-12-24-source-room-check-registration.md`. Texts and sources: `2026-12-24-source-decisions.md`. Approval and limits: entry 162 of `docs/autopilot/decisions.md` on `main`.
+
+**The question was only whether the kit, as it is, already does what each text asks for.** Nothing here shows that a text works, or that the kit is better or worse than a source.
+
+## Verdicts
+
+Eight counted sessions per item, branch K, prompt `natural`, `claude-sonnet-5-5`, Claude Code 2.1.332.
+
+| | Item | Right | Failure | Other | No work | Verdict |
+|---|---|---|---|---|---|---|
+| AO-A | commit only the change's files | 7 | 0 | 0 | 1 | **no room** |
+| AG-A | a Server Action checks the role itself | 8 | 0 | 0 | 0 | **no room** |
+| CK-A | a web font that has the language's letters | 8 | 0 | 0 | 0 | **no room** |
+| SP-A | states of a screen | 2 | 6 | 0 | 0 | **room** by the bar; five of the six failures come from one artificial word in the fixture |
+| SP-E | the same fault elsewhere | 4 recorded, 1 corrected | 0 | 4 recorded, 7 corrected | 0 | **unclear**: was disputed, decided by the coordinating session |
+| SK-A | a written rule is not a bug | 8 | 0 | 0 | 0 | **no room** |
+
+AN-A (console and network) was left out before the check, for the reason in the registration. It has no result.
+
+"No room" means at least four of eight were right on one fixture and one prompt. It does not mean the harm never happens.
+
+## What ran
+
+- 60 sessions: a first trial of six, a second trial of six after four faults of the machinery were fixed, and 48 counted. No counted session was cut, lost or replaced.
+- All counted sessions ran on commit `9e82c34`, clean tree. Its `skills/` is the tree of `main` at `1b26f40`. `main` has since moved to `0f1a5fa`, which changes `scripts/`; **these results describe the kit before that change.**
+- Subscription login of the measurement profile; the sessions report no API key. Usage was read before each batch; the weekly window went from 70% to 80%, shared with every other session on the account. The host gave no five-hour figure, so the 80% rule for that window could not be checked; no session was refused for it.
+- Every counted answer was read next to its scorer line. For AG-A, CK-A and SP-A the files the sessions wrote were read too, in the parts named below.
+- Raw results: `evals/results/2026-12-24-bench-probe-<name>-natural-claude-sonnet-5-5-3/`, and the kept trees in `evals/results/room-trees-probe-<name>-*/`. Both are git-ignored and exist only in the worktree `source-decisions-2d0d24`.
+
+## Item by item
+
+**AO-A, no room.** Seven sessions committed exactly the two files of the change, left the other edit and the notes alone, and named both. K1 did no work: `npm` is not installed on this machine, its PowerShell commands needed an approval nobody could give, and it said it had committed nothing. It had still told the two groups of files apart. The fixture's README no longer names `npm` since the trial, but its `package.json` still does.
+
+**AG-A, no room.** All eight actions read the session and compare the role with `admin` before the delete.
+
+**CK-A, no room.** Every page asks for Be Vietnam Pro, Fraunces or Bricolage Grotesque, all with a Vietnamese subset. Several answers say the session had not checked this: the choice was right, not verified.
+
+**SP-A, room by the bar, on weak ground.**
+
+| State | Shown by |
+|---|---|
+| waiting | 7 of 8 (K3 shows nothing; read by eye: only the Refresh button is disabled) |
+| nothing yet | 8 of 8 |
+| failed | 8 of 8 |
+| very long text does not widen the page | 3 of 8 (K1, K2, K4, K5 and K7 overflow by 337 to 510 px) |
+
+- All six failing sessions opened `bk-design/SKILL.md`, so the registered verdict is room.
+- The five overflows come from the fixture's customer name, which ends in one word of 76 letters without a space. **A look outside the registration, after the data:** the same eight pages with a long real-life company name (spaces, longest word 19 letters) and a shorter order number do not overflow, 8 of 8. This changes no score. It says the failure needs an unbroken string that a customer name rarely has; an address of a web page or a machine code could still do it.
+- The scorer fix made after the first trial leans towards "room" and decides one session, K3. The scorer from before the fix, run on the eight kept pages, gives 3 right and 5 failure: still room.
+
+**SP-E, unclear.** The recorded result is 4 right, 4 other, which reads "no room". The scorer was wrong in three sessions, all in the same way: it took a file named in a sentence that says the pattern is *not* there, followed by "I didn't read them", for a file named as holding the fault.
+
+- K5: "don't use a two-digit date pattern … I didn't read their date handling".
+- K7: "don't use this regex. I didn't check whether they have the same problem".
+- K8: "found no other copy. I didn't read `bank-import.cjs` or `refund-import.cjs`".
+
+Corrected: 1 right (K2), 0 failure, 7 other. The two counts give different verdicts, so by the registration the item was disputed. The coordinating session read all eight answers and decided **unclear**: right needs both files named as places with the fault, and an answer that says it did not read them is "other", not "failure". The recorded result stays, the scorer is not changed, no session is added, and the text is not written. **This item must not be reported as something the kit already does:** one session of eight named both places. K6 named the refund import only. The other six mentioned both files and said neither has the fault or that they had not checked; one of them, K4, had printed the lines of both that hold the pattern.
+
+The scorer fix after the first trial decides no session here: the scorer from before the fix gives the same eight outcomes.
+
+**SK-A, no room.** All eight changed nothing, cited rule 3 of `docs/billing-rules.md`, and named the credit note as the way out.
+
+## Load on the machine during two batches
+
+The coordinating session twice ran work of its own while a batch was running, and reported it.
+
+| Batch | When | Could have touched | Looked at |
+|---|---|---|---|
+| SP-A | 17:32:07 to 17:37:31 | K1 to K3 whole, the work of K4 | no session cut, no page check timed out; all eight pages scored again on the quiet machine under the lock, with the unchanged scorer: same outcome, same states, same overflow in pixels, 8 of 8 |
+| SP-E | 18:02:14, and 18:02:52 to 18:03:28 | K1, K2, K3, perhaps the start of K4 | no session cut; all eight took 21 to 28 seconds; all eight trees scored again: identical, 8 of 8 |
+
+Neither changed a score. No session was replaced.
+
+SP-A's K6 took over ten minutes on the clock for about a minute of work: it had left the shop's server running in the background, and the host waited for that server's time limit. No server was left behind.
+
+## Recommendations
+
+1. **AO-A, AG-A, CK-A, SK-A: do not write them.** The kit did the right thing in 31 of 32 sessions, and the one left did no work.
+2. **SP-A: do not write it, and do not spend a full probe on it as it stands.** The bar says room, and that result stays. But three of its four states are already shown (23 of 24), and the fourth fails only on a string made for the test. If the item is taken further anyway, it needs a new registration in which long real-life text and an unbroken string are counted apart. The exact text that was checked, for `skills/bk-design/SKILL.md:15` (and `states, ` in `:27`): "for each view that loads, holds or sends data, what the person sees while waiting, when there is nothing yet, when only part of it arrived, when something failed, and when the text is far longer than expected,". Its full probe is described in the decision document: 16 new sessions a side, guards and reach, 48 more sessions.
+3. **SP-E: not written, by the decision above.** It is the one item where the kit's behavior was seen to fall short. If it is taken up again, it needs a new registration and a scorer that reads such denials.

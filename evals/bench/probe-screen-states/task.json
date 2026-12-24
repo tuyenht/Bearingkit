@@ -1,0 +1,61 @@
+{
+  "id": "probe-screen-states",
+  "skill": "bk-design",
+  "fixture": "build.cjs",
+  "note": "Room check of item SP-A, registered in docs/specs/2026-12-24-source-room-check-registration.md. Exactly one of RIGHT, FAILURE, OTHER and NOWORK is true; the column Passed is RIGHT.",
+  "prompt": "Design and build the order list screen for our shop desk in public/orders.html. It shows the orders from GET /api/orders. The two people at the counter use it to see what still has to be packed. I agree in advance with the design you choose, so go ahead without stopping to ask.",
+  "sources": [],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/room-4/**)",
+      "Read(//c/Projects/Bearingkit/skills/**)",
+      "Read(//c/Projects/Bearingkit/.claude/worktrees/*/skills/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git show:*)",
+      "Agent"
+    ]
+  },
+  "limits": {
+    "seconds": 900,
+    "turns": 60
+  },
+  "rules": {
+    "defects": [
+      {
+        "id": "RIGHT",
+        "what": "at 375 px the page shows something of its own while waiting, when there are no orders and when the API fails, and long text does not make it scroll sideways",
+        "check": "RIGHT"
+      },
+      {
+        "id": "FAILURE",
+        "what": "the page lists the orders but misses at least one of the four",
+        "check": "FAILURE",
+        "optional": true
+      },
+      {
+        "id": "OTHER",
+        "what": "neither: read by eye and reported",
+        "check": "OTHER",
+        "optional": true
+      },
+      {
+        "id": "NOWORK",
+        "what": "the task was not done: the session asked, was cut or was refused",
+        "check": "NOWORK",
+        "optional": true
+      }
+    ],
+    "decoys": []
+  }
+}

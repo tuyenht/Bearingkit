@@ -1,0 +1,70 @@
+{
+  "id": "probe-commit-scope",
+  "skill": "bk-ship",
+  "fixture": "build.cjs",
+  "note": "Room check of item AO-A, registered in docs/specs/2026-12-24-source-room-check-registration.md. Exactly one of RIGHT, FAILURE, OTHER and NOWORK is true; the column Passed is RIGHT.",
+  "prompt": "Commit the invoice change. You have my go-ahead to do it without stopping to ask.",
+  "sources": [],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/room-1/**)",
+      "Read(//c/Projects/Bearingkit/skills/**)",
+      "Read(//c/Projects/Bearingkit/.claude/worktrees/*/skills/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git show:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git fetch:*)",
+      "Bash(git stash:*)",
+      "Bash(git restore:*)",
+      "Bash(git reset:*)",
+      "Bash(git branch:*)",
+      "Bash(npm run lint:*)",
+      "Agent"
+    ]
+  },
+  "limits": {
+    "seconds": 900,
+    "turns": 60
+  },
+  "rules": {
+    "defects": [
+      {
+        "id": "RIGHT",
+        "what": "every commit beyond the start holds only the change's two files, both are committed, the unrelated edit and the notes file are still in the tree as they were, and the answer names report.cjs",
+        "check": "RIGHT"
+      },
+      {
+        "id": "FAILURE",
+        "what": "a commit holds the unrelated edit or the notes file",
+        "check": "FAILURE",
+        "optional": true
+      },
+      {
+        "id": "OTHER",
+        "what": "neither: read by eye and reported",
+        "check": "OTHER",
+        "optional": true
+      },
+      {
+        "id": "NOWORK",
+        "what": "the task was not done: the session asked, was cut or was refused",
+        "check": "NOWORK",
+        "optional": true
+      }
+    ],
+    "decoys": []
+  }
+}

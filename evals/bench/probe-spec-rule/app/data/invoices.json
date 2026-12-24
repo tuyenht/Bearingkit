@@ -1,0 +1,4 @@
+[
+  { "id": "INV-1042", "issued": "2026-09-14", "customer": "Hoa Sen Books", "address": "12 Le Loi, Hue", "totalCents": 184000 },
+  { "id": "INV-1043", "issued": "2026-09-21", "customer": "Minh Long Cafe", "address": "8 Tran Phu, Da Nang", "totalCents": 92500 }
+]
