@@ -171,15 +171,27 @@ function python(dir) {
 // ---------- gradle (kotlin / java) ----------
 // A Kotlin DSL script says nothing about the language it builds: `gradle init` writes one for Java too. It reads as
 // Kotlin, as it always has, unless it applies or configures the java plugin, names neither Kotlin nor Android, and has
-// no Kotlin sources beside it.
+// no Kotlin sources, its own or a module's.
 const JAVA_PLUGIN = /(?:^[ \t]*|[{;][ \t]*)`?java(?:-library)?`?\s*(?:$|[{};])|\b(?:id\(|apply\(\s*plugin\s*=)\s*"java(?:-library)?"\s*\)/m;
+const uncomment = (text) => text.replace(/^[ \t]*\/\*[^]*?\*\/|\/\*[^"\n]*?\*\/|\/\/.*$/gm, ''); // a comment names no plugin
+
+// Kotlin sources in any source set (src/main/kotlin, src/commonMain/kotlin), of the root or of a module, or a module
+// whose own build script names Kotlin or Android. Modules are the folders beside the script and those settings include, without
+// the build's own code, which is often Kotlin in a Java project.
+function holdsKotlin(dir, code) {
+  const folders = (d) => { try { return fs.readdirSync(path.join(dir, d), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return []; } };
+  const included = [...code.matchAll(/["']:?([\w.-]+(?:[:/][\w.-]+)+)["']/g)].map((m) => m[1].replace(/:/g, '/')).filter((m) => !m.includes('..'));
+  const modules = uniq([...folders('.').filter((m) => !m.startsWith('.')), ...included]).filter((m) => !/^(buildSrc|build-logic)\b/.test(m));
+  return ['.', ...modules].some((m) => folders(`${m}/src`).some((set) => exists(dir, `${m}/src/${set}/kotlin`)))
+    || modules.some((m) => ['build.gradle.kts', 'build.gradle'].some((f) => /kotlin|android/i.test(uncomment(readText(dir, `${m}/${f}`) || ''))));
+}
 
 function gradle(dir) {
   const files = ['build.gradle.kts', 'build.gradle', 'settings.gradle.kts', 'settings.gradle'].filter((f) => exists(dir, f));
   if (!files.length) return null;
   const text = files.map((f) => readText(dir, f)).join('\n');
-  const code = text.replace(/^[ \t]*\/\*[^]*?\*\/|\/\*[^"\n]*?\*\/|\/\/.*$/gm, ''); // a comment names no plugin
-  const kotlin = files.some((f) => f.endsWith('.kts')) ? /kotlin|android/i.test(code) || exists(dir, 'src/main/kotlin') || !JAVA_PLUGIN.test(code) : /kotlin\(|org\.jetbrains\.kotlin/.test(text);
+  const code = uncomment(text);
+  const kotlin = files.some((f) => f.endsWith('.kts')) ? /kotlin|android/i.test(code) || !JAVA_PLUGIN.test(code) || holdsKotlin(dir, code) : /kotlin\(|org\.jetbrains\.kotlin/.test(text);
   const frameworks = [];
   if (/com\.android/.test(text)) frameworks.push({ name: 'android', label: 'Android', major: null });
   if (/(?<!docker-)compose/.test(text)) frameworks.push({ name: 'compose', label: 'Compose', major: null });

@@ -366,3 +366,13 @@ test('parity names the missing binary of every guardrail, not only of the first 
   assert.ok(p.guardrails.includes('pnpm test'));
   assert.deepEqual(p.parity.missingBinaries, ['pnpm']);
 });
+
+test('gradle: Kotlin sources of another source set or of a module keep the project Kotlin', () => {
+  const root = { 'build.gradle.kts': 'plugins {\n    java\n}\n', 'settings.gradle.kts': 'include(":app", ":libs:core")\n' };
+  const holding = (folder) => { const dir = project(root); fs.mkdirSync(path.join(dir, folder), { recursive: true }); return detect(dir).languages; };
+  for (const folder of ['src/commonMain/kotlin', 'app/src/main/kotlin', 'libs/core/src/jvmMain/kotlin']) assert.deepEqual(holding(folder), ['kotlin'], folder);
+  for (const folder of ['src/main/java', 'app/src/main/java', 'libs/core/src/main/java', 'buildSrc/src/main/kotlin', 'build-logic/src/main/kotlin']) assert.deepEqual(holding(folder), ['java'], folder);
+  const module = (text) => { const dir = project(root); fs.mkdirSync(path.join(dir, 'app')); fs.writeFileSync(path.join(dir, 'app', 'build.gradle.kts'), text); return detect(dir).languages; };
+  assert.deepEqual(module('plugins {\n    kotlin("jvm")\n}\n'), ['kotlin']);
+  assert.deepEqual(module('// no kotlin here\nplugins {\n    java\n}\n'), ['java']);
+});
