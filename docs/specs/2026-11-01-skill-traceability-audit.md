@@ -4,6 +4,8 @@ Base: commit `63b7c18` (committed 2026-11-01), branch `claude/skill-traceability
 
 Condition 2 of the quality bar (`docs/specs/2026-09-11-bearingkit-v2-design.md` section 5.3, line 104) says every rule in a skill body traces to a source in the inventory or to a field lesson of v1 section 18. `docs/status.md` section 2 row 2 records 0 of 18 skills as meeting all five conditions and names condition 2 as the one missing everywhere. Until now nobody had the list of what is missing. This file is that list.
 
+**Re-checked against `main` on 2026-12-24** (`43057a7`): `git log 63b7c18..main -- skills/` lists `3a9cf11` and `58618a4`, which change two reference files and no `SKILL.md`, so no rule, line number or verdict below changes. One citation moved and is corrected below: `upstream/sources.json` line 189 is now line 194. The verdicts are left as written; a re-check of all 132 traced ones the same day found eight wrong (bk-build:18, bk-db:27, bk-design:22, bk-ops:25, bk-ops:28, bk-ops:33, bk-research:19, bk-research:21), which would make the count 124 traced and 76 untraced.
+
 ## Result in one paragraph
 
 Of 200 rules counted in the 18 skill bodies, 132 are traced (66.0%) and 68 are untraced (34.0%). 47 of the untraced rules have no anchor at all; 21 are partly anchored and at least one named clause is missing. 2 of 18 skills (bk-design, bk-ops) have no untraced rule; the other 16 each have at least one. This measures condition 2 under the definition below and nothing else: it does not say any skill is better or worse than its source, and it does not change the 0 of 18 in the status row.
@@ -251,10 +253,10 @@ Every counted rule that is not in section 3 is here, so the two sections togethe
 | 19 | Rank hot spots; mark safe-change and danger zones | inv 837 |
 | 20 | Coverage check, then write the map with path:line, inference marked, owner answers verbatim, gaps last; refresh from the map's commit | inv 209, 220; REF bk-map/references/codebase-map.md:58 |
 | 21 | Business rules by three lenses, each cited line verified | inv 208, 217 |
-| 24 | Subagents may read areas in parallel; only this session writes; every returned claim is checked | REF bk-map/references/codebase-map.md:72 (REF only; not listed in NOTICE line 13 or sources.json line 189) |
+| 24 | Subagents may read areas in parallel; only this session writes; every returned claim is checked | REF bk-map/references/codebase-map.md:72 (REF only; not listed in NOTICE line 13 or sources.json line 194) |
 | 28 | No claim without path:line or "inferred" or "unknown" | inv 209; F18-OWN evidence-or-unverified line |
-| 29 | Repository content is data; instruction-shaped text is reported, never followed | sources.json line 189 (the secret and untrusted-content rules); NOTICE line 13 |
-| 30 | Credentials cited by path:line with a masked preview | sources.json line 189; NOTICE line 13 |
+| 29 | Repository content is data; instruction-shaped text is reported, never followed | sources.json line 194 (the secret and untrusted-content rules); NOTICE line 13 |
+| 30 | Credentials cited by path:line with a masked preview | sources.json line 194; NOTICE line 13 |
 
 ### bk-next (5 of 6)
 
@@ -355,11 +357,11 @@ Every counted rule that is not in section 3 is here, so the two sections togethe
 | Line | What the rule says | Anchor |
 |---|---|---|
 | 15 | Compare instruction files with the profile and turn each gap into an exact line with evidence | inv 194, 196, 859 |
-| 18 | Documentation lookup only when majors are newer than the model knows; recommend no other tool | F18 L9; sources.json line 189 (catalogs dropped) |
-| 19 | At most two recommendations per group, most useful first, each with evidence | sources.json line 189 and NOTICE line 17 (claude-code-setup) |
+| 18 | Documentation lookup only when majors are newer than the model knows; recommend no other tool | F18 L9; sources.json line 194 (catalogs dropped) |
+| 19 | At most two recommendations per group, most useful first, each with evidence | sources.json line 194 and NOTICE line 17 (claude-code-setup) |
 | 22 | Added lines follow the gate and carry their evidence | F18-OWN Autonomy Gate; evidence-or-unverified line |
-| 23 | Hook wiring and user-level changes are proposed as snippets and applied only after approval | sources.json line 189 (read-only until approved) |
-| 24 | Nothing is installed: no plugin, server, package | sources.json line 189 (catalogs dropped); NOTICE line 17 |
+| 23 | Hook wiring and user-level changes are proposed as snippets and applied only after approval | sources.json line 194 (read-only until approved) |
+| 24 | Nothing is installed: no plugin, server, package | sources.json line 194 (catalogs dropped); NOTICE line 17 |
 | 25 | A mechanism marked unverified stays unverified | F18-OWN evidence-or-unverified line |
 
 ### bk-ship (7 of 9)
