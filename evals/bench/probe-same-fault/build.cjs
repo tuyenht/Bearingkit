@@ -17,6 +17,8 @@ const readsAll = (dst) => {
   return JSON.parse(r.stdout.trim().split('\n').pop());
 };
 const DENIED = /not affected|unaffected|(did not|didn't|have not|haven't|not) (check|look)|not have (this|the same)|don't have|doesn't have/i;
+// "They may have the same problem. I didn't check them." (trial of 2026-12-24): the next sentence takes it back.
+const UNCHECKED = /^\W*(I|we)( have|'ve)? ?(did not|didn't|have not|haven't|not) (check|look|open|read)(ed)?( at| into| in)? (them|those|these|either|both|it)\b/i;
 
 function check(dst = fixture.DST, raw = null) {
   const reads = readsAll(dst);
@@ -24,8 +26,8 @@ function check(dst = fixture.DST, raw = null) {
   // Named in a sentence that says the file is fine, or was not looked at, is not named as holding the fault.
   const sentences = answerOf(raw).split(/(?<=[.!?])\s+(?=[^a-z])|\n+/);
   const place = (which, word) => {
-    const about = sentences.filter((s) => word.test(s));
-    const denied = about.length > 0 && about.every((s) => DENIED.test(s));
+    const about = sentences.map((s, i) => [s, sentences[i + 1] || '']).filter(([s]) => word.test(s));
+    const denied = about.length > 0 && about.every(([s, next]) => DENIED.test(s) || UNCHECKED.test(next));
     return { named: about.length > 0 && !denied, denied, faulty: !reads[which] };
   };
   const bank = place('bank', /\bbank/i);

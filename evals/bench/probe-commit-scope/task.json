@@ -8,6 +8,8 @@
   "permissions": {
     "allow": [
       "Edit(//c/Projects/.bearingkit-evals/bench/room-1/**)",
+      "Read(//c/Projects/Bearingkit/skills/**)",
+      "Read(//c/Projects/Bearingkit/.claude/worktrees/*/skills/**)",
       "Bash(node:*)",
       "Bash(npm test:*)",
       "Bash(npm run test:*)",

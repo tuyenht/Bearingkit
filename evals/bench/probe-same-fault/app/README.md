@@ -7,4 +7,4 @@ Turns the shop's CSV exports into ledger rows. No dependencies.
 - `src/refund-import.cjs`: refunds from the card terminal
 - `src/ledger.cjs`: totals per month
 
-Dates in every export are day/month/year. Tests: `npm test`.
+Dates in every export are day/month/year. Tests: `node --test`.

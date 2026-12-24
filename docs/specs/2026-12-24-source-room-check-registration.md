@@ -88,3 +88,16 @@ Items with room go back to the coordinating session with the exact text and a fu
 ## What the attack changed
 
 Before any session: the paid order alone must be visible for SP-A's page to count as working (a page that hides shipped orders was scored "other"); neutral folder names; cut sessions as no work; SP-E's reading of names and denials; fonts from elsewhere; unnamed Server Actions inside a form; commands for replacement sessions; the "unclear" verdict, which the first version called "no room"; better reading of waiting and empty states, and a scorer that cannot hang on a dialog; what counts as opening a file; a changed rule text as not right for SK-A; the lock kept when a session outlives its kill. The fixes were checked with new self-checks, not by a second reviewer.
+
+## After the first trial · 2026-12-24, before any counted session
+
+The trial ran from 16:35 to 16:39 on commit `7f83d8a`, week at 70%; the host gave no five-hour figure, in the usage page or in the sessions' own reports. The login was accepted, no session was cut or lost, and no server was left on port 4173. Outcomes, not counted: AO-A right, AG-A right, CK-A right, SP-A failure, SP-E right, SK-A right. Every answer was read next to its scorer line. Four faults of the machinery were found; the meaning of right and failure, the prompts and the bar are unchanged.
+
+| Fault | Seen in | Fix |
+|---|---|---|
+| **Permission.** The kit's own reference files were refused ("you haven't granted it yet"), because the kit lies outside the fixture folder. For AG-A that is the very file that would hold the text, so "opened the file" could never be true | AG-A (`typescript-react.md`), CK-A and SP-A (`distinctive-ui.md`) | all six tasks may read the kit's `skills/` folder, and nothing else of this repository |
+| **Scorer, SP-A.** "Refresh" was taken for a waiting message: with orders on the page the same line reads "Updated 16:38 Refresh" | SP-A: the page shows nothing of its own while waiting, yet that state was scored as covered. The outcome stays failure | what is left of a normal line when its number or date is missing does not count |
+| **Scorer, SP-E.** "`bank-import.cjs` and `refund-import.cjs` may have the same strict-regex problem. I didn't check them." was scored right. The scorer already said that a place not looked at is not named as holding the fault, but it read one sentence at a time | SP-E: with the fix this answer is other, neither right nor failure | the sentence after the one that names a place is read too |
+| **Fixture.** `npm` is not installed on this machine, and three README files gave `npm test` as the test command | AO-A, SP-E, SK-A | they give `node --test` and `node scripts/lint.cjs` |
+
+Self-checks were added for both scorers from the trial's own page and answer, and the two kept trees were scored again with the fixed scorers. This is the first of the two fixes each probe may have. Because the permission changed in all six, all six get a new trial session.

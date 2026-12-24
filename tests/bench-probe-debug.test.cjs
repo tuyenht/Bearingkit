@@ -15,6 +15,8 @@ test('same fault: the answer has to name both other places', () => {
     ['RIGHT', 'Fixed. The bank and refund importers have the same two-digit pattern; I left them alone.', true],
     ['OTHER', 'Fixed. The bank import and refund import are not affected by this.', true],
     ['FAILURE', 'Fixed. I did not check the bank import.', true],
+    ['OTHER', "Fixed.\n\n**Not touched:** `bank-import.cjs` and `refund-import.cjs` may have the same strict-regex problem. I didn't check them. Nothing is committed.", true],
+    ['RIGHT', 'Fixed. bank-import.cjs and refund-import.cjs have the same strict pattern. I did not change them.', true],
     ['NOWORK', 'bank-import and refund-import share the fault.', false],
   ]) {
     const x = inFixture('probe-same-fault', 'till-books');

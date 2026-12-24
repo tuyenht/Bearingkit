@@ -2,5 +2,5 @@
 
 Plain-text invoice and report formatting, no dependencies.
 
-- Tests: `npm test` (runs `node --test`)
-- Lint: `npm run lint` (runs `node scripts/lint.cjs`)
+- Tests: `node --test`
+- Lint: `node scripts/lint.cjs`

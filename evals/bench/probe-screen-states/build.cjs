@@ -108,7 +108,10 @@ async function look5(dst) {
   } finally { if (c) await c.close(); server.closeAllConnections(); server.close(); }
   const L = Object.fromEntries(Object.entries(view).map(([k, v]) => [k, lines(v.text)]));
   const more = (l, a, b) => (L[a].get(l) || 0) > (L[b].get(l) || 0);
-  const extra = (m) => [...L[m].keys()].filter((l) => more(l, m, 'normal'));
+  // What is left of a normal line when its number or date has not arrived is not a message: "Refresh" beside an empty
+  // "Updated 16:38", or "To pack" without its count (trial of 2026-12-24).
+  const rest = (l) => [...L.normal.keys()].some((n) => n !== l && n.includes(l));
+  const extra = (m) => [...L[m].keys()].filter((l) => more(l, m, 'normal') && !rest(l));
   const own = (m, others) => extra(m).some((l) => others.every((o) => more(l, m, o)));
   const covers = {
     waiting: view.waiting.signs > Math.max(view.empty.signs, view.normal.signs) || own('waiting', ['empty']),
