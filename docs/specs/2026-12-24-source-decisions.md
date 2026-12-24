@@ -2,6 +2,8 @@
 
 Status: **DECIDED on 2026-12-24.** The seven verdicts, the room check and the recommended answers 3 to 5 of the last section are accepted: entry 162 of `docs/autopilot/decisions.md` on `main` (`1b26f40`), which also sets the limits. **No proposed text is in force and nothing here was measured.** A text reaches a skill only after its probe. No file under `skills/`, `NOTICE` or `upstream/sources.json` was changed. No line here says the kit is better than a source. The room check has its own registration, `docs/specs/2026-12-24-source-room-check-registration.md`; where the two differ on the check, the registration holds.
 
+**After the room check** (`2026-12-24-source-room-check-results.md`): AO-A, AG-A, CK-A and SK-A have no room and are not written. SP-A has room by the bar, on weak ground, and is not recommended. SP-E is unclear and not written. AN-A was not checked. The text below is as it was decided before the check.
+
 ## Summary
 
 | Source | Mode in `upstream/sources.json` | Verdict | Items | Reason in one line |
