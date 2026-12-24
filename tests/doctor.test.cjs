@@ -163,7 +163,6 @@ test('doctor never reports ok for the host listing it cannot read without the ho
   assert.equal(r.ok, true, 'a check it declined to run is not a failure');
 });
 
-
 // Audit 2026-12-24: an option doctor does not know was dropped, so `--dest=<dir>` reported on another copy than the
 // one named, and scripts/doctor.cjs run by itself ignored --dest altogether.
 test('doctor refuses an option it cannot read, and the script takes --dest like the command', () => {
@@ -178,4 +177,20 @@ test('doctor refuses an option it cannot read, and the script takes --dest like 
   }
   const direct = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'doctor.cjs'), '--dest', elsewhere], { encoding: 'utf8', env });
   assert.equal(direct.status, 0, direct.stdout + direct.stderr);
+});
+
+test('the marker names this kit whatever the letter case it was opened under, on Windows only', () => {
+  const { root, home } = stagedCopy();
+  const { dest } = runDoctor(root, home);
+  fs.writeFileSync(path.join(dest, '.bearingkit-copy'), `${root.toUpperCase()}\n`);
+  const marker = runDoctor(root, home).checks.find((c) => /marker/.test(c.name));
+  assert.equal(marker.ok, process.platform === 'win32');
+});
+
+test('a repair line can be pasted when a path holds a space', () => {
+  const root = path.join(fakeHome(), 'my kit');
+  fs.cpSync(fakeKit(), root, { recursive: true });
+  const dest = path.join(fakeHome(), 'a b', 'bearingkit');
+  const r = require('../scripts/doctor.cjs').run({ root, home: fakeHome(), dest });
+  assert.equal(r.checks[0].fix, `node "${path.join(root, 'bin', 'bearingkit.cjs')}" antigravity install --dest "${dest}"`);
 });
