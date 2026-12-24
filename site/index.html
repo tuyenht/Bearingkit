@@ -128,7 +128,7 @@
       <div><b>17</b><span>skills plus one protocol</span></div>
       <div><b>2</b><span>agents that passed the acceptance test (two set requests in a fresh session): Claude Code, Antigravity 2.0</span></div>
       <div><b>96</b><span>test requests for picking the right skill, 44 in Vietnamese</span></div>
-      <div><b>993</b><span>automated tests in the repository on 24 December 2026</span></div>
+      <div><b>993</b><span>automated tests in the repository on 13 December 2026</span></div>
     </div>
     <div class="story">
       <p>Bearingkit is pre-release: it is still being built, and there is no finished version yet. Work on it began in September 2026, and the code and records are public on GitHub. It works, but nothing yet shows it does better than the skill packs it was built from.</p>
@@ -137,7 +137,7 @@
     <div class="story">
       <p>What has been measured is routing: whether a request opens the right skill. The core set is 60 requests of six kinds: question, small change, feature, bug, review, ship. On 16 and 17 September 2026 both agents scored at least 0.9 out of 1 on two measures: recall (when a skill was needed, the right one opened) and precision (when a skill opened, it was the right one). Claude Code scored 0.958 and 1.000.</p>
       <p>That run came before <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> and <code>bk-perf</code>; each of them was checked on the requests around it when it was added. On 9 December 2026 the whole set of 96 ran on Claude Code: 95 did what was expected, and no skill opened where none was wanted.</p>
-      <p>On 12 December 2026 the Antigravity 2.0 app (version 2.39) ran the 96 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, and 2 skills opened where none was wanted, against 1 before. Two requests spoiled by a fault in the test setup were run again and count with their second result. Whether this result counts as a pass is still open.</p>
+      <p>On 12 December 2026 the Antigravity 2.0 app (version 2.39) ran the 96 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, and 2 skills opened where none was wanted, against 1 before. The 58 counts two requests run again after a fault in the test setup; as first run it was 56. Whether this result counts as a pass is still open.</p>
       <p>Opening the right skill says nothing yet about the code that follows. Requests from the measured set:</p>
     </div>
     <ul class="prompts">

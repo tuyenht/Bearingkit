@@ -57,7 +57,7 @@
       <a class="btn primary" href="https://github.com/tuyenht/Bearingkit">Xem trên GitHub</a>
       <a class="btn" href="#install">Cài đặt</a>
     </div>
-    <p class="fineprint">Giấy phép MIT · Bản thử nghiệm <span class="nb">(pre-release)</span>, còn đang làm · Phát triển công khai. Việc mở đúng skill đã có số đo; chất lượng và chi phí tổng thể còn đang kiểm chứng. Số liệu và giới hạn ở phần <a href="#status">Hiện tại</a>.</p>
+    <p class="fineprint">Giấy phép MIT · Bản thử nghiệm <span class="nb">(pre-release)</span>, còn đang làm · Phát triển công khai. Việc mở đúng skill đã có số đo; chất lượng và chi phí tổng thể còn đang kiểm chứng. Số liệu và giới hạn ở phần <a class="nb" href="#status">Hiện tại</a>.</p>
   </div>
   <figure>
     <div class="console" role="group" aria-label="Minh họa một phiên làm việc được Bearingkit điều hướng">
@@ -128,7 +128,7 @@
       <div><b>17</b><span>skill và một giao thức</span></div>
       <div><b>2</b><span>agent đã qua bài nghiệm thu (hai câu thử trong phiên mới): Claude Code, Antigravity 2.0</span></div>
       <div><b>96</b><span>câu thử xem có mở đúng skill không, 44 câu tiếng Việt</span></div>
-      <div><b>993</b><span>test tự động trong kho mã, ngày 24/12/2026</span></div>
+      <div><b>993</b><span>test tự động trong kho mã, ngày 13/12/2026</span></div>
     </div>
     <div class="story">
       <p>Bearingkit đang là bản thử nghiệm <span class="nb">(pre-release)</span>: còn đang làm, chưa có bản hoàn chỉnh. Dự án bắt đầu từ tháng 9/2026; mã nguồn và hồ sơ đo đạc đều công khai trên GitHub. Dùng được, nhưng chưa có gì chứng minh nó hơn các gói skill nguồn của nó.</p>
@@ -137,7 +137,7 @@
     <div class="story">
       <p>Phần đã đo là routing, tức là một yêu cầu có mở đúng skill hay không. Bộ lõi 60 câu gồm sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship. Ngày 16–17/09/2026, cả hai agent đều đạt từ 0,9 trên thang 1 ở hai chỉ số: recall (khi cần skill thì có mở đúng skill không) và precision (khi mở skill thì skill đó có đúng không). Riêng Claude Code đạt 0,958 và 1,000.</p>
       <p>Lần đo đó có trước <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> và <code>bk-perf</code>; mỗi skill này đã được kiểm trên các câu liên quan khi thêm vào. Ngày 09/12/2026, cả bộ 96 câu chạy trọn trên Claude Code: 95 câu cho kết quả đúng như mong đợi, không câu nào mở skill khi không cần.</p>
-      <p>Ngày 12/12/2026, app Antigravity 2.0 (phiên bản 2.39) chạy 96 câu này với model khác, vì model cũ không còn: bộ lõi đúng 58/60, và 2 câu mở skill khi không cần, so với 1 câu trước đó. Hai câu bị hỏng do lỗi của bộ chạy thử đã được chạy lại và tính theo kết quả lần sau. Kết quả này có tính là đạt hay không vẫn chưa chốt.</p>
+      <p>Ngày 12/12/2026, app Antigravity 2.0 (phiên bản 2.39) chạy 96 câu này với model khác, vì model cũ không còn: bộ lõi đúng 58/60, và 2 câu mở skill khi không cần, so với 1 câu trước đó. Con số 58 tính cả hai câu phải chạy lại vì lỗi của bộ chạy thử; lần chạy đầu là 56. Kết quả này có tính là đạt hay không vẫn chưa chốt.</p>
       <p>Mở đúng skill chưa nói lên điều gì về chất lượng code làm ra sau đó. Vài câu trong phần đã đo:</p>
     </div>
     <ul class="prompts">
