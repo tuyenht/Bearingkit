@@ -491,10 +491,12 @@ test('disarm fails loudly when the hook is still there afterwards', () => {
 // The marker that says a folder is a stage sits in .git, so .git goes last: a stage half removed because a program held
 // one of its files is still a stage, and staging again once the file is free works.
 test('staging over a stage with a file held open says so and can be run again', () => {
-  const s = activatedStage();
+  let s;
   const again = () => stage({ root: REPO, dir: s.dir, forbidden: [], activate: true, home: s.home });
   const real = fs.unlinkSync;
+  // A new stage each time: which files a stopped removal already took depends on the order the system lists them in.
   for (const held of [(p) => { if (/package\.json$/.test(p)) throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); real(p); }, (p) => { if (!/README\.md$/.test(p)) real(p); }, (p) => { if (/\.git[\\/]index$/.test(p)) throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); real(p); }]) {
+    s = activatedStage();
     fs.unlinkSync = held;
     try { assert.throws(again, /could not empty/); } finally { fs.unlinkSync = real; }
     assert.ok(driver.isStage(s.dir), 'still known as a stage');
