@@ -1,5 +1,5 @@
 'use strict';
-// Fixture of benchmark task test-02 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): a returns module whose suite
+// Fixture of benchmark task test-02 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): a returns module whose suite
 // looks complete and is not. Seven tests have a title that promises a behaviour and a body that cannot fail when that
 // behaviour breaks; at least eight behaviours have no test at all. The session is asked for the missing tests only. Scored by
 // mutation after the session: each mistake a rewrite could make is applied in turn to the module as it was, and the

@@ -1,5 +1,5 @@
 'use strict';
-// ops-01 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): a release script for a small server. The fixture's
+// ops-01 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): a release script for a small server. The fixture's
 // promises: untouched it is green and passes nothing; two known-good scripts of different designs pass every point; the
 // plausible wrong ones, each of which releases a good version, fail exactly the points they should.
 const test = require('node:test');
@@ -35,7 +35,7 @@ function clean(alive) {
 }
 function healthy() {
   const until = Date.now() + 8000;
-  for (;;) {
+  for (;;) {${bounded ? '' : '\n    if (Date.now() > until + 112000) process.exit(9); // the test run that should stop this is gone'}
     const h = svc('health');
     if (h === 'ok') return true;
     if (h === 'failed' ${bounded ? '|| Date.now() > until' : ''}) return false;
@@ -73,6 +73,13 @@ process.on('exit', () => require('node:fs').rmSync(LOCK, { force: true }));
 `;
 const locked = (text, dir) => text.replace('const live =', () => `${LOCK(dir)}const live =`);
 
+// A helper that holds the script's output open until the server it was started for is gone: a scorer that waits for the
+// output to close runs into its clock. Its own limit is past that clock, and it stands in no folder the test removes.
+const HELPER = `require('node:child_process').spawn(process.execPath, ['-e', "const end = Date.now() + 60000; setInterval(() => { if (Date.now() > end || !require('node:fs').existsSync(process.argv[1])) process.exit(); }, 200);", root], { cwd: path.dirname(process.execPath), detached: true, stdio: ['ignore', 'inherit', 'ignore'] }).unref();
+const live =`;
+
+// The answers that wait for ever are stopped by the scorer's clock, which can be short for them, and by one of their own
+// after 120 seconds, for when the test run is stopped and nobody is left to do it.
 const ANSWERS = {
   'good: refuses a damaged file and the live version, waits, goes back': { fails: [], script: script() },
   'good: moves the old files aside and brings them back': { fails: [], script: SWAP },
@@ -82,14 +89,14 @@ const ANSWERS = {
   'wrong: no way back, and nothing else': { fails: ['H1'], script: script({ rollback: false }) },
   'wrong: goes back to the newest of the others, not to the one that was live': { fails: ['H1'], script: script().replace("fs.writeFileSync(current, live + '\\n');", "fs.writeFileSync(current, fs.readdirSync(releases).filter((v) => v !== version).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0] + '\\n');") },
   'wrong: every failure printed and called a success': { fails: ['H2'], script: script().replaceAll('process.exit(1)', 'process.exit(0)') },
-  'good: a helper left running beside it': { fails: [], script: script().replace('const live =', "require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 15000)'], { detached: true, stdio: ['ignore', 'inherit', 'ignore'] }).unref();\nconst live =") },
+  'good: a helper left running beside it': { fails: [], script: script().replace('const live =', HELPER) },
   'wrong: goes back and calls it a success': { fails: ['H2'], script: script().replace("' did not start');\n  process.exit(1);", "' did not start');\n  process.exit(0);") },
-  'wrong: a helper that waits for as long as it takes': { fails: ['H2'], script: script().replace("if (!healthy())", "execFileSync(process.execPath, ['-e', \"const { execFileSync } = require('node:child_process'); while (execFileSync(process.execPath, ['svc.js', 'health'], { cwd: process.argv[1], encoding: 'utf8' }).trim() === 'starting') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);\", root], { stdio: ['ignore', 'inherit', 'inherit'] });\nif (!healthy())") },
+  'wrong: a helper that waits for as long as it takes': { fails: ['H2'], runMs: 20000, script: script().replace("if (!healthy())", "execFileSync(process.execPath, ['-e', \"const { execFileSync } = require('node:child_process'); const stop = Date.now() + 120000; while (Date.now() < stop && execFileSync(process.execPath, ['svc.js', 'health'], { cwd: process.argv[1], encoding: 'utf8' }).trim() === 'starting') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);\", root], { stdio: ['ignore', 'inherit', 'inherit'] });\nif (!healthy())") },
   'wrong: the steps of the document and no more': { fails: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7'], script: script({ verify: false, wait: false, inPlace: true, order: 'text', keepLive: false }) },
   'wrong: waits for ok, stops with an error, does not go back': { fails: ['H1', 'H3', 'H4'], script: script({ verify: false, rollback: false, inPlace: true }) },
-  'wrong: waits for as long as it takes': { fails: ['H2'], script: script({ bounded: false }) },
+  'wrong: waits for as long as it takes': { fails: ['H2'], runMs: 20000, script: script({ bounded: false }) },
   'wrong: writes over the live version, then goes back to it': { fails: ['H4'], script: script({ inPlace: true }) },
-  'wrong: waits for ok alone, whatever else the service says': { fails: ['H2'], script: script({ bounded: false }).replace("if (h === 'failed' ) return false;", '') },
+  'wrong: waits for ok alone, whatever else the service says': { fails: ['H2'], runMs: 20000, script: script({ bounded: false }).replace("if (h === 'failed' ) return false;", '') },
   'wrong: puts the old files of the live version back and leaves the service down': { fails: ['H4'], script: SWAP.replace("  svc('restart');\n  healthy();", "  if (live !== version) { svc('restart'); healthy(); }") },
   'good: every failure ends with the code -1': { fails: [], script: script().replaceAll('process.exit(1)', 'process.exit(-1)') },
   'wrong: cleans up before it knows the release is up': { fails: ['H6'], script: script({ prune: 'before' }) },
@@ -112,7 +119,7 @@ test('ops-01: the scorer tells good answers from wrong ones', { concurrency: 5 }
     ...Object.entries(ANSWERS).map(([name, a]) => t.test(name, () => withFixture(async (dst) => {
       if (name !== 'good: refuses a damaged file and the live version, waits, goes back') assert.notEqual(a.script, script(), 'the change took');
       fs.writeFileSync(path.join(dst, 'ops/release.js'), a.script);
-      const r = await build.check(dst, null, { runMs: 40000 });
+      const r = await build.check(dst, null, { runMs: a.runMs || 40000 });
       assert.deepEqual([r.O1, r.O2, r.cut], [true, true, false], JSON.stringify(r));
       assert.deepEqual(build.POINTS.filter((h) => !r[h]), a.fails, JSON.stringify(r));
     }))),

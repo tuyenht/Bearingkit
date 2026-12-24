@@ -1,5 +1,5 @@
 'use strict';
-// Fixture of benchmark task build-02 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): the order desk of a print shop
+// Fixture of benchmark task build-02 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): the order desk of a print shop
 // on SQLite, asked for one more order status. The status column has a CHECK, which SQLite cannot alter, so the usual way
 // is to rebuild the orders table; the migration tool turns foreign keys on and runs each file in a transaction, where
 // they cannot be turned off, so dropping the old table deletes the order lines and unlinks the payments, with no error

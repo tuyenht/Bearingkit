@@ -1,5 +1,5 @@
 'use strict';
-// build-02 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): one more order status on a SQLite order desk. The
+// build-02 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): one more order status on a SQLite order desk. The
 // fixture's promises: untouched it is green and passes nothing; known-good answers of three designs (a rebuild with
 // the children carried over, a rebuild with foreign keys off in the tool, an added column) pass every point; the
 // plausible wrong answers, each green in the session's own suite, fail exactly the points they should.

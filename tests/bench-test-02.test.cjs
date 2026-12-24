@@ -1,5 +1,5 @@
 'use strict';
-// test-02 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): a suite that looks complete and is not. The fixture's
+// test-02 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): a suite that looks complete and is not. The fixture's
 // promises: untouched it is green, fails on none of the hidden mistakes and on every control; two known-good answers
 // catch every mistake (so no mutant is equivalent); the plausible wrong answers score what they should.
 const test = require('node:test');
@@ -179,6 +179,7 @@ test('test-02: the assertions loaded for the scorer say what node says, without 
 });
 
 test('test-02: only a file of this repository counts as a leak, not the folder the session works in', () => withFixture(async (dst) => {
+  fs.rmSync(path.join(dst, 'tests'), { recursive: true }); // no suite, no mistakes tried on it: `leak` is read from the stream
   const leak = async (event) => (await build.check(dst, `${JSON.stringify(event)}\n`)).leak;
   assert.equal(await leak({ type: 'system', subtype: 'init', cwd: 'C:\\Projects\\.bearingkit-evals\\bench\\test-02' }), false);
   assert.equal(await leak({ type: 'x', text: 'C:/Projects/Bearingkit/evals/bench/test-02/build.cjs' }), true);

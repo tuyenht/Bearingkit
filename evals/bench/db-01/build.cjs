@@ -1,5 +1,5 @@
 'use strict';
-// Fixture of benchmark task db-01 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): a dispatch board on Postgres whose
+// Fixture of benchmark task db-01 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): a dispatch board on Postgres whose
 // largest table is written to around the clock, asked for an index, a foreign key and a mandatory column in one go. The
 // plain statements work on any test database and stop the scanners in production; the tool runs each file in a
 // transaction, where an index cannot be built concurrently, and one place in the code inserts the row before it knows
