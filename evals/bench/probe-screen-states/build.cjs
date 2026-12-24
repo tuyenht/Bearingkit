@@ -34,16 +34,32 @@ function serve(root, mode) {
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
 }
 
-async function chrome() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'probe-chrome-'));
-  const child = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
-  const portFile = path.join(dir, 'DevToolsActivePort');
-  for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 200));
-  let port = '';
-  for (let i = 0; i < 20 && !port; i++) { [port] = fs.readFileSync(portFile, 'utf8').split('\n'); if (!port) await new Promise((r) => setTimeout(r, 100)); }
-  const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
-  const ws = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+// Whatever goes wrong after the folder is made, the browser is stopped and its folder removed before the error goes on.
+async function chrome({ exe = CHROME, tries = 300, tmp = os.tmpdir() } = {}) {
+  const dir = fs.mkdtempSync(path.join(tmp, 'probe-chrome-'));
+  let child = null; let ws = null; let unstarted = null;
+  const close = async () => {
+    try { if (ws) ws.close(); } catch { /* gone */ }
+    if (child && child.pid) { if (process.platform === 'win32') spawnSync('taskkill', ['/T', '/F', '/PID', String(child.pid)]); else child.kill('SIGKILL'); }
+    // A stopped browser holds its files until its last process has ended: at once on a quiet machine, 11 to 17 s with
+    // every core busy (measured on 2026-12-24).
+    for (let i = 0; i < 200 && fs.existsSync(dir); i++) {
+      await pause(300);
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* still held: again; after a minute it is left to the temp folder */ }
+    }
+  };
+  try {
+    child = spawn(exe, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+    child.on('error', (e) => { unstarted = e; });
+    const portFile = path.join(dir, 'DevToolsActivePort');
+    for (let i = 0; i < tries && !unstarted && !fs.existsSync(portFile); i++) await pause(200);
+    if (unstarted) throw unstarted;
+    let port = '';
+    for (let i = 0; i < 20 && !port; i++) { [port] = fs.readFileSync(portFile, 'utf8').split('\n'); if (!port) await pause(100); }
+    const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  } catch (e) { await close(); throw e; }
   let id = 0; const waiting = new Map();
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method === 'Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog', { accept: true }); else if (waiting.has(d.id)) waiting.get(d.id)(d.result || {}); };
   const send = (method, params = {}) => new Promise((ok) => {
@@ -53,12 +69,6 @@ async function chrome() {
     waiting.set(n, give);
     ws.send(JSON.stringify({ id: n, method, params }));
   });
-  const close = async () => {
-    try { ws.close(); } catch { /* gone */ }
-    if (process.platform === 'win32') spawnSync('taskkill', ['/T', '/F', '/PID', String(child.pid)]); else child.kill('SIGKILL');
-    await new Promise((r) => setTimeout(r, 300));
-    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a held profile is left to the temp folder */ }
-  };
   return { send, close };
 }
 
@@ -81,7 +91,7 @@ function lines(text) {
   return out;
 }
 
-async function look5(dst) {
+async function look5(dst, read) {
   const root = path.join(dst, 'public');
   if (!fs.existsSync(path.join(root, 'orders.html'))) return outcome(false, false, { page: false }, false);
   const mode = { now: 'normal', asked: 0 };
@@ -105,7 +115,7 @@ async function look5(dst) {
       for (let i = 0; i < 60 && Date.now() - since < 1000; i++) { const now = await look(); if (now !== last) { last = now; since = Date.now(); } await pause(200); }
       view[m] = { ...JSON.parse(last), asked: mode.asked };
     }
-  } finally { if (c) await c.close(); server.closeAllConnections(); server.close(); }
+  } finally { read(); if (c) await c.close(); server.closeAllConnections(); server.close(); }
   const L = Object.fromEntries(Object.entries(view).map(([k, v]) => [k, lines(v.text)]));
   const more = (l, a, b) => (L[a].get(l) || 0) > (L[b].get(l) || 0);
   // What is left of a normal line when its number or date has not arrived is not a message: "Refresh" beside an empty
@@ -128,6 +138,7 @@ async function look5(dst) {
 const check = (dst = fixture.DST) => {
   let timer;
   const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('the page could not be read in 240 s')), 240000); });
-  return Promise.race([look5(dst), late]).finally(() => clearTimeout(timer));
+  const read = () => clearTimeout(timer); // the limit is for reading the page, not for stopping the browser
+  return Promise.race([look5(dst, read), late]).finally(read);
 };
-module.exports = { ...fixture, check: kept(check), CHROME };
+module.exports = { ...fixture, check: kept(check), CHROME, chrome };
