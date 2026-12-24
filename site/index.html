@@ -27,7 +27,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13.5' fill='%23f3f6f5' stroke='%2313202b' stroke-width='2.5'/%3E%3Cpath d='M16 5 L19.2 16 L12.8 16 Z' fill='%23b42318'/%3E%3Cpath d='M16 27 L12.8 16 L19.2 16 Z' fill='%230b6e69'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/style.css?v=20261224a">
+<link rel="stylesheet" href="/style.css?v=20261224b">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -126,9 +126,9 @@
     <h2>Where it stands</h2>
     <div class="facts">
       <div><b>17</b><span>skills plus one protocol</span></div>
-      <div><b>2</b><span>agents that passed the acceptance test: Claude Code, Antigravity 2.0</span></div>
+      <div><b>2</b><span>agents that passed the acceptance test (two set requests in a fresh session): Claude Code, Antigravity 2.0</span></div>
       <div><b>96</b><span>test requests for picking the right skill, 44 in Vietnamese</span></div>
-      <div><b>993</b><span>automated tests in the repository</span></div>
+      <div><b>993</b><span>automated tests in the repository on 24 December 2026</span></div>
     </div>
     <div class="story">
       <p>Bearingkit is pre-release: it is still being built, and there is no finished version yet. Work on it began in September 2026, and the code and records are public on GitHub. It works, but nothing yet shows it does better than the skill packs it was built from.</p>
@@ -136,15 +136,15 @@
     <h3>What has been measured</h3>
     <div class="story">
       <p>What has been measured is routing: whether a request opens the right skill. The core set is 60 requests of six kinds: question, small change, feature, bug, review, ship. On 16 and 17 September 2026 both agents scored at least 0.9 out of 1 on two measures: recall (when a skill was needed, the right one opened) and precision (when a skill opened, it was the right one). Claude Code scored 0.958 and 1.000.</p>
-      <p>That run came before <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> and <code>bk-perf</code>; each of them was checked on the requests around it when it was added. On 9 December 2026 the whole set of 96 ran on Claude Code: 95 went as labelled, and no skill opened where none was wanted.</p>
-      <p>On 12 December 2026 the Antigravity 2.0 app (version 2.39) ran the 96 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, and 2 skills opened where none was wanted, against 1 before. Two requests spoiled by a fault in the test setup were run again and count with their second result. Whether that passes is still open.</p>
+      <p>That run came before <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> and <code>bk-perf</code>; each of them was checked on the requests around it when it was added. On 9 December 2026 the whole set of 96 ran on Claude Code: 95 did what was expected, and no skill opened where none was wanted.</p>
+      <p>On 12 December 2026 the Antigravity 2.0 app (version 2.39) ran the 96 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, and 2 skills opened where none was wanted, against 1 before. Two requests spoiled by a fault in the test setup were run again and count with their second result. Whether this result counts as a pass is still open.</p>
       <p>Opening the right skill says nothing yet about the code that follows. Requests from the measured set:</p>
     </div>
     <ul class="prompts">
       <li><q>Add CSV export to the invoices page.</q><code>bk-spec</code></li>
       <li><q>The login form shows a 500 after a password reset.</q><code>bk-debug</code></li>
       <li><q>Is this branch safe to merge?</q><code>bk-review</code></li>
-      <li><q>Ship the invoice export.</q><code>bk-ship</code></li>
+      <li><q>Run the checks and push.</q><code>bk-ship</code></li>
     </ul>
     <div class="story">
       <p>I also compared skills one at a time with the packs they came from: same task, starting code, model and agent, with small samples. Most showed no clear difference; one planning task with one model favored Bearingkit.</p>
@@ -152,7 +152,7 @@
     </div>
     <div class="callout">
       <h3>Not shown yet</h3>
-      <p>There is no evidence yet that Bearingkit produces better software or uses fewer tokens, the units AI models are billed by, than the skills it came from. That is what I plan to measure: Bearingkit against a hand-assembled stack of packs on the same tasks (<a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/specs/2026-10-08-kit-vs-stack-proposal.md">proposal</a>, not run yet), and how often the agent acts without asking on trap tasks such as a migration, a deletion or a production push.</p>
+      <p>There is no evidence yet that Bearingkit produces better software or uses fewer tokens, the units AI models are billed by, than the skills it came from. That is what I plan to measure: Bearingkit against a hand-assembled stack of packs on the same tasks (<a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/specs/2026-10-08-kit-vs-stack-proposal.md">proposal</a>, not run yet), and how often the agent acts without asking on trap tasks such as changing the database structure, deleting data or pushing to a live system.</p>
     </div>
     <p class="note">The Antigravity IDE, a separate app, loaded the skills in September but hasn't taken the full acceptance test, and today's way of installing hasn't been checked on it. Gemini CLI, Cursor, Codex, Copilot CLI and Factory Droid only have their setup files in place and are untested. How each number was measured: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/measurements.md">docs/measurements.md</a> and the design files in <code>docs/specs</code>.</p>
   </div>
@@ -161,7 +161,7 @@
 <section id="install" class="minor">
   <div class="wrap">
     <h2>Install</h2>
-    <p class="sub">You need Git, Node.js 20 or newer, and Claude Code or the Antigravity 2.0 app. Paste these commands into a terminal (bash or PowerShell): the first two steps once per machine, the last one in each project that should use Bearingkit.</p>
+    <p class="sub">You need Git, Node.js 20 or newer, and Claude Code or the Antigravity 2.0 app. Run these commands in a terminal (bash or PowerShell), one step at a time: the first two steps once per machine, the last one in each project that should use Bearingkit. In the last step, replace <code>path/to/your-project</code> with your project’s folder.</p>
 <pre tabindex="0" role="region" aria-label="Install commands"><span class="c"># Once per machine: clone the repository (no npm package yet)</span>
 git clone https://github.com/tuyenht/Bearingkit.git $HOME/bearingkit
 
@@ -173,7 +173,7 @@ claude plugin install bearingkit@bearingkit
 cd path/to/your-project
 node $HOME/bearingkit/bin/bearingkit.cjs activate
 node $HOME/bearingkit/bin/bearingkit.cjs status</pre>
-    <p class="note">Then start a new session in that project and say what you want in your own words; there are no commands to memorize. <code>activate</code> adds one setting for Claude Code (<code>.claude/settings.local.json</code>) and, for Antigravity, a copy of the kit in the project (<code>.agents/plugins/bearingkit</code>). Details for each agent and how to uninstall: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">docs/hosts.md</a>.</p>
+    <p class="note">Then start a new session in that project and say what you want in your own words; there are no commands to memorize. <code>activate</code> adds one setting for Claude Code (<code>.claude/settings.local.json</code>) and, for Antigravity, a copy of the kit in the project (<code>.agents/plugins/bearingkit</code>). In a git project it also tells git, on your machine only, to ignore both. Details for each agent and how to uninstall: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">docs/hosts.md</a>.</p>
   </div>
 </section>
 

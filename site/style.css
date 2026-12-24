@@ -3,7 +3,7 @@
    Sizes come from the --t-* tokens in rem, so they follow the reader's browser font size; breakpoints are in em for the same reason. */
 
 /* System fonts scaled to the width of the web fonts, so the text barely moves when the web fonts arrive. */
-@font-face{font-family:"BK Arial";src:local("Arial");font-weight:400 500;size-adjust:109%}
+@font-face{font-family:"BK Arial";src:local("Arial");font-weight:400 500;size-adjust:110%}
 @font-face{font-family:"BK Arial";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:600 700;size-adjust:105%}
 @font-face{font-family:"BK Roboto";src:local("Roboto"),local("Roboto-Regular");font-weight:400 500;size-adjust:120%}
 @font-face{font-family:"BK Roboto";src:local("Roboto Bold"),local("Roboto-Bold");font-weight:600 700;size-adjust:114%}
