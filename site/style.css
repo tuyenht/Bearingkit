@@ -197,7 +197,7 @@ footer a{display:inline-flex;align-items:center;min-width:var(--hit);min-height:
 @media (max-width:23em){h1{font-size:var(--t-figure)}}
 
 /* large text or a short window: the header scrolls away instead of covering the page */
-@media (max-height:22em),(max-width:40em) and (max-height:30em),(max-width:19em){header.top{position:static}}
+@media (max-height:22em),(max-width:40em) and (max-height:30em),(max-width:19em){html{scroll-padding-top:0} header.top{position:static}}
 @media (max-width:19em){nav .lang{position:static}}
 
 /* story blocks: first-person prose, readable measure */

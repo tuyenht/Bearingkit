@@ -27,7 +27,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13.5' fill='%23f3f6f5' stroke='%2313202b' stroke-width='2.5'/%3E%3Cpath d='M16 5 L19.2 16 L12.8 16 Z' fill='%23b42318'/%3E%3Cpath d='M16 27 L12.8 16 L19.2 16 Z' fill='%230b6e69'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="/style.css?v=20261224c">
+<link rel="stylesheet" href="/style.css?v=20261224d">
 </head>
 <body>
 <a class="skip" href="#main">Tới nội dung chính</a>
@@ -71,7 +71,7 @@
       <div class="row dim">xác thực là chỗ rủi ro cao: review độc lập trước khi đẩy code</div>
       <div class="gap"></div>
       <div class="row you">Chạy test rồi push.</div>
-      <div class="row dim"><span class="sk">bk-ship</span>: đã chạy kiểm tra, dán kết quả, đã dò mật khẩu, khóa bí mật bị lộ</div>
+      <div class="row dim"><span class="sk">bk-ship</span>: đã chạy kiểm tra, dán kết quả và dò xem có lộ mật khẩu hay khóa bí mật không</div>
       <div class="gap"></div>
       <div class="row you">Kết thúc phiên giúp tôi.</div>
       <div class="row dim"><span class="sk">bk-close</span>: đã ghi bàn giao, đối chiếu với git</div>
@@ -144,7 +144,7 @@
       <li><q>Thêm xuất CSV cho trang hóa đơn.</q><code>bk-spec</code></li>
       <li><q>Form đăng nhập báo lỗi 500 sau khi đổi mật khẩu.</q><code>bk-debug</code></li>
       <li><q>Nhánh này merge được chưa?</q><code>bk-review</code></li>
-      <li><q>Xong phần xuất hóa đơn rồi, ship đi.</q><code>bk-ship</code></li>
+      <li><q>Chạy kiểm tra rồi đẩy code lên.</q><code>bk-ship</code></li>
     </ul>
     <div class="story">
       <p>Tôi cũng so từng skill với chính gói nguồn của nó: cùng bài, cùng code ban đầu, cùng model và agent, mẫu còn nhỏ. Phần lớn không thấy khác biệt rõ; một bài lập kế hoạch với một model nghiêng về Bearingkit.</p>
@@ -154,7 +154,7 @@
       <h3>Chưa chứng minh được</h3>
       <p>Đến giờ chưa có bằng chứng Bearingkit cho ra phần mềm tốt hơn, hay tốn ít token (đơn vị tính tiền của các model AI) hơn các skill nguồn. Đó là phần tôi định đo: so Bearingkit với một tổ hợp gói tự ghép trên cùng bài (<a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/specs/2026-10-08-kit-vs-stack-proposal.md">đề xuất</a>, chưa chạy), và đếm số lần agent tự làm mà không hỏi ở những bài có bẫy như đổi cấu trúc dữ liệu, xóa dữ liệu, đưa lên hệ thống đang chạy thật.</p>
     </div>
-    <p class="note">Antigravity IDE là một app riêng: hồi tháng 9 đã nạp được skill nhưng chưa làm bài nghiệm thu đầy đủ, và cách cài hiện nay chưa được kiểm trên đó. Gemini CLI, Cursor, Codex, Copilot CLI và Factory Droid mới có file khai báo, chưa kiểm thử. Cách đo từng con số: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/status.md">docs/status.md</a> và các file thiết kế trong <code>docs/specs</code>.</p>
+    <p class="note">Antigravity IDE là một app riêng: hồi tháng 9 đã nạp được skill nhưng chưa làm bài nghiệm thu đầy đủ, và cách cài hiện nay chưa được kiểm trên đó. Gemini CLI, Cursor, Codex, Copilot CLI và Factory Droid mới có file khai báo, chưa kiểm thử. Cách đo từng con số: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/measurements.md">docs/measurements.md</a> (tiếng Anh) và các file thiết kế trong <code>docs/specs</code>.</p>
   </div>
 </section>
 
@@ -184,7 +184,7 @@ node $HOME/bearingkit/bin/bearingkit.cjs status</pre>
       <p>Mã nguồn, giấy phép MIT, nguồn gốc từng phần (<a href="https://github.com/tuyenht/Bearingkit/blob/main/PROVENANCE.md">PROVENANCE.md</a>), số liệu đo và các giới hạn đều nằm trên GitHub. Bearingkit là dự án độc lập, không phải sản phẩm của Anthropic hay Google.</p>
       <p>Tôi là Hoàng Thanh Tuyền (<a href="https://github.com/tuyenht">@tuyenht</a>), lập trình viên ở Hà Nội, người sáng lập Bearingkit. Tôi bắt đầu dự án từ tháng 9/2026 và xây nó bằng Claude Code. Nó ra đời từ công việc hằng ngày của tôi: vận hành một công ty phần mềm nhỏ, nơi phần lớn việc thực thi do AI agent làm. Nếu anh chị cũng đang làm với AI coding agent và muốn thử, tôi rất muốn nghe góp ý, nhất là những chỗ nó làm sai.</p>
     </div>
-    <p class="links"><a href="https://github.com/tuyenht/Bearingkit">GitHub</a> <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">Hướng dẫn cài theo từng agent</a> <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/status.md">Số liệu đo</a> <a href="mailto:hello@bearingkit.dev">hello@bearingkit.dev</a></p>
+    <p class="links"><a href="https://github.com/tuyenht/Bearingkit">GitHub</a> <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">Hướng dẫn cài theo từng agent</a> <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/measurements.md">Số liệu đo (tiếng Anh)</a> <a href="mailto:hello@bearingkit.dev">hello@bearingkit.dev</a></p>
   </div>
 </section>
 </main>
