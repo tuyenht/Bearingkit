@@ -18,7 +18,7 @@ The usual setup is a pile — a workflow pack, a review pack, a TDD pack, the ve
 
 ## Say it the way you'd say it to a colleague
 
-No slash commands to memorise. Every skill carries trigger phrases in English and Vietnamese. 44 of the 96 prompts in today's activation test set are Vietnamese; on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship), routing measured precision and recall ≥ 0.9 on Claude Code and Antigravity 2.0 on 2026-09-16/17 (Claude Code: recall 0.958, precision 1.000). That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf`; their prompts are in the set. The whole set of 96 ran on Claude Code on 2026-12-09: 95 of 96 routed as labelled (Antigravity 2.39 ran it on 2026-12-12 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, and 2 skills opened where none was wanted against 1 before; whether that passes is still open). Routing is not a measure of code quality. Real prompts from the test set:
+No slash commands to memorise. Every skill carries trigger phrases in English and Vietnamese. 44 of the 96 prompts in today's activation test set are Vietnamese; on the 60-prompt core set (six intents: question, small change, feature, bug, review, ship), routing measured precision and recall ≥ 0.9 on Claude Code and Antigravity 2.0 on 2026-09-16/17 (Claude Code: recall 0.958, precision 1.000). That run predates `bk-db`, `bk-ops`, `bk-map`, `bk-research` and `bk-perf`; their prompts are in the set. The whole set of 96 ran on Claude Code on 2026-12-09: 95 of 96 routed as labelled (Antigravity 2.39 ran it on 2026-12-12 with another model, as the earlier one is no longer offered: 58 of 60 on the core set, counting two prompts run again after a fault in the test harness, 56 as first run; and 2 skills opened where none was wanted against 1 before, one more than the limit set beforehand, so this check was not met; whether the release goes ahead anyway is still open). Routing is not a measure of code quality. Real prompts from the test set:
 
 | You say | Opens |
 |---|---|
@@ -75,23 +75,23 @@ Copy-paste, in bash or PowerShell (`$HOME` works in both):
 
 ```
 # Once per machine: clone the repository (no npm package yet)
-git clone https://github.com/tuyenht/Bearingkit.git $HOME/bearingkit
+git clone https://github.com/tuyenht/Bearingkit.git "$HOME/bearingkit"
 
 # Claude Code: add the marketplace and install the plugin
 claude plugin marketplace add https://github.com/tuyenht/Bearingkit
 claude plugin install bearingkit@bearingkit
 
 # In each project that should use it
-cd path/to/your-project
-node $HOME/bearingkit/bin/bearingkit.cjs activate
-node $HOME/bearingkit/bin/bearingkit.cjs status   # what is installed, what this project has on, what is out of date
+cd "path/to/your-project"
+node "$HOME/bearingkit/bin/bearingkit.cjs" activate
+node "$HOME/bearingkit/bin/bearingkit.cjs" status   # what is installed, what this project has on, what is out of date
 ```
 
-The other three verbs are `update` (pull the checkout, refresh the kit in every project activated for Antigravity), `deactivate` and `uninstall`. Every command takes `--host all|antigravity|claude` (default all; a host you do not have is skipped), a project path (default: the working directory), and `--dry-run`, which says what would change and writes nothing.
+The other three verbs are `update` (pull the checkout, refresh the kit in every project activated for Antigravity), `deactivate` and `uninstall`. Every command takes `--host all|antigravity|claude` (default all: both, without checking which is on the machine, so name one to leave the other alone), a project path (default: the working directory), and `--dry-run`, which says what would change and writes nothing.
 
-**How to spell `bearingkit`.** The package is not published yet, so below `bearingkit …` stands for `node $HOME/bearingkit/bin/bearingkit.cjs …` from the clone above. After publication: `pnpm add -g bearingkit` (or `npm i -g bearingkit`) and then plain `bearingkit …`; `pnpm dlx bearingkit …` and `npx bearingkit …` run it once without installing, and both need the matching package manager on your PATH.
+**How to spell `bearingkit`.** The package is not published yet, so below `bearingkit …` stands for `node "$HOME/bearingkit/bin/bearingkit.cjs" …` from the clone above. After publication: `pnpm add -g bearingkit` (or `npm i -g bearingkit`) and then plain `bearingkit …`; `pnpm dlx bearingkit …` and `npx bearingkit …` run it once without installing, and both need the matching package manager on your PATH.
 
-**What each host needs.** For Claude Code, `activate` writes one entry in the project's `.claude/settings.local.json`. For Antigravity it copies the kit into the project's `.agents/plugins/bearingkit`, because since 2.39 the app loads plugins only from inside the workspace; `update` refreshes every such copy, and `deactivate` removes it, never a folder holding files the kit did not write. In a git clone both are ignored locally through `.git/info/exclude` unless you pass `--no-git-exclude`. Claude Code also needs its own two commands once per machine, because only its CLI may write under `~/.claude`; `bearingkit install` prints them, together with the `extraKnownMarketplaces` entry that makes Claude Code follow the repository on its own.
+**What each host needs.** For Claude Code, `activate` writes one entry in the project's `.claude/settings.local.json`. For Antigravity it copies the kit into the project's `.agents/plugins/bearingkit`, because since 2.39 the app loads plugins only from inside the workspace, and lists the project in `~/.bearingkit/state/activation/projects.json`; `update` refreshes every such copy, and `deactivate` removes it, never a folder holding files the kit did not write. In a git clone both are ignored locally through `.git/info/exclude` unless you pass `--no-git-exclude`. Claude Code also needs its own two commands once per machine, because only its CLI may write under `~/.claude`; `bearingkit install` prints them, together with the `extraKnownMarketplaces` entry that makes Claude Code follow the repository on its own.
 
 | Host | State |
 |---|---|

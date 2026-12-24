@@ -11,7 +11,7 @@
 // It does not shell out to `claude`: booting a host binary to list plugins cannot be shown to write nothing, and the
 // no-write invariant outranks the check. The listing is reported as not run, with the command to run it.
 //
-//   node bin/bearingkit.cjs doctor
+//   node bin/bearingkit.cjs doctor [--dest <dir>]
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -22,6 +22,11 @@ const { MARKER, SCRIPTS, ruleText } = require('./antigravity.cjs');
 const ROOT = path.resolve(__dirname, '..');
 
 const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
+
+// Windows paths are case-insensitive: the marker holds the letter case the installer was opened under.
+const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+// The owner pastes the repair lines, so a path with a space, or a character that ends a word in a shell, is quoted.
+const quoted = (p) => (/[\s&();,']/.test(p) ? `"${p}"` : p);
 
 function files(dir, base = dir) {
   if (!fs.existsSync(dir)) return [];
@@ -54,12 +59,13 @@ function run({ root = ROOT, home = os.homedir(), dest: destOpt, log = () => {} }
   const dest = destOpt ? path.resolve(destOpt)
     : fs.existsSync(path.join(store, MARKER)) ? store
       : fs.existsSync(path.join(global, MARKER)) ? global : store;
-  const refresh = destOpt || dest === global ? `node ${path.join(root, 'bin', 'bearingkit.cjs')} antigravity install${dest === global && !destOpt ? '' : ` --dest ${dest}`}` : `node ${path.join(root, 'bin', 'bearingkit.cjs')} install --host antigravity`;
+  const kit = `node ${quoted(path.join(root, 'bin', 'bearingkit.cjs'))}`;
+  const refresh = destOpt || dest === global ? `${kit} antigravity install${dest === global && !destOpt ? '' : ` --dest ${quoted(dest)}`}` : `${kit} install --host antigravity`;
   const checks = [];
   const add = (name, ok, fix) => { checks.push({ name, ok, fix }); return ok; };
 
   if (add(`antigravity copy present (${destOpt ? 'named by --dest' : dest === store ? 'store' : 'global copy'})`, fs.existsSync(path.join(dest, MARKER)), refresh)) {
-    add('antigravity copy marker names this kit', read(path.join(dest, MARKER)).trim() === root, refresh);
+    add('antigravity copy marker names this kit', samePath(read(path.join(dest, MARKER)).trim(), root), refresh);
     // The rule is generated from the protocol, the host note and the kit root, so the only honest comparison is with
     // the text the installer would write now; checking for a few markers passed a note whose wording had changed.
     const rule = read(path.join(dest, 'rules', 'bearingkit.md'));
@@ -78,7 +84,7 @@ function run({ root = ROOT, home = os.homedir(), dest: destOpt, log = () => {} }
   let context = '';
   try { context = JSON.parse(r.stdout).hookSpecificOutput.additionalContext; } catch { context = ''; }
   add('session-start bootstrap prints the protocol and the kit root',
-    r.status === 0 && context.includes('<bearingkit-protocol>') && context.includes(root), `node ${hook}`);
+    r.status === 0 && context.includes('<bearingkit-protocol>') && context.includes(root), `node ${quoted(hook)}`);
 
   add('claude code plugin listing: not read, it needs the host', null, 'claude plugin list');
 
@@ -90,11 +96,16 @@ function run({ root = ROOT, home = os.homedir(), dest: destOpt, log = () => {} }
 }
 
 function cli(argv = []) {
-  const i = argv.indexOf('--dest');
-  const dest = i !== -1 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : undefined;
+  const [option, dest] = argv;
+  // Anything else stops here: read as nothing, it would report on another copy than the one the owner named.
+  if (argv.length && (argv.length !== 2 || option !== '--dest' || !dest || dest.startsWith('--'))) {
+    process.stderr.write('usage: bearingkit doctor [--dest <dir>]\n');
+    process.exitCode = 2;
+    return;
+  }
   if (!run({ dest, log: (l) => process.stdout.write(l + '\n') }).ok) process.exitCode = 1;
 }
 
-if (require.main === module) cli();
+if (require.main === module) cli(process.argv.slice(2));
 
 module.exports = { run, cli, sameTree, files };

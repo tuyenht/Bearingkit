@@ -52,13 +52,15 @@ const readHostFile = (file) => {
   return doc;
 };
 const writeJson = (file, value) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n'); };
+// Not rmSync: on Node 25.3 for Windows it leaves a file whose path holds non-ASCII characters in place, silently.
+const removeFile = (file) => { try { fs.unlinkSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; } };
 const isEmpty = (o) => o && typeof o === 'object' && Object.keys(o).length === 0;
 
 // A file left holding nothing but what the kit had put in it goes away again, and so does the folder made for it; a
 // file that still holds someone else's settings stays and keeps them.
 function writeOrRemove(file, value) {
   if (isEmpty(value)) {
-    fs.rmSync(file, { force: true });
+    removeFile(file);
     const dir = path.dirname(file);
     try { if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir); } catch { /* someone else's folder */ }
     return;
@@ -77,14 +79,14 @@ function readRegistry(home) {
 }
 function writeRegistry(file, projects) {
   if (!projects.length) {
-    fs.rmSync(file, { force: true });
+    removeFile(file);
     try { fs.rmdirSync(path.dirname(file)); } catch { /* not empty, or gone */ }
     return;
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify({ projects }, null, 2) + '\n');
-  fs.renameSync(tmp, file);
+  try { fs.renameSync(tmp, file); } catch (e) { removeFile(tmp); throw e; }
 }
 function listProject(home, project, on) {
   const r = readRegistry(home);
@@ -115,7 +117,7 @@ function filesUnder(dir) {
   return out.sort();
 }
 function installCopy(root, dir) {
-  require('./antigravity.cjs').install({ root, dest: dir });
+  require('./antigravity.cjs').install({ root, dest: dir, kitPath: dir });
   fs.writeFileSync(path.join(dir, FILES), JSON.stringify(filesUnder(dir).filter((r) => r !== FILES), null, 1) + '\n');
 }
 
@@ -128,6 +130,8 @@ function copyState(project, dir, root) {
   if (!realInside(project, path.dirname(dir))) return { state: 'outside' };
   const st = fs.lstatSync(dir, { throwIfNoEntry: false });
   if (!st) return { state: 'absent' };
+  // Empty: a removal stopped just before its last step.
+  if (st.isDirectory() && fs.readdirSync(dir).length === 0) return { state: 'absent' };
   if (st.isSymbolicLink() || !st.isDirectory() || !fs.existsSync(path.join(dir, MARKER()))) return { state: 'foreign' };
   // Without the list (an install cut off before its last step writes it), the files the installer writes from this
   // checkout count as the kit's, so an interrupted copy is refreshed rather than held as someone else's.
@@ -169,26 +173,29 @@ function antigravityPlan(project, home, on, dest, root, register) {
   // Read now, so a broken list stops the command before anything is written.
   const listed = register ? readRegistry(home).projects.some((p) => samePath(p, project)) : on;
   const legacy = legacyPlan(project, home, dest);
-  const list = () => { if (register) listProject(home, project, on); };
+  const list = (done) => {
+    try { if (register) listProject(home, project, on); } catch (e) { throw done ? new Error(`${e.message}\nalready changed: ${done}; the list of projects for update is not`) : e; }
+  };
+  const tidy = () => { for (const d of [dir, path.dirname(dir), path.join(project, '.agents')]) { try { if (fs.readdirSync(d).length === 0) fs.rmdirSync(d); } catch { /* someone else's folder, or gone */ } } };
   const steps = [];
   if (on) {
     if (state === 'outside') throw new Error(`${path.dirname(dir)} leads outside ${project}; the kit will not write through it`);
     if (state === 'foreign') throw new Error(`${dir} exists and was not made by bearingkit (no marker, or a link); move it, the kit will not overwrite it`);
     if (state === 'edited') throw new Error(editedText(dir, extras));
-    if (state === 'current') steps.push(listed ? { host: 'antigravity', kind: '=', file: dir, text: `${dir} already holds the kit` } : { host: 'antigravity', kind: '+', file: dir, text: `${project} listed for update`, apply: list });
-    else steps.push({ host: 'antigravity', kind: '+', file: dir, text: `the kit ${state === 'stale' ? 'refreshed in' : 'copied into'} ${dir}`, apply: () => { installCopy(root, dir); list(); } });
+    if (state === 'current') steps.push(listed ? { host: 'antigravity', kind: '=', file: dir, text: `${dir} already holds the kit` } : { host: 'antigravity', kind: '+', file: dir, text: `${project} listed for update`, apply: () => list() });
+    else {
+      const text = `the kit ${state === 'stale' ? 'refreshed in' : 'copied into'} ${dir}`;
+      steps.push({ host: 'antigravity', kind: '+', file: dir, text, apply: () => { installCopy(root, dir); list(text); } });
+    }
   } else if (state === 'outside' || state === 'foreign') {
-    steps.push({ host: 'antigravity', kind: '!', file: dir, text: `kept ${dir}: not a copy bearingkit made; remove it yourself`, apply: list });
+    steps.push({ host: 'antigravity', kind: '!', file: dir, text: `kept ${dir}: not a copy bearingkit made; remove it yourself`, apply: () => list() });
   } else if (state === 'edited') {
     steps.push({ host: 'antigravity', kind: '!', file: dir, keepIgnored: true, text: `kept ${editedText(dir, extras)}` });
   } else if (state === 'absent') {
-    steps.push(!listed ? { host: 'antigravity', kind: '=', file: dir, text: `${dir} holds no copy of the kit` } : { host: 'antigravity', kind: '-', file: dir, text: `${project} off the list for update`, apply: list });
+    steps.push(!listed ? { host: 'antigravity', kind: '=', file: dir, text: `${dir} holds no copy of the kit` } : { host: 'antigravity', kind: '-', file: dir, text: `${project} off the list for update`, apply: () => { tidy(); list(); } });
   } else {
-    steps.push({ host: 'antigravity', kind: '-', file: dir, text: `the kit copy out of ${dir}`, apply: () => {
-      require('./antigravity.cjs').uninstall({ dest: dir });
-      for (const d of [path.dirname(dir), path.join(project, '.agents')]) { try { if (fs.readdirSync(d).length === 0) fs.rmdirSync(d); } catch { /* someone else's folder */ } }
-      list();
-    } });
+    const text = `the kit copy out of ${dir}`;
+    steps.push({ host: 'antigravity', kind: '-', file: dir, text, apply: () => { require('./antigravity.cjs').uninstall({ dest: dir }); tidy(); list(text); } });
   }
   if (legacy) steps.push(legacy);
   return steps;
@@ -284,8 +291,9 @@ function apply(opts, on) {
   const dryRun = Boolean(opts.dryRun);
   const log = opts.log || (() => {});
   for (const step of steps) {
-    log(`${step.kind} ${dryRun && step.kind !== '=' ? 'would be ' : ''}${step.text}`);
+    // Said once it is done: a step that throws has changed nothing worth reporting as a change.
     if (!dryRun && step.apply) step.apply();
+    log(`${step.kind} ${dryRun && step.kind !== '=' ? 'would be ' : ''}${step.text}`);
   }
   return { project, home, dryRun, actions: steps.map(({ host, kind, file, text }) => ({ host, kind, file, text })) };
 }
@@ -338,28 +346,38 @@ function status(opts = {}) {
 }
 
 // The six commands, one verb set for every host: install, update, activate, deactivate, status, uninstall. Each takes
-// --host all|claude|antigravity, a project (positional or --project), --dry-run, and prints `+`, `-` or `=` lines.
+// --host all|claude|antigravity and --dry-run, the three that act on a project take it (positional or --project), and prints `+`, `-` or `=` lines.
 // What only the host's own CLI may do — registering the marketplace, fetching the plugin into its cache — is printed
 // for the owner to run, never run here: those write under ~/.claude.
 // Flags that take no value: the word after one is the project, not its value (`activate --no-git-exclude <dir>`).
 const BOOLEAN_FLAGS = new Set(['dry-run', 'no-git-exclude', 'no-pull']);
+const VALUE_FLAGS = new Set(['host', 'project', 'dest']);
 
+// A word this does not know, or an option without its value, throws: run anyway, the command would act on the default
+// store or the working directory instead of what was meant.
 function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (!a.startsWith('--')) { out._.push(a); continue; }
-    const next = argv[i + 1];
-    if (BOOLEAN_FLAGS.has(a.slice(2))) out[a.slice(2)] = true;
-    else if (next !== undefined && !next.startsWith('--')) { out[a.slice(2)] = next; i++; } else out[a.slice(2)] = true;
+    const name = a.startsWith('--') ? a.slice(2) : '';
+    if (BOOLEAN_FLAGS.has(name)) out[name] = true;
+    else if (VALUE_FLAGS.has(name)) {
+      const next = argv[++i];
+      if (!next || next.startsWith('-')) throw new Error(`--${name} needs a value`);
+      if (out[name] !== undefined) throw new Error(`--${name} is given twice`);
+      out[name] = next;
+    } else if (a.startsWith('-')) throw new Error(`unknown option ${a}`);
+    else if (!a) throw new Error('the project path is empty');
+    else out._.push(a);
   }
+  if (out._.length + (out.project ? 1 : 0) > 1) throw new Error(`one project at a time: ${[out.project, ...out._].filter(Boolean).join(', ')}`);
   return out;
 }
 
 const USAGE = [
   'usage: bearingkit <install|update|activate|deactivate|status|uninstall> [options]',
-  '  --host all|antigravity|claude   which host (default all; a host that is not set up is skipped)',
-  '  --project <dir>                 the project to switch on or off (default: the working directory)',
+  '  --host all|antigravity|claude   which host (default all)',
+  '  --project <dir>                 activate, deactivate, status: the project (default: the working directory)',
   '  --dest <dir>                    where the store lives (default ~/.bearingkit/antigravity/plugins/bearingkit)',
   '  --dry-run                       say what would change, write nothing',
   '  --no-git-exclude                do not add the copy and the host file to .git/info/exclude',
@@ -381,11 +399,12 @@ function refreshProjects({ root = ROOT, home = os.homedir(), dryRun = false, log
   let reg;
   try { reg = readRegistry(home); } catch (e) { log(`! ${e.message}`); return; }
   const keep = [];
+  const gone = [];
   for (const p of reg.projects) {
     // A drive that is not plugged in, or a hand-written relative path, is not proof the project is gone.
     if (!path.isAbsolute(p)) { keep.push(p); log(`! ${p}: not an absolute path; left on the list, untouched`); continue; }
     if (!fs.existsSync(path.parse(p).root)) { keep.push(p); log(`! ${p}: its drive is not reachable now; left on the list`); continue; }
-    if (!fs.existsSync(p)) { log(`- ${p}: the folder is gone, ${dryRun ? 'would be ' : ''}taken off the list`); continue; }
+    if (!fs.existsSync(p)) { gone.push(p); continue; }
     keep.push(p);
     const dir = path.join(p, ...PROJECT_COPY);
     try {
@@ -394,14 +413,20 @@ function refreshProjects({ root = ROOT, home = os.homedir(), dryRun = false, log
       else if (state === 'absent') log(`! ${p}: no copy of the kit any more; run  bearingkit activate  there to bring it back`);
       else if (state === 'edited') log(`! ${p}: ${editedText(dir, extras)}`);
       else if (state !== 'stale') log(`! ${p}: ${dir} is not a copy bearingkit made; left alone`);
-      else { log(`+ ${dryRun ? 'would be ' : ''}${p}: copy refreshed`); if (!dryRun) installCopy(root, dir); }
+      else { if (!dryRun) installCopy(root, dir); log(`+ ${dryRun ? 'would be ' : ''}${p}: copy refreshed`); }
     } catch (e) { log(`! ${p}: ${e.message}`); }
   }
-  if (!dryRun && keep.length !== reg.projects.length) writeRegistry(reg.file, keep);
+  if (!dryRun && gone.length) writeRegistry(reg.file, keep);
+  for (const p of gone) log(`- ${p}: the folder is gone, ${dryRun ? 'would be ' : ''}taken off the list`);
 }
 
 function cli(cmd, argv = []) {
-  const args = parseArgs(argv);
+  let args;
+  try {
+    args = parseArgs(argv);
+    const named = args.project || args._[0];
+    if (named && ['install', 'update', 'uninstall'].includes(cmd)) throw new Error(`${cmd} takes no project: ${named}; name another store with --dest <dir>`);
+  } catch (e) { process.stderr.write(`${e.message}\n${USAGE}`); process.exitCode = 2; return; }
   const out = (l) => process.stdout.write(l + '\n');
   const host = args.host === undefined ? 'all' : String(args.host);
   if (host !== 'all' && !HOSTS.includes(host)) { process.stderr.write(`unknown host ${host}\n` + USAGE); process.exitCode = 2; return; }
@@ -414,7 +439,7 @@ function cli(cmd, argv = []) {
   const antigravity = require('./antigravity.cjs');
 
   if (cmd === 'activate' || cmd === 'deactivate') {
-    const r = (cmd === 'activate' ? activate : deactivate)({ project, home, host, dryRun, dest: args.dest ? dest : undefined, gitExclude: args['git-exclude'] !== false && !args['no-git-exclude'], log: out });
+    const r = (cmd === 'activate' ? activate : deactivate)({ project, home, host, dryRun, dest: args.dest ? dest : undefined, gitExclude: !args['no-git-exclude'], log: out });
     const wrote = r.actions.filter((a) => a.kind === '+' || a.kind === '-').length;
     out(`${dryRun ? 'dry run: ' : ''}${project}: ${wrote ? `${wrote} change${wrote === 1 ? '' : 's'}` : 'nothing to change'}`);
     return;
@@ -444,7 +469,7 @@ function cli(cmd, argv = []) {
       }
     }
     if (wants('antigravity')) {
-      const r = antigravity.install({ root, dest, dryRun, log: out });
+      const r = antigravity.install({ root, dest, kitPath: storePath(home), dryRun, log: out });
       out(`${dryRun ? 'dry run: ' : ''}store ${cmd === 'install' ? 'installed' : 'refreshed'} at ${r.dest}`);
       if (cmd === 'update') refreshProjects({ root, home, dryRun, log: out });
     }
@@ -459,7 +484,7 @@ function cli(cmd, argv = []) {
 
   if (cmd === 'uninstall') {
     if (wants('antigravity')) {
-      antigravity.uninstall({ dest, dryRun, log: out });
+      antigravity.uninstall({ dest, kitPath: storePath(home), dryRun, log: out });
       let listed = [];
       try { listed = readRegistry(home).projects; } catch (e) { out(`! ${e.message}`); }
       if (listed.length) { out('these projects still hold a copy of the kit; run  bearingkit deactivate  in each of them:'); for (const p of listed) out(`  ${p}`); }

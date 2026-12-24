@@ -526,3 +526,75 @@ test('a project named with Vietnamese letters or a leading space gets its copy i
   assert.deepEqual(fs.readdirSync(repo).filter((n) => n !== '.git').sort(), [' lead', 'dự án'], 'no stray folder');
   assert.equal(git(repo, ['status', '--porcelain']).stdout, '');
 });
+
+// On Node 25.3 for Windows, fs.rmSync leaves a file at a path with non-ASCII characters in place without an error, so
+// the command reported a change and the kit stayed on.
+test('deactivate removes the settings file and the list of projects at paths with Vietnamese letters', () => {
+  const home = path.join(tmp('homeN'), 'người dùng');
+  const project = path.join(tmp('projN'), 'dự án');
+  fs.mkdirSync(home); fs.mkdirSync(project);
+  activate({ project, home });
+  assert.ok(fs.existsSync(registryFile(home)));
+  deactivate({ project, home });
+  assert.ok(!fs.existsSync(path.join(project, ...CLAUDE_FILE)), 'the settings file is gone');
+  assert.ok(!fs.existsSync(registryFile(home)), 'the list is gone');
+  assert.equal(status({ project, home, root: ROOT }).hosts.claude.activated, false);
+});
+
+test('a change that could not be made is not reported', () => {
+  const project = tmp('projF');
+  fs.writeFileSync(path.join(project, '.claude'), 'a file where the folder belongs');
+  const lines = [];
+  assert.throws(() => activate({ project, home: tmp('homeF'), host: 'claude', log: (l) => lines.push(l) }));
+  assert.deepEqual(lines, []);
+});
+
+// A mistyped option was dropped and the command acted without it: `install --dryrun` installed, `uninstall --dest=<x>`
+// removed the default store, and a bare `--dest` named a folder "true".
+test('an unknown option or one without its value stops every command before anything is written', () => {
+  const bin = path.join(ROOT, 'bin', 'bearingkit.cjs');
+  const home = tmp('homeO');
+  const project = tmp('projO');
+  const run = (...args) => spawnSync(process.execPath, [bin, ...args], { cwd: project, encoding: 'utf8', env: { ...process.env, USERPROFILE: home, HOME: home } });
+  const seen = () => [home, project].map((d) => fs.readdirSync(d, { recursive: true }).map(String).sort());
+  const refused = (...args) => {
+    const before = seen();
+    const r = run(...args);
+    assert.equal(r.status, 2, `${JSON.stringify(args)} ran: ${r.stdout}`);
+    assert.match(r.stderr, /usage: bearingkit/);
+    assert.deepEqual(seen(), before, JSON.stringify(args));
+  };
+  refused('install', '--host', 'antigravity', '--dryrun');
+  refused('install', '--host', 'antigravity', '--dest');
+  refused('activate', '--host', 'claude', '--project');
+  assert.equal(run('install', '--host', 'antigravity').status, 0);
+  assert.equal(run('activate', '--host', 'claude').status, 0);
+  const elsewhere = path.join(home, 'elsewhere');
+  for (const args of [['uninstall', '--host', 'antigravity', `--dest=${elsewhere}`], ['uninstall', '--dest', '--dry-run'], ['uninstall', '--dest', ''], ['uninstall', '-n'], ['uninstall', '--help'],
+    ['deactivate', ''], ['deactivate', project, elsewhere], ['deactivate', '--project', project, elsewhere], ['update', '--no-pul'], ['status', '--hots', 'claude'],
+    ['activate', '--project', project, '--project', elsewhere], ['activate', '--host', 'claude', '--host', 'antigravity'], ['uninstall', '--dest', elsewhere, '--dest', project],
+    ['uninstall', elsewhere], ['install', elsewhere], ['update', elsewhere, '--no-pull'],
+    ['uninstall', '--project', project], ['install', '--project', project], ['update', '--project', project, '--no-pull']]) refused(...args);
+  // Every other option of the usage text is still taken by every command.
+  for (const cmd of ['install', 'update', 'activate', 'deactivate', 'status', 'uninstall']) {
+    const named = ['activate', 'deactivate', 'status'].includes(cmd) ? ['--project', project] : [];
+    const r = run(cmd, '--host', 'all', ...named, '--dest', elsewhere, '--dry-run', '--no-git-exclude', '--no-pull');
+    assert.equal(r.status, 0, `${cmd}: ${r.stderr}`);
+  }
+});
+
+test('when the list of projects cannot be written, the command says what it had already changed', () => {
+  const project = tmp('projL');
+  const home = tmp('homeL');
+  const real = fs.renameSync;
+  const held = (from, to) => { if (path.basename(to) === 'projects.json') throw Object.assign(new Error('EPERM: read-only'), { code: 'EPERM' }); return real(from, to); };
+  fs.renameSync = held;
+  try { assert.throws(() => activate({ project, home, host: 'antigravity' }), (e) => /EPERM/.test(e.message) && e.message.includes(`the kit copied into ${copyOf(project)}`)); } finally { fs.renameSync = real; }
+  assert.deepEqual(fs.readdirSync(path.dirname(registryFile(home))), [], 'no half-written list');
+  activate({ project, home, host: 'antigravity' });
+  activate({ project: tmp('projL2'), home, host: 'antigravity' });
+  fs.renameSync = held;
+  try { assert.throws(() => deactivate({ project, home, host: 'antigravity' }), (e) => e.message.includes(`the kit copy out of ${copyOf(project)}`)); } finally { fs.renameSync = real; }
+  deactivate({ project, home, host: 'antigravity' });
+  assert.equal(readJson(registryFile(home)).projects.length, 1);
+});

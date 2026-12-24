@@ -52,7 +52,7 @@ Bối cảnh: phiên chạy bước 1 của `docs/plans/2026-09-11-content-progr
 | ClaudeKit (claudekit-engineer) | `C:\Projects\claudekit-research\claudekit-engineer` | `898c4a5cddac05b919e2c9ce922460f5662d511b` (2026-05-13) | `git log -1` |
 | Kit cũ của owner = **Antigravity-Core** | `C:\Projects\Antigravity-Core` | VERSION `5.0.1`, HEAD `1774280ee0d559d337f8f3a7014e45ce9d974f11` (2026-03-17), remote `github.com/tuyenht/Antigravity-Core.git` | `cat VERSION`, `git log -1`, `git remote -v` |
 | Skillmark (hàng 7) | `C:\Projects\claudekit-research\skillmark` | chưa đọc sha | `ls` |
-| DB knowledge base (cho `bk-db`) | `C:\Projects\DatabasePerformance` + skill `C:\Users\tuyen\.claude\skills\database-playbook\SKILL.md` | — | `ls`, đọc frontmatter |
+| DB knowledge base (cho `bk-db`) | `C:\Projects\<repo riêng của owner>` + skill `C:\Users\tuyen\.claude\skills\database-playbook\SKILL.md` | — | `ls`, đọc frontmatter |
 
 Nguồn **chưa fetch** (chưa cần cho bước 1 theo plan): microsoft/playwright-mcp (hàng 17), modelcontextprotocol/servers (23), vercel-labs/skills (24), biomejs/biome (20), Aider (26), context7 (6), google-gemini/gemini-skills (38, đang chờ quyết định).
 
@@ -141,7 +141,7 @@ Chạy **theo đợt nhỏ** (xem gotcha 5.1), không phóng 16 agent một lư�
 | 11 | vercel-labs/agent-skills | `_build/upstream/vercel-labs_agent-skills` | reference | `11-vercel-agent-skills.md` |
 | 12 | awesome-cursorrules | `_build/upstream/PatrickJS_awesome-cursorrules` | reference (không vendor, gom nhóm, không 1 hàng/rule set) | `12-awesome-cursorrules.md` |
 | 13 | cloudflare/skills | `_build/upstream/cloudflare_skills` | reference | `13-cloudflare-skills.md` |
-| 14 | Kit cũ của owner (Antigravity-Core) | `C:\Projects\Antigravity-Core` + `database-playbook` + `C:\Projects\DatabasePerformance` | adapt (chỉ chữ của owner) | `14-owner-previous-kit.md` |
+| 14 | Kit cũ của owner (Antigravity-Core) | `C:\Projects\Antigravity-Core` + `database-playbook` + `C:\Projects\<repo riêng của owner>` | adapt (chỉ chữ của owner) | `14-owner-previous-kit.md` |
 | 15 | vercel-labs/agent-browser | `_build/upstream/vercel-labs_agent-browser` | reference | `15-agent-browser.md` |
 | 16 | The-PR-Agent/pr-agent | `_build/upstream/The-PR-Agent_pr-agent` | reference | `16-pr-agent.md` |
 

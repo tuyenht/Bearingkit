@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { stripFrontmatter } = require('../hooks/session-start.cjs');
+const { copyTree, removeTree } = require('./lib/copy-tree.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const MARKER = '.bearingkit-copy';
@@ -53,6 +54,18 @@ function ruleText(root, dest) {
   return '---\ntrigger: always_on\n---\n' + stripFrontmatter(protocol).trim() + '\n\n' + HOST_NOTE + kitRoot + '\n';
 }
 
+// A removal can stop part way (a file another process holds, on Windows, or the process killed). The marker goes last,
+// after the list activation keeps of a project's copy, so what is left is still known as the kit's. The one state after
+// that is an empty folder: it is the kit's only at `kitPath`, where the kit itself puts the copy, and when it is a
+// real folder. Anywhere else (`--dest`), or behind a link, it is someone's own.
+const LAST = ['.bearingkit-files', MARKER];
+function removeCopy(dest) {
+  if (fs.lstatSync(dest).isDirectory()) for (const name of [...fs.readdirSync(dest).filter((n) => !LAST.includes(n)), ...LAST]) removeTree(path.join(dest, name));
+  removeTree(dest);
+}
+const isOwn = (dest, kitPath = defaultDest()) => fs.existsSync(path.join(dest, MARKER))
+  || (path.resolve(dest) === path.resolve(kitPath) && fs.lstatSync(dest).isDirectory() && fs.readdirSync(dest).length === 0);
+
 // The copy is composed from the checkout: the Antigravity manifest, every skill folder (files dereferenced), and the
 // protocol as an always-on rule. hooks.json is not written; the eval driver adds its own when a run is armed.
 function install(opts = {}) {
@@ -61,7 +74,7 @@ function install(opts = {}) {
   const log = opts.log || (() => {});
   const dryRun = Boolean(opts.dryRun);
   const marker = path.join(dest, MARKER);
-  if (fs.existsSync(dest) && !fs.existsSync(marker)) throw new Error(`${dest} exists and was not created by bearingkit; remove it yourself or pass --dest`);
+  if (fs.existsSync(dest) && !isOwn(dest, opts.kitPath)) throw new Error(`${dest} exists and was not created by bearingkit; remove it yourself or pass --dest`);
   const manifest = path.join(root, '.antigravity', 'plugin.json');
   const skills = path.join(root, 'skills');
   const scripts = SCRIPTS.map((s) => path.join(root, ...s.split('/')));
@@ -75,14 +88,15 @@ function install(opts = {}) {
   actions.push(`+ write ${path.join(dest, 'rules', 'bearingkit.md')} (protocol body, host note, kit root; trigger: always_on)`);
   for (const a of actions) log(a);
   if (!dryRun) {
-    if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
-    fs.mkdirSync(path.join(dest, 'rules'), { recursive: true });
+    if (fs.existsSync(dest)) removeCopy(dest);
+    fs.mkdirSync(dest, { recursive: true });
     // The marker is written before the payload, not after: a copy interrupted part way (a file locked while the host
     // is running is the reachable case on Windows) then still carries it, so the next install refreshes the directory
     // instead of refusing to touch what it can no longer recognise as its own.
     fs.writeFileSync(marker, root + '\n');
+    fs.mkdirSync(path.join(dest, 'rules'));
     fs.copyFileSync(manifest, path.join(dest, 'plugin.json'));
-    require('./lib/copy-tree.cjs').copyTree(skills, path.join(dest, 'skills'));
+    copyTree(skills, path.join(dest, 'skills'));
     for (const s of SCRIPTS) { const to = path.join(dest, ...s.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(root, ...s.split('/')), to); }
     fs.writeFileSync(path.join(dest, 'rules', 'bearingkit.md'), ruleText(root, dest));
   }
@@ -94,15 +108,17 @@ function uninstall(opts = {}) {
   const log = opts.log || (() => {});
   const dryRun = Boolean(opts.dryRun);
   if (!fs.existsSync(dest)) { log(`= nothing at ${dest}`); return { dest, removed: false, reason: 'absent' }; }
-  if (!fs.existsSync(path.join(dest, MARKER))) { log(`! kept ${dest}: not created by bearingkit`); return { dest, removed: false, reason: 'foreign' }; }
+  if (!isOwn(dest, opts.kitPath)) { log(`! kept ${dest}: not created by bearingkit`); return { dest, removed: false, reason: 'foreign' }; }
+  if (!dryRun) removeCopy(dest);
   log(`- remove ${dest}`);
-  if (!dryRun) fs.rmSync(dest, { recursive: true, force: true });
   return { dest, removed: !dryRun, reason: dryRun ? 'dry-run' : 'removed' };
 }
 
 function cli(argv) {
   const args = parseArgs(argv);
-  const cmd = args._[0];
+  // A word this does not know, or --dest without a folder, stops here: run anyway, it would act on the default copy.
+  const known = Object.keys(args).every((k) => ['_', 'dest', 'dry-run'].includes(k)) && argv.filter((a) => a === '--dest').length < 2;
+  const cmd = known && args._.length === 1 && args.dest !== true && args.dest !== '' ? args._[0] : null;
   const opts = { dest: args.dest ? path.resolve(String(args.dest)) : undefined, dryRun: Boolean(args['dry-run']), log: (l) => process.stdout.write(l + '\n') };
   if (cmd === 'install') { const r = install(opts); process.stdout.write(`${r.dryRun ? 'dry run: ' : ''}bearingkit copied for Antigravity at ${r.dest}\n`); return; }
   if (cmd === 'uninstall') { uninstall(opts); return; }
