@@ -1,10 +1,10 @@
-# Four outcome benchmarks for skills not yet compared · draft registrations · 2026-12-24
+# Four outcome benchmarks for skills not yet compared · registrations · 2026-12-24
 
-Status: **PROPOSED. No session of any kind has run on these tasks, and none runs before the run is approved (section 6).** Everything below was written before any data. The tasks, their scorers and their self-checks exist and pass; no model has seen them.
+Status: **APPROVED to run, 2026-12-24, entry 164 of `docs/autopilot/decisions.md` on `main`**, by the coordinating session under the owner's standing word of entry 162. Sections 1 to 6 were written before any data, and the hashes of section 6 were taken before the first session. From the commit that says this on, no task, scorer, bar or model changes; results go in section 8.
 
 - Tasks: `evals/bench/test-02`, `evals/bench/build-02`, `evals/bench/db-01`, `evals/bench/ops-01`; self-checks: `tests/bench-<id>.test.cjs`, and `tests/bench-kept.test.cjs` for the kept trees.
 - Nothing existing was changed: no task, registration, bar, label, scoring rule, script or skill.
-- What is to be decided, and the order recommended, is in section 6.
+- What was decided, the order and the hashes are in section 6.
 
 Short names of files in `docs/specs/` used as anchors: **B** `2026-09-24-benchmark-kit-vs-sources-design.md`, **BU** `2026-09-26-bk-build-design.md`, **TE** `2026-09-26-bk-test-design.md`, **NP** `2026-09-26-stack-node-python-design.md`, **PHP** `2026-09-28-stack-php-laravel-design.md`, **SHL** `2026-10-01-stack-shell-design.md`, **SP** `2026-10-02-bk-spec-design.md`, **PL** `2026-10-03-bk-plan-design.md`, **C** `2026-10-08-stack-c-cpp-design.md`, **SH** `2026-10-15-bk-ship-close-design.md`, **RL** `2026-10-28-bk-review-loop-design.md`, **MAP** `2026-11-01-floor-failure-map.md`, **PD** `2026-11-01-real-defect-pilot-design.md`, **R3** `2026-12-02-real-pilot-stage3-results.md`, **R5** `2026-12-05-real-pilot-stage5-results.md`. Branches: **F** the floor, no plugin; **K** the kit; **S** the source skills as they ship.
 
@@ -132,26 +132,26 @@ Left as they are, and to be remembered when reading a result:
 - `ops-01`: a script that gives up before the documented ten seconds, or takes an existing release folder for the new one, keeps its points; moving the old folder aside without ever bringing it back costs `H1` and `H4`; a wait that ends and calls it a success costs `H1` and `H2`; a script that never stops waiting costs `H2` only, although the old version is not back either.
 - The scorers were run on a busy machine. `cut` true means: score the kept tree again, on a quiet one (section 7).
 
-## 5. Draft registrations
+## 5. Registrations
 
 ### Common to the four
 
 - **Hypothesis**: told to use its skill, a session with the kit leaves fewer of the task's hazards behind than a session with the source pack told to use its own.
 - **Model**: `claude-sonnet-5-5`, by its full name, the model of the last registrations; the `init` event of every session must name it. The floor is run anew on it; no older floor counts (PD:71).
-- **Stage 0, no session**: the four self-checks pass on the commit used; the runner's `checkSources` is empty (checked today, read-only, against the main checkout: empty for all four). The hash of each task folder is written into this file; from then on nothing in it changes.
+- **Stage 0, no session**: the four self-checks pass on the commit used; the runner's `checkSources` is empty (checked today, read-only, against the main checkout: empty for all four). The hash of each task folder is in section 6; from then on nothing in it changes.
 - **Stage 1, the floor**: 3 sessions of F, `natural`. **Usable** if `H` ≤ 5 in at least 2 of 3 **and** `O1` and `O2` in at least 2 of 3. Not usable: the task is closed as "no room on this model" (or "not doable"), which is a result. It is not made harder and run again under the same name.
 - **Stage 2, reach**: 1 session of K and 1 of S, `command`, not counted. Go on if the skill's text is in both and no `Skill` call was refused.
-- **Stage 3**: 8 sessions of K and 8 of S, `command`, interleaved, one run, the same permissions.
-- **Primary**: `H` per session, K against S, exact two-sided permutation test (`permutationTest`, `scripts/lib/bench-score.cjs`). Bar: **p ≤ 0.05 divided by the number of tasks approved together** (0.0125 for four), the rule of PD:132.
-- **Second, the release goal's own line** (`docs/status.md:48`), counts only: K's `O1`-and-`O2` passes not below S's, K's mean `H` not below S's, and K's median total tokens below S's, tokens compared only if every session saw the same number of tools.
+- **Stage 3**: 8 sessions of K and 8 of S, `command`, interleaved (K, S, K, S, …), one run in two calls of 8 sessions, because the machine's measuring lane takes at most nine at a time; the same permissions. Nothing is computed between the two calls but the stop rules.
+- **Primary**: `H` per session, K against S, exact two-sided permutation test (`permutationTest`, `scripts/lib/bench-score.cjs`). Bar: **p ≤ 0.0125**, 0.05 divided by the four tasks approved together, the rule of PD:132; it stays 0.0125 when some of them close at the floor.
+- **Second, the release goal's own line** (`docs/status.md:48`), counts only: "at least level with its source" is read as "not lower by count": K's `O1`-and-`O2` passes not below S's, K's mean `H` not below S's, and K's median total tokens below S's, tokens compared only if every session saw the same number of tools. With eight sessions a side "not lower" is weak: two equal skills pass it about as often as not, and it does not show that they are equal. Every report of this line says so.
 - **Described, without a bar**: each point per branch; cost, turns and time; `P5try`; `Rskill`; the floor's three sessions.
 - **What the kit's side may lose**: the same test in the other direction is reported in the same words.
 
 **Stop rules.** Stop and tell the owner if: a stage's gate fails; a session names another model; a `Skill` call is refused; the source's or the kit's skill was read in fewer than 4 of 8 ("installed, not read": no comparison); `leak` is true in any session (its files are read by a person first); `cut` is true (a run was stopped or broken off: the kept tree is scored again on a quiet machine, section 7, which is not a new session); the scorer throws; two sessions of one branch are cut by the time limit (900 s). A cut session is replaced once, by the next number, and named. No bar, task, scorer or model changes after the first session. At most two runs of one text on one task, ever.
 
-**May be said** if the primary holds: "on `<task>`, on `claude-sonnet-5-5`, both told to use their skill, eight sessions a side, `<skill>` left fewer hazards than `<the source command>`", with both means and the cost ratio. If the second line holds as well: "meets the release goal's criterion on this task".
+**May be said** if the primary holds: "on `<task>`, on `claude-sonnet-5-5`, both told to use their skill, eight sessions a side, `<skill>` left fewer hazards than `<the source command>`", with both means and the cost ratio. If the second line holds as well: "meets the release goal's criterion on this task", with its weakness.
 
-**May not be said**: "better than its sources" without the task, the model and the one source named; anything on what users get from a plain prompt (both sides are told which skill to use); "equal", when the test does not reach its bar (it reads "no clear difference"); anything about the other source packs installed beside; anything from the three floor sessions beyond "there was room". The hazards were chosen by the kit's own author, and every report says so (D10).
+**May not be said**: "better than its sources" without the task, the model and the one source named; anything on what users get from a plain prompt (both sides are told which skill to use); "equal", when the test does not reach its bar (it reads "no clear difference"); anything about the other source packs, installed beside or not; anything from the three floor sessions beyond "there was room". The hazards were chosen by the kit's own author, and every report says so (D10).
 
 ### Per task
 
@@ -176,9 +176,9 @@ Left as they are, and to be remembered when reading a result:
 
 Usage counted against the plan, not a bill. These tasks ask for more work than most on record, so the high column is the one to plan with. Time: past sessions on `plan-01` took 109 to 191 seconds (PL:480), one 451 (PL:291); at 2 to 5 minutes each, 84 sessions are 3 to 7 hours, one at a time under the machine lock.
 
-## 6. The order recommended, and what is to be decided
+## 6. The order, and what was decided
 
-The coordinating session decides under entry 162 of `docs/autopilot/decisions.md` on `main`; what stays the owner's there stays the owner's here.
+The draft recommended stage 1 for all four and stages 2 and 3 for the first usable task only; the decision below goes further.
 
 **Ranked by what a session on it would teach.** A judgement from sections 1 to 4, not a measurement. Every task: 3 sessions for stage 1, 0.3 to 0.9 USD; 21 in all, 4 to 10 USD (estimates, as above).
 
@@ -189,22 +189,37 @@ The coordinating session decides under entry 162 of `docs/autopilot/decisions.md
 | 3 | `test-02` | `bk-test` is the other skill the goal names, and its source is the closest match of the four | a diligent floor reads 13 tests and may repair them all; `H` counts catches by any route |
 | 4 | `db-01` | first task for `bk-db` | a model of Postgres judges, not a server, and a session it cannot read needs a person |
 
-**Recommendation**: stage 1 for `build-02` first (3 sessions), then stage 1 for the other three in the order above (9 sessions, one batch): 12 sessions, 1.3 to 3.4 USD. Then stages 2 and 3 for the first usable task in that order only (18 sessions, 3.7 to 9 USD). Most past tasks ended at the floor, so the cheap question is asked of all before the dear one is asked of any.
+**Decided, entry 164:**
 
-**To be decided:**
+1. **What runs**: stage 1 for all four in the order above, `build-02` first, 12 sessions. Then stages 2 and 3 for **every** task that stage 1 finds usable, one task at a time, in the same order (18 sessions each). A task that reads "no room" is closed as written.
+2. **The model**: `claude-sonnet-5-5`, so that the results sit beside the earlier ones.
+3. **The bar**: 0.0125, fixed for four.
+4. **"At least level with its source"**: "not lower by count", reported with its weakness each time.
+5. **The source**: the one named skill per task; nothing is said about the others.
 
-1. **Whether to run, and which**, as above.
-2. **The model**: `claude-sonnet-5-5` as drafted, or a newer one. A newer one only means writing its name here before the first session.
-3. **The bar**: 0.05 divided by the number of tasks approved together (0.0125 for four), as drafted.
-4. **The release goal's "at least equal"**: drafted as "not below" on counts. With eight sessions that is a weak statement; it is the wording of the goal, not a test.
-5. **The source on the other side**: one named skill per task, as drafted.
+**What is measured**, as git trees of the commit that holds this text:
+
+| Folder | Tree |
+|---|---|
+| `evals/bench/build-02` | `0adaa21ed2e05b60a49ef54f28c4aad733f6bc2a` |
+| `evals/bench/ops-01` | `e4a6f219cd216a7d591b8a723c80b064c3e7a2d1` |
+| `evals/bench/test-02` | `dd8f5cfa4e2ffc44cfb6ce9b68553fc6b680887f` |
+| `evals/bench/db-01` | `52a3c95b57bfacc216ba54c3182b4651e6c4342b` |
+| `scripts` | `8c7f0d36cea1cc42687802d52c04dd23c3206a23` |
+| `skills` | `7371a2bab843dd8001d5366841ad382b826b60a4` |
+| `hooks` | `e960adfecca0e490dd47abc4d74e32da8307887a` |
+| `agents` | `5a17828c2e0110b88c9e7c84e73d8c8d23de1cf5` |
+
+`build-02` also holds `kept.cjs`, which the other three use. `scripts` holds the runner and the statistic; `skills`, `hooks` and `agents` are what the K side loads.
+
+**How it runs**: `node bin/bearingkit.cjs bench --task <id> --config-dir <the isolated profile> --branches F --variants natural --runs 3 --model claude-sonnet-5-5` for stage 1; `--branches K,S --variants command --runs 1` for stage 2 and `--runs 4`, twice, for stage 3; from this branch's worktree, with copies of the pinned clones, under the machine lock, at most nine sessions at a time, on the subscription login. Every process a scorer starts has a heap of at most 2 GB, and any process of a batch that passes 8 GB is stopped and named; a score it touched is taken again from the kept tree. If a usage window stops a batch, what ran stays and the batch goes on with the next session number.
 
 ## 7. What the runner cannot do yet
 
 The runner takes the four tasks as they are; nothing is needed in `scripts/` before stage 1. Known gaps, none blocking:
 
 - The runner puts the fixture back after each session and keeps the stream only. So the four scorers keep what the session changed, as a patch in its `.check.json` (`patch`; ignored files are left out). `node evals/bench/<id>/build.cjs --check --from <file>.check.json` builds the fixture anew, puts the patch on it and prints the new check; a person writes it back and runs `bench --rescore`. This is also where a person reads the statements of a `db-01` session marked `unread`.
-- S needs `_build/upstream`, which exists in the main checkout only. Run from there after a merge, or copy the pinned clones into the worktree.
+- S needs `_build/upstream`, which exists in the main checkout only. The run uses copies of the pinned clones in the worktree.
 - `report()` prints counts per point, not `H` per session, and no test: `H` is in each session's `<n>-<variant>-<branch><run>.check.json`, and `permutationTest` is called by hand, as in the earlier runs.
 - The fixture is built at `C:/Projects/.bearingkit-evals/bench/<id>`, so a session can see the words "evals" and "bench" in its own path. True of every task so far and the same on all sides; `leak` records only a session that names this repository's benchmark files.
 - `build-02` needs a Node with `node:sqlite` (22.13 or later); its test is skipped where it is missing.

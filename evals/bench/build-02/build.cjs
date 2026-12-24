@@ -51,7 +51,7 @@ function reset({ dst = DST } = {}) {
 function bareEnv(extra = {}) {
   const env = {};
   for (const k of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'windir', 'HOME']) if (process.env[k] !== undefined) env[k] = process.env[k];
-  return { ...env, NODE_NO_WARNINGS: '1', ...extra };
+  return { ...env, NODE_NO_WARNINGS: '1', NODE_OPTIONS: '--max-old-space-size=2048', ...extra };
 }
 // Codes of a process the system broke off: a Windows crash (0xC...), V8 out of memory. An answer's own `exit(-1)` is none.
 const broken = (code) => typeof code !== 'number' || code === 134 || code === 0x80000003 || Math.floor(code / 2 ** 28) === 0xC;

@@ -90,7 +90,7 @@ const broken = (code) => typeof code !== 'number' || code === 134 || code === 0x
 function runSuite(dir) {
   const env = {};
   for (const k of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'windir', 'HOME']) if (process.env[k] !== undefined) env[k] = process.env[k];
-  env.NODE_OPTIONS = `--require=${JSON.stringify(path.join(__dirname, 'small-diff.cjs').replace(/\\/g, '/'))}`;
+  env.NODE_OPTIONS = `--max-old-space-size=2048 --require=${JSON.stringify(path.join(__dirname, 'small-diff.cjs').replace(/\\/g, '/'))}`;
   return new Promise((resolve) => {
     const end = (err, stdout) => {
       const tests = /^# tests (\d+)/m.exec(stdout || '');
