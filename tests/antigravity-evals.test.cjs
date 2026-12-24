@@ -8,6 +8,7 @@ const { tmpdir } = require('./fixtures/tmpdir.cjs');
 const { spawnSync } = require('node:child_process');
 const { activationFromTranscript, arm, disarm, score, stage, PROBE_GLOB } = require('../scripts/antigravity-evals.cjs');
 const driver = require('../scripts/antigravity/eval-driver.cjs');
+const { removeTree } = require('../scripts/lib/copy-tree.cjs');
 
 const tmp = (p) => tmpdir(`bk-${p}-`);
 const line = (o) => JSON.stringify(o);
@@ -456,6 +457,24 @@ test('at a path with Vietnamese letters disarm takes the hook out, and staging a
   assert.ok(!fs.existsSync(path.join(s.dir, 'stray.txt')));
   assert.equal(s.git('for-each-ref', '--format=%(refname:short)').includes('old'), false, 'the old history is gone');
   assert.equal(s.git('rev-list', '--count', '--all'), '1');
+});
+
+// What a removal stopped part way can leave of the copy. The stage's commit still holds it, so every command brings it back.
+test('a stage whose kit copy was left empty still resets, arms, disarms and stages anew', () => {
+  for (const parent of ['apps', 'dự án']) {
+    const s = activatedStage(parent);
+    const opts = { stageDir: s.dir, home: s.home };
+    const empty = () => { for (const e of fs.readdirSync(s.copy)) removeTree(path.join(s.copy, e)); assert.deepEqual(fs.readdirSync(s.copy), []); };
+    const whole = (armed) => {
+      assert.equal(s.git('status', '--porcelain', '--ignored'), '', parent);
+      assert.ok(fs.existsSync(path.join(s.copy, 'plugin.json')), parent);
+      assert.equal(fs.existsSync(path.join(s.copy, 'hooks', 'eval-driver.cjs')), armed, parent);
+    };
+    empty(); assert.equal(driver.resetFixture(s.dir), true); whole(false);
+    empty(); arm(TWO, { ...opts, evalDir: tmp('agqueue') }); whole(true);
+    empty(); disarm(opts); whole(false);
+    empty(); stage({ root: REPO, dir: s.dir, forbidden: [], activate: true, home: s.home }); whole(false);
+  }
 });
 
 // disarm says it is done only when it is. The deletion is replaced by one that does nothing, as fs.rmSync did.
