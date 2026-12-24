@@ -148,7 +148,7 @@
     </ul>
     <div class="story">
       <p>Tôi cũng so từng skill với chính gói nguồn của nó: cùng bài, cùng code ban đầu, cùng model và agent, mẫu còn nhỏ. Phần lớn không thấy khác biệt rõ; một bài lập kế hoạch với một model nghiêng về Bearingkit.</p>
-      <p>Chi phí ở đây là mức giữa (trung vị) của số tiền ước tính cho mỗi phiên. So với gói nguồn, chi phí tùy bài: gần như ngang nhau ở một bài sửa lỗi, bằng khoảng 1,3 lần ở bài lập kế hoạch, và bằng 2,9 đến 3,9 lần ở một bài review. So với không dùng skill nào, chi phí bằng 1,9 đến 2,65 lần trên bốn bài với các model Claude Sonnet (2,65 ở bài lập kế hoạch; bài sửa lỗi, 2,5 lần, đo trên bản cũ của skill đó), và bằng khoảng 7 lần trên một bài review do model lớn hơn là Claude Opus đứng ra review.</p>
+      <p>Chi phí ở đây là mức giữa (trung vị) của số tiền ước tính cho mỗi phiên. So với gói nguồn, chi phí tùy bài: gần như ngang nhau ở một bài sửa lỗi, bằng khoảng 1,3 lần ở bài lập kế hoạch, và bằng 2,9 đến 3,9 lần ở một bài review. So với không dùng skill nào, chi phí bằng 1,9 đến 2,65 lần trên bốn bài với các model Claude Sonnet (1,9 ở một bài viết code, khi phiên không dùng skill được cấp ít quyền hơn; 2,5 ở bài sửa lỗi, đo trên bản cũ của skill đó; 2,65 ở bài lập kế hoạch), và bằng khoảng 7 lần trên một bài review do model lớn hơn là Claude Opus đứng ra review.</p>
     </div>
     <div class="callout">
       <h3>Chưa chứng minh được</h3>
@@ -173,7 +173,7 @@ claude plugin install bearingkit@bearingkit
 cd "path/to/your-project"
 node "$HOME/bearingkit/bin/bearingkit.cjs" activate
 node "$HOME/bearingkit/bin/bearingkit.cjs" status</pre>
-    <p class="note">Sau đó mở phiên mới trong dự án và nói điều cần làm bằng lời bình thường, không phải nhớ lệnh nào. <code>activate</code> thêm một dòng cấu hình cho Claude Code (<code>.claude/settings.local.json</code>), còn với Antigravity thì chép bộ này vào dự án (<code>.agents/plugins/bearingkit</code>). Lệnh này cũng ghi đường dẫn dự án vào một danh sách trong thư mục cá nhân của bạn (<code>~/.bearingkit/state/activation/projects.json</code>), để các lần cập nhật sau tới được bản chép đó. Nếu dự án dùng git, lệnh báo git bỏ qua file cấu hình và bản chép, chỉ trên máy của bạn. Chi tiết từng agent và cách gỡ: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">docs/hosts.md</a> (tiếng Anh).</p>
+    <p class="note">Sau đó mở phiên mới trong dự án và nói điều cần làm bằng lời bình thường, không phải nhớ lệnh nào. <code>activate</code> thiết lập cho cả hai agent, dù máy bạn có agent nào; chỉ muốn một thì thêm <code>--host claude</code> hoặc <code>--host antigravity</code>. Lệnh thêm một dòng cấu hình cho Claude Code (<code>.claude/settings.local.json</code>), còn với Antigravity thì chép bộ này vào dự án (<code>.agents/plugins/bearingkit</code>). Lệnh này cũng ghi đường dẫn dự án vào một danh sách trong thư mục cá nhân của bạn (<code>~/.bearingkit/state/activation/projects.json</code>), để các lần cập nhật sau tới được bản chép đó. Nếu dự án dùng git, lệnh báo git bỏ qua file cấu hình và bản chép, chỉ trên máy của bạn. Chi tiết từng agent và cách gỡ: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">docs/hosts.md</a> (tiếng Anh).</p>
   </div>
 </section>
 
