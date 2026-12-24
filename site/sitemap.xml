@@ -4,10 +4,12 @@
     <loc>https://bearingkit.dev/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://bearingkit.dev/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://bearingkit.dev/vi/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bearingkit.dev/"/>
   </url>
   <url>
     <loc>https://bearingkit.dev/vi/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://bearingkit.dev/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://bearingkit.dev/vi/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bearingkit.dev/"/>
   </url>
 </urlset>
