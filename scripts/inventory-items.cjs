@@ -79,7 +79,7 @@ function rows(inventoryText, label, { textAllowed = false } = {}) {
   const counts = { absorb: 0, idea: 0, drop: 0 };
   const problems = [];
   const seen = new Set();
-  for (const line of inventoryText.split('\n')) {
+  for (const line of inventoryText.split(/\r?\n/)) {
     if (!/^\| \d+ \| /.test(line) || !line.includes('`' + label + ':')) continue;
     const cells = cellsOf(line);
     const id = (cells[1] || '').replace(/`/g, '');
@@ -100,7 +100,7 @@ function rows(inventoryText, label, { textAllowed = false } = {}) {
 // Counts per item, as the totals table does: a `group` row counts its files (the Dòng cell), and a mirror-table line
 // (`| `<label>:<id>` | <original row> | <identical?> | <decision> |`) counts one item with its original's decision.
 function totals(inventoryText) {
-  const lines = inventoryText.split('\n');
+  const lines = inventoryText.split(/\r?\n/);
   const counted = {};
   const add = (label, decision, n) => {
     const c = (counted[label] ||= { items: 0, absorb: 0, idea: 0, drop: 0 });
@@ -146,18 +146,19 @@ if (require.main === module) {
     const missing = check(fs.readFileSync(path.resolve(a), 'utf8'), items, c);
     for (const m of missing) process.stdout.write(`missing ${c}:${m}\n`);
     process.stdout.write(`${items.length - missing.length}/${items.length} items of ${c} have a row\n`);
-    process.exitCode = missing.length ? 1 : 0;
+    // Nothing to check is a wrong folder or label, never a pass; the same holds for `rows` and `totals` below.
+    process.exitCode = missing.length || !items.length ? 1 : 0;
   } else if (cmd === 'rows' && a && b) {
     const { counts, problems } = rows(fs.readFileSync(path.resolve(a), 'utf8'), b, { textAllowed: process.argv.includes('--text-allowed') });
     for (const p of problems) process.stdout.write(`problem ${p}\n`);
     process.stdout.write(`${b}: ${counts.absorb} absorb, ${counts.idea} idea, ${counts.drop} drop, ${problems.length} problems\n`);
-    process.exitCode = problems.length ? 1 : 0;
+    process.exitCode = problems.length || !(counts.absorb + counts.idea + counts.drop) ? 1 : 0;
   } else if (cmd === 'totals' && a) {
     const { counted, mismatches } = totals(fs.readFileSync(path.resolve(a), 'utf8'));
     for (const m of mismatches) process.stdout.write(`mismatch ${m}\n`);
     const all = Object.values(counted).reduce((s, c) => ({ items: s.items + c.items, absorb: s.absorb + c.absorb, idea: s.idea + c.idea, drop: s.drop + c.drop }), { items: 0, absorb: 0, idea: 0, drop: 0 });
     process.stdout.write(`${Object.keys(counted).length} sources, ${all.items} items: ${all.absorb} absorb, ${all.idea} idea, ${all.drop} drop, ${mismatches.length} mismatches\n`);
-    process.exitCode = mismatches.length ? 1 : 0;
+    process.exitCode = mismatches.length || !all.items ? 1 : 0;
   } else {
     process.stdout.write('usage: inventory-items.cjs list <source dir> | check <inventory.md> <source dir> <label> | rows <inventory.md> <label> [--text-allowed] | totals <inventory.md>\n');
     process.exitCode = 2;

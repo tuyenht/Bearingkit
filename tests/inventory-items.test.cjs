@@ -136,3 +136,22 @@ test('every skill folder of the kit is a target the row check accepts', () => {
     if (fs.existsSync(path.join(__dirname, '..', 'skills', name, 'SKILL.md'))) assert.ok(TARGETS.has(name), name);
   }
 });
+
+// Audit 2026-12-24.
+test('an inventory with Windows line endings counts the same', () => {
+  const { totals, rows } = require('../scripts/inventory-items.cjs');
+  const doc = ['| demo | `one` | 2 | 0 | 2 | 0 | 2/2 |', row(1, 'one:a', 'skill', 3, 'kit', 'idea'), '| `one:.codex/a` | 1 | có | idea |', ''];
+  assert.deepEqual(totals(doc.join('\r\n')), totals(doc.join('\n')));
+  assert.deepEqual(totals(doc.join('\r\n')).mismatches, []);
+  assert.deepEqual(rows(doc.join('\r\n'), 'one'), rows(doc.join('\n'), 'one'));
+});
+
+test('a check that found nothing to check does not pass', () => {
+  const { spawnSync } = require('node:child_process');
+  const dir = tree({ 'inv.md': `${row(1, 'one:a', 'skill', 3, 'kit', 'idea')}\n`, 'none.md': 'no table\n', 'empty/readme.txt': 'x\n' });
+  const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'inventory-items.cjs'), ...args], { cwd: dir, encoding: 'utf8' });
+  assert.equal(run('rows', 'inv.md', 'one').status, 0);
+  assert.equal(run('rows', 'inv.md', 'onne').status, 1, 'a label no row carries');
+  assert.equal(run('check', 'inv.md', 'empty', 'one').status, 1, 'a source with no item');
+  assert.equal(run('totals', 'none.md').status, 1, 'a file with no row');
+});
