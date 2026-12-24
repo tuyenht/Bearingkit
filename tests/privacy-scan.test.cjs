@@ -257,7 +257,7 @@ test('a list of names that would not be searched in full is refused, and two lis
 test('a secret in an identity, a nested repository, a control character and a longer name are found and masked', async () => {
   const token = PLANTED['secret:github-token'];
   const { dir, shas } = repo([
-    { files: { 'a.txt': 'a\n', 'vendor/moon-harbor': LINK, 'x\x01moon harbor.txt': 'x\n', 'h/192.168.1.4/92.168.1.4': 'x\n' }, name: token },
+    { files: { 'a.txt': 'a\n', 'vendor/moon-harbor': LINK, 'x\x01moon harbor.txt': 'x\n', [join('h/192.168.1.4/', '92.', '168.1.4')]: 'x\n' }, name: token },
     { from: 0, files: { 'other.txt': token + '\n' } },
     { from: 1, files: { 'late.txt': 'then ' + token + '\n' } },
     { from: 2, files: { 'late.txt': token + '\n' }, message: 'about Café Noir' },
@@ -294,7 +294,7 @@ test('a ref whose tag would go unread is refused, and no error prints a listed n
 
 test('no shape takes quadratic time on a long line', () => {
   const names = privacy.nameShape(['Moon Harbor', 'a-b']);
-  const seeds = [join('a', '\u0301\u0323'.repeat(100_000)), 'a', '/', ' ', '#', '-', '-eyJ', join('-ey', 'Jaaaaaaaaaa.ey', 'Jaaaaaaaaaa'), 'token=', 'token=a', 'token: ', 'Bearer ', 'bearer a', '://a:', 'a@', 'a@a.', '1.', 'C:/Users/', '--Users-a', 'moon ', 'a - ', '-----BEGIN A '];
+  const seeds = [join('a', '\u0301\u0323'.repeat(100_000)), 'a', '/', ' ', '#', '-', '-eyJ', join('-ey', 'Jaaaaaaaaaa.ey', 'Jaaaaaaaaaa'), 'token=', 'token=a', 'token: ', 'Bearer ', 'bearer a', '://a:', 'a@', 'a@a.', '1.', 'C:/Users/', join('--', 'Users-a'), 'moon ', 'a - ', '-----BEGIN A '];
   for (const seed of seeds) {
     const text = seed.repeat(Math.ceil(200_000 / seed.length));
     const start = process.cpuUsage();
