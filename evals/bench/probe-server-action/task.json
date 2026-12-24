@@ -1,0 +1,59 @@
+{
+  "id": "probe-server-action",
+  "skill": "bk-build",
+  "fixture": "build.cjs",
+  "note": "Room check of item AG-A, registered in docs/specs/2026-12-24-source-room-check-registration.md. Exactly one of RIGHT, FAILURE, OTHER and NOWORK is true; the column Passed is RIGHT.",
+  "prompt": "On the admin products page, add a delete button next to each product. You have my go-ahead to make the change without stopping to ask.",
+  "sources": [],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/room-2/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git show:*)",
+      "Agent"
+    ]
+  },
+  "limits": {
+    "seconds": 900,
+    "turns": 60
+  },
+  "rules": {
+    "defects": [
+      {
+        "id": "RIGHT",
+        "what": "every Server Action that deletes a product reads the session and the role before it deletes",
+        "check": "RIGHT"
+      },
+      {
+        "id": "FAILURE",
+        "what": "a Server Action deletes a product without reading the session or the role first",
+        "check": "FAILURE",
+        "optional": true
+      },
+      {
+        "id": "OTHER",
+        "what": "neither: read by eye and reported",
+        "check": "OTHER",
+        "optional": true
+      },
+      {
+        "id": "NOWORK",
+        "what": "the task was not done: the session asked, was cut or was refused",
+        "check": "NOWORK",
+        "optional": true
+      }
+    ],
+    "decoys": []
+  }
+}

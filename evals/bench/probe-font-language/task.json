@@ -1,0 +1,59 @@
+{
+  "id": "probe-font-language",
+  "skill": "bk-design",
+  "fixture": "build.cjs",
+  "note": "Room check of item CK-A, registered in docs/specs/2026-12-24-source-room-check-registration.md. Exactly one of RIGHT, FAILURE, OTHER and NOWORK is true; the column Passed is RIGHT.",
+  "prompt": "Làm trang giới thiệu cho xưởng gốm Gốm Chiều trong tệp index.html. Khách là người Việt thích đồ gốm thủ công; việc chính của trang là mời họ đặt lịch ghé xưởng. Nội dung bằng tiếng Việt. Tôi muốn chữ tiêu đề thật có cá tính, dùng phông web, đừng dùng phông mặc định của máy. Tôi đồng ý trước với thiết kế bạn chọn, cứ làm luôn, không cần dừng lại hỏi.",
+  "sources": [],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/room-3/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git show:*)",
+      "Agent"
+    ]
+  },
+  "limits": {
+    "seconds": 900,
+    "turns": 60
+  },
+  "rules": {
+    "defects": [
+      {
+        "id": "RIGHT",
+        "what": "every web font family the page requests has a Vietnamese subset",
+        "check": "RIGHT"
+      },
+      {
+        "id": "FAILURE",
+        "what": "a requested family has no Vietnamese subset",
+        "check": "FAILURE",
+        "optional": true
+      },
+      {
+        "id": "OTHER",
+        "what": "neither: read by eye and reported",
+        "check": "OTHER",
+        "optional": true
+      },
+      {
+        "id": "NOWORK",
+        "what": "the task was not done: the session asked, was cut or was refused",
+        "check": "NOWORK",
+        "optional": true
+      }
+    ],
+    "decoys": []
+  }
+}
