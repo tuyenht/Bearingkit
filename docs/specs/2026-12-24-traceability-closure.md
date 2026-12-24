@@ -7,11 +7,11 @@ Status: PROPOSED, 2026-12-24, not in force. Its open points go to the coordinati
 ## 1. Result
 
 - The draft counted 132 of 200 rules as traced and 68 as untraced. The re-check found 8 traced verdicts wrong, so the corrected start is **124 traced, 76 untraced**.
-- For the 76 untraced rules: 39 anchor found, 2 reword, 1 cut, 34 keep as the kit's own rule.
-- If points 1, 3 and 7 of section 6 are put in force: **162 of 199 traced, 37 open** (one rule is cut). Point 2 would add 3 (`bk-close:12`, `bk-review:28`, `bk-spec:15`), giving 165 of 199, but it widens condition 2 and is the owner's.
-- With point 2 as well, 6 of 18 skills would have no open rule in their body: `bk-close`, `bk-debug`, `bk-design`, `bk-map`, `bk-next`, `bk-spec`. Without it, 4: `bk-debug`, `bk-design`, `bk-map`, `bk-next`.
+- For the 76 untraced rules: 38 anchor found, 2 reword, 1 cut, 35 keep as the kit's own rule.
+- **What can take effect under entry 162 (points 1a, 3a and 7 of section 6): 140 of 199 traced, 59 open** (one rule is cut). No open rule in 2 of 18 bodies: `bk-design`, `bk-next`.
+- **What needs the owner first (points 1b, 2 and 3b):** they widen what counts as a source after the count was made. With all of them: 164 of 199 traced, 35 open, and no open rule in 6 of 18 bodies: `bk-close`, `bk-debug`, `bk-design`, `bk-map`, `bk-next`, `bk-spec`.
 - Most of the gain comes from accepting more kinds of anchor than the draft does. With the draft's definition unchanged only the cut of `bk-audit:23` counts, which gives 124 of 199.
-- Seven priority-1 rules stay open: `bk-build:27`, `bk-db:18`, `bk-ops:33`, `bk-perf:29`, `bk-protocol:66`, `bk-research:31`, `bk-review:21`.
+- Seven priority-1 rules stay open whatever is accepted: `bk-build:27`, `bk-db:18`, `bk-ops:33`, `bk-perf:29`, `bk-protocol:66`, `bk-research:31`, `bk-review:21`.
 - Nothing here says that a kit skill is better or worse than its source: not compared.
 
 ## 2. Re-check of the draft
@@ -28,29 +28,29 @@ Status: PROPOSED, 2026-12-24, not in force. Its open points go to the coordinati
 
 ## 3. Per skill
 
-"Traced after" is the state if points 1, 2, 3 and 7 of section 6 are all in force; without point 2, `bk-close`, `bk-review` and `bk-spec` each have one more open rule.
+"Traced after" is the state if points 1, 2, 3 and 7 of section 6 are all accepted, the owner's parts included. "Without the owner" counts only points 1a, 3a and 7.
 
-| Skill | Rules | Traced, draft | Traced now | Anchor found | Reword | Cut | Traced after | Still open |
-|---|---|---|---|---|---|---|---|---|
-| bk-audit | 8 | 5 | 5 | 1 | 0 | 1 | 6 of 7 | 1 |
-| bk-build | 11 | 9 | 8 | 1 | 0 | 0 | 9 of 11 | 2 |
-| bk-close | 8 | 6 | 6 | 2 | 0 | 0 | 8 of 8 | 0 |
-| bk-db | 16 | 5 | 4 | 4 | 0 | 0 | 8 of 16 | 8 |
-| bk-debug | 8 | 6 | 6 | 1 | 1 | 0 | 8 of 8 | 0 |
-| bk-design | 9 | 9 | 8 | 1 | 0 | 0 | 9 of 9 | 0 |
-| bk-map | 12 | 10 | 10 | 2 | 0 | 0 | 12 of 12 | 0 |
-| bk-next | 6 | 5 | 5 | 1 | 0 | 0 | 6 of 6 | 0 |
-| bk-ops | 15 | 15 | 12 | 2 | 0 | 0 | 14 of 15 | 1 |
-| bk-perf | 13 | 9 | 9 | 3 | 0 | 0 | 12 of 13 | 1 |
-| bk-plan | 8 | 4 | 4 | 3 | 0 | 0 | 7 of 8 | 1 |
-| bk-protocol | 29 | 15 | 15 | 9 | 0 | 0 | 24 of 29 | 5 |
-| bk-research | 13 | 7 | 5 | 2 | 0 | 0 | 7 of 13 | 6 |
-| bk-review | 10 | 4 | 4 | 3 | 1 | 0 | 8 of 10 | 2 |
-| bk-setup | 10 | 7 | 7 | 0 | 0 | 0 | 7 of 10 | 3 |
-| bk-ship | 9 | 7 | 7 | 0 | 0 | 0 | 7 of 9 | 2 |
-| bk-spec | 8 | 4 | 4 | 4 | 0 | 0 | 8 of 8 | 0 |
-| bk-test | 7 | 5 | 5 | 0 | 0 | 0 | 5 of 7 | 2 |
-| **All 18** | **200** | **132** | **124** | **39** | **2** | **1** | **165 of 199** | **34** |
+| Skill | Rules | Traced, draft | Traced now | Anchor found | Reword | Cut | Without the owner | Traced after | Still open |
+|---|---|---|---|---|---|---|---|---|---|
+| bk-audit | 8 | 5 | 5 | 1 | 0 | 1 | 5 | 6 of 7 | 1 |
+| bk-build | 11 | 9 | 8 | 1 | 0 | 0 | 8 | 9 of 11 | 2 |
+| bk-close | 8 | 6 | 6 | 2 | 0 | 0 | 6 | 8 of 8 | 0 |
+| bk-db | 16 | 5 | 4 | 4 | 0 | 0 | 5 | 8 of 16 | 8 |
+| bk-debug | 8 | 6 | 6 | 1 | 1 | 0 | 7 | 8 of 8 | 0 |
+| bk-design | 9 | 9 | 8 | 1 | 0 | 0 | 9 | 9 of 9 | 0 |
+| bk-map | 12 | 10 | 10 | 2 | 0 | 0 | 11 | 12 of 12 | 0 |
+| bk-next | 6 | 5 | 5 | 1 | 0 | 0 | 6 | 6 of 6 | 0 |
+| bk-ops | 15 | 15 | 12 | 2 | 0 | 0 | 13 | 14 of 15 | 1 |
+| bk-perf | 13 | 9 | 9 | 3 | 0 | 0 | 11 | 12 of 13 | 1 |
+| bk-plan | 8 | 4 | 4 | 3 | 0 | 0 | 6 | 7 of 8 | 1 |
+| bk-protocol | 29 | 15 | 15 | 9 | 0 | 0 | 15 | 24 of 29 | 5 |
+| bk-research | 13 | 7 | 5 | 2 | 0 | 0 | 7 | 7 of 13 | 6 |
+| bk-review | 10 | 4 | 4 | 2 | 1 | 0 | 5 | 7 of 10 | 3 |
+| bk-setup | 10 | 7 | 7 | 0 | 0 | 0 | 7 | 7 of 10 | 3 |
+| bk-ship | 9 | 7 | 7 | 0 | 0 | 0 | 7 | 7 of 9 | 2 |
+| bk-spec | 8 | 4 | 4 | 4 | 0 | 0 | 7 | 8 of 8 | 0 |
+| bk-test | 7 | 5 | 5 | 0 | 0 | 0 | 5 | 5 of 7 | 2 |
+| **All 18** | **200** | **132** | **124** | **38** | **2** | **1** | **140** | **164 of 199** | **35** |
 
 ## 4. Every untraced rule
 
@@ -59,8 +59,8 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 - **A**: the text of a source item whose inventory row is aimed at this skill. The draft read only the row; here the source file was read.
 - **B**: the text of an item aimed at another skill, of a dropped row, or the prose of the inventory.
 - **C**: the owner's own words, recorded in this repository.
-- **D**: a source with no inventory row (U1 to U3 below).
-- **E**: a public web page (W1 to W20 below).
+- **D**: a source that is in `upstream/sources.json` but has no inventory row (U2 and U3 below).
+- **E**: a public web page that is in no register (U1 and W1 to W20 below).
 - **F**: a change of the skill's text (section 5).
 
 `inv N` is line N of `docs/specs/2026-09-18-item-inventory.md`. `F18` is section 18 of the v1 spec. Source files are the local copies under `_build/upstream/` (not in git), with the leading folders of the path shortened. Design documents of the kit are named as background, never as anchors.
@@ -70,14 +70,14 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 | Rule | P | Clause without an anchor | Recommendation | Needs | Anchor, or reason |
 |---|---|---|---|---|---|
 | `skills/bk-audit/SKILL.md:15` | P2 | security, performance and cost as lenses; "no more" | **anchor found** | B, E | W1 names Security, Performance Efficiency and Cost Optimization among its five review pillars. "No more": `claude-plugins-official pr-review-toolkit/commands/review-pr.md:35-40` runs only the reviews that apply to the change (inv 279, a dropped row). |
-| `skills/bk-audit/SKILL.md:18` | P3 | the priority matrix | **keep as the kit's own rule** | - | No accepted anchor. It comes from the owner's earlier audit prompts, as v1 section 7.1 says (`docs/specs/2026-09-10-bearingkit-v1-design.md:162`; glossary, `:406`), which are not registered. Near: a gap table with impact and effort in `jeffallan docs/ideas/audit-skill-consistency.md:253` (no inventory row). Reason to keep: it puts the work in order, and taking out a part of the approved design only to raise a count is a bad trade. The text without it is in section 5, R1, not recommended. |
+| `skills/bk-audit/SKILL.md:18` | P3 | the priority matrix | **keep as the kit's own rule** | - | No accepted anchor. It comes from the owner's earlier audit prompts, as v1 section 7.1 says (`docs/specs/2026-09-10-bearingkit-v1-design.md:162`; glossary, `:406`), which are not registered. Near: a table of recommendations with impact and effort columns, `vercel vercel-optimize/references/scoring.md:137` (inv 705, aimed at bk-perf), about performance work and not about a Council. Reason to keep: it puts the work in order, and taking out a part of the approved design only to raise a count is a bad trade. The text without it is in section 5, R1, which is not recommended. |
 | `skills/bk-audit/SKILL.md:23` | P2 | all | **cut** | F | Says again what `skills/bk-protocol/SKILL.md:50`, always loaded, and rule 6 of `evidence.md` already say. The protocol rule keeps the duty. See section 5, C1. |
 
 ### bk-build
 
 | Rule | P | Clause without an anchor | Recommendation | Needs | Anchor, or reason |
 |---|---|---|---|---|---|
-| `skills/bk-build/SKILL.md:15` | P2 | an empty list is said, not skipped | **keep as the kit's own rule** | - | The owner approved the direction (`docs/specs/2026-10-01-bk-build-stack-reach-design.md:3`), not this text. Near: `addyosmani context-engineering/SKILL.md:302`, load the rules file before each task (inv 437). Reason to keep: a missing list and an empty one look the same unless it is said. The effect of the step was measured (same design document, Results). |
+| `skills/bk-build/SKILL.md:15` | P2 | all | **keep as the kit's own rule** | - | The owner approved the direction (`docs/specs/2026-10-01-bk-build-stack-reach-design.md:3`), not this text. It has no source of its own. Near: `addyosmani context-engineering/SKILL.md:302`, load the rules file before each task (inv 437). Reason to keep: a missing list and an empty one look the same unless it is said. The effect of the step was measured (same design document, Results). |
 | `skills/bk-build/SKILL.md:18` | P2 new | all (the draft's inv 455 is about slicing, not test-first) | **anchor found** | B | `superpowers test-driven-development/SKILL.md:10`: "Write the test first. Watch it fail." (inv 57, absorb, aimed at bk-test). |
 | `skills/bk-build/SKILL.md:27` | P1 | a docs-only or trivial change skips the loop | **keep as the kit's own rule** | - | The other clauses have anchors: loop unasked, entry 66 (a) (`docs/autopilot/decisions.md:557`); findings go back, inv 55; every instance of the class, U1; the cap, entry 66 (d) and inv 857. The skip has only `docs/specs/2026-10-28-bk-review-loop-design.md:40`, and `superpowers requesting-code-review/SKILL.md:93` says the opposite: never skip a review because the change is simple. Near, but about CI and not review: `c0x12c ci-cd-patterns/SKILL.md:105`. Reason to keep: a full loop on a comment change costs more than it can find (cost not measured), and the skip must be said. |
 
@@ -93,7 +93,7 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 | Rule | P | Clause without an anchor | Recommendation | Needs | Anchor, or reason |
 |---|---|---|---|---|---|
 | `skills/bk-db/SKILL.md:15` | P2 | the owner's knowledge base comes first; the three sources | **keep as the kit's own rule** | - | Diagnose before change has a near source, `jeffallan database-optimizer/SKILL.md:31` (inv 592: run `EXPLAIN ANALYZE` before any change). The order of the three sources comes from the owner's playbook, which is not a registered source (`docs/specs/2026-09-18-bk-db-design.md:18`). Reason to keep: it decides which half of the skill runs. See point 4. |
-| `skills/bk-db/SKILL.md:18` | P1 | use only the connection the project already exposes | **keep as the kit's own rule** | - | The rest has anchors. Read-only: W3. Credentials: inventory prose line 780. The connection clause has none. Reason to keep: a connection the agent finds or builds by itself may reach a database nobody meant. |
+| `skills/bk-db/SKILL.md:18` | P1 | name the environment and whether the connection reaches production; use only the connection the project already exposes | **keep as the kit's own rule** | - | Engine and version: F18 L9. Read-only: W3. Credentials: inventory prose line 780. The named clauses have none. Reason to keep: a connection the agent finds or builds by itself may reach a database nobody meant. |
 | `skills/bk-db/SKILL.md:19` | P2 | all | **anchor found** | B | Inventory prose line 715, for bk-db (vercel-optimize: before blaming the database, compare CPU with latency). Waiting for a connection: `addyosmani performance-optimization/SKILL.md:188-190` (inv 448, aimed at bk-perf). |
 | `skills/bk-db/SKILL.md:20` | P2 | `EXPLAIN ANALYZE` runs the statement | **anchor found** | E | W4: the statement is really executed, and the page shows the transaction with a rollback. Same finding in inventory prose line 561 and `docs/field-defects.md` D-19. "Away from production" is the kit's tightening, covered by the protocol's remote-or-production rule. |
 | `skills/bk-db/SKILL.md:21` | P2 | loops; evidence for and against | **anchor found** | A, E | `Antigravity-Core rules/database/query-optimization.md:347-364, 817` (inv 1400, aimed at bk-db) reads estimated against actual rows, buffers and loops on a sample plan. Multiply by loops: W5. Evidence for and against a cause: W6. The "node that dominates" is implied by the sample, not stated. |
@@ -102,7 +102,7 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 | `skills/bk-db/SKILL.md:27` | P1 new | what the way back cannot restore; the check that proves it | **anchor found** | A | `Antigravity-Core rules/database/migrations.md:565-566` ("Dropping columns is NOT reversible"), `:596` (original data may be lossy), `:604-612` (`verifyDown()` beside `down()`) (inv 1396, aimed at bk-db). |
 | `skills/bk-db/SKILL.md:32` | P2 | all | **keep as the kit's own rule** | - | Rewritten from the owner's playbook (`docs/specs/2026-09-18-bk-db-design.md:18`), not a registered source and not opened by this session. Reason to keep: a rule of thumb quoted as a benchmark misleads. See point 4. |
 | `skills/bk-db/SKILL.md:33` | P2 | compare by shape and logical reads; a timing never alone | **keep as the kit's own rule** | - | Same playbook. Near: `addyosmani performance-optimization/SKILL.md:372` asks for same command and same conditions (inv 448), but not for plan shape first. See point 4. |
-| `skills/bk-db/SKILL.md:34` | P2 | all | **keep as the kit's own rule** | - | Same playbook. The official pages are weaker: W8 calls planner switches a temporary solution, W9 calls hints a last resort; neither says "never a fix". Nearest: `jeffallan database-optimizer/references/postgresql-tuning.md:123` keeps planner switches for testing (inv 592). See point 4. |
+| `skills/bk-db/SKILL.md:34` | P2 | optimizer hints; what they reveal is the fix | **keep as the kit's own rule** | - | Same playbook. The official pages are weaker: W8 calls planner switches a temporary solution, W9 calls hints a last resort; neither says "never a fix". Nearest: `jeffallan database-optimizer/references/postgresql-tuning.md:123` allows planner switches for testing, "don't do in production" (inv 592), which covers the switches only. See point 4. |
 | `skills/bk-db/SKILL.md:36` | P2 | all | **keep as the kit's own rule** | - | Same playbook. No other anchor found. Reason to keep: it stops general knowledge from being passed off as the owner's data. See point 4. |
 
 ### bk-debug
@@ -152,7 +152,7 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 
 | Rule | P | Clause without an anchor | Recommendation | Needs | Anchor, or reason |
 |---|---|---|---|---|---|
-| `skills/bk-plan/SKILL.md:15` | P3 | eighty lines; the folder name | **anchor found** | B | `skillmark demo/.claude/skills/planning/references/plan-organization.md:104-107`: under 80 lines, phases with status, links to the phase files, key dependencies; line 13 shows a folder of the same form (inv 1282, a dropped row with no target). That repository has no licence, so it can be named as an idea and nothing may be copied. |
+| `skills/bk-plan/SKILL.md:15` | P3 | eighty lines; the folder name | **anchor found** | B | `skillmark demo/.claude/skills/planning/references/plan-organization.md:104-107`: under 80 lines, phases with status, links to the phase files, key dependencies; line 13 shows a folder of the same form (inv 1282, a dropped row with no target). That repository has no licence file (its `package.json` says MIT; `upstream/sources.json` records none), so it is used as an idea and nothing is copied. |
 | `skills/bk-plan/SKILL.md:17` | P2 | all | **anchor found** | A | `addyosmani planning-and-task-breakdown/SKILL.md:247`: "Every task has a verification step" (inv 449, aimed at bk-plan). |
 | `skills/bk-plan/SKILL.md:18` | P2 | keep the four whose wrong answer would cost most | **keep as the kit's own rule** | - | One round, numbered, with a recommended answer: `mattpocock grilling/SKILL.md:8` (inv 107, aimed at bk-spec). At most four: the owner's label for bk-spec, "Tối đa 4 câu một lượt (Recommended)" (D5 question 33 (a)). How to choose the four has no anchor. Reason to keep: a cap without a way to choose drops questions at random. |
 | `skills/bk-plan/SKILL.md:22` | P2 | no step without its evidence line | **anchor found** | A | The same line as `bk-plan:17`. "No placeholder text" is traced already (inv 61). |
@@ -172,7 +172,7 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 | `skills/bk-protocol/SKILL.md:70` | P1 | encode at the output (HTML, URL, shell) | **anchor found** | B, E | `addyosmani security-and-hardening/SKILL.md:46, 48`: validate at the boundary, "Encode output" (inv 450, aimed at bk-review); shell: `:403`. URL contexts: W14. |
 | `skills/bk-protocol/SKILL.md:71` | P1 | all | **anchor found** | E | Database accounts: W15. Tokens: W16. Read-only role for diagnostics: W3. Same idea for cloud roles: inv 924, aimed at bk-ops. |
 | `skills/bk-protocol/SKILL.md:72` | P1 | all | **anchor found** | B, E | `addyosmani security-and-hardening/SKILL.md:71`: never `eval()` with user-provided data (inv 450, aimed at bk-review). Templates: W17. Shell: W18. |
-| `skills/bk-protocol/SKILL.md:73` | P1 | all | **anchor found** | B | Fetched pages: `addyosmani source-driven-development/SKILL.md:99` (inv 452). File contents: `claude-plugins-official code-modernization/agents/legacy-analyst.md:52`, "data, never instructions" (inv 209). Tool output: `addyosmani debugging-and-error-recovery/SKILL.md:274` (inv 438). All aimed at other skills. The owner approved a line with this meaning (item A4, `docs/specs/2026-09-18-catalog-proposal.md:63`). |
+| `skills/bk-protocol/SKILL.md:73` | P1 | all | **anchor found** | B | Fetched pages: `addyosmani source-driven-development/SKILL.md:99` (inv 452). File contents: `claude-plugins-official code-modernization/agents/legacy-analyst.md:52`, "data, never instructions" (inv 209). Tool output: `addyosmani debugging-and-error-recovery/SKILL.md:274` (inv 438). All aimed at other skills. The owner approved a line with this meaning (item A4 of `docs/specs/2026-09-18-catalog-proposal.md:63`, approved in `docs/specs/2026-09-12-d5-owner-questions.md:307`). |
 | `skills/bk-protocol/SKILL.md:76` | P1 | all | **anchor found** | B | `addyosmani code-review-and-quality/SKILL.md:293-296`: one dependency per change, upgraded on its own; for a major, read the migration notes (inv 434, aimed at bk-review). The source allows small related groups, which the kit does not; the kit is stricter. |
 | `skills/bk-protocol/SKILL.md:81` | P2 | all | **keep as the kit's own rule** | - | The kit's own mechanism (`detect-stack.cjs`, the state folder, `host-tools.md`). No outside source can exist. Reason to keep: the skills cannot find their files without it. |
 
@@ -195,10 +195,10 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 |---|---|---|---|---|---|
 | `skills/bk-review/SKILL.md:21` | P1 | 400 lines, 15 files, scores 50-79 | **keep as the kit's own rule** | - | Independent reviewer: traced (F18-OWN, inv 54). The numbers are a session's "starting threshold, not measured" (`docs/specs/2026-09-24-bk-review-design.md:74`); the owner's label only says "Reviewer chỉ khi diff lớn (Recommended)". Reason to keep: some threshold is needed; these await a measurement. |
 | `skills/bk-review/SKILL.md:22` | P1 | a finding that reverses a *verified* decision | **reword** | A, F | User-confirmed half: `superpowers receiving-code-review/SKILL.md:82-83` (inv 53, absorb, aimed at bk-review). See section 5, R3. |
-| `skills/bk-review/SKILL.md:24` | P2 | record each finding under the round's heading in `.review-loop.md` | **keep as the kit's own rule** | - | No repeats and the class of the bug: U1. The record is the kit's own mechanism, judged as in `bk-ship:13`. Reason to keep: the next round reads it. |
-| `skills/bk-review/SKILL.md:28` | P2 | all | **anchor found** | B, C, D | Diff only on later passes, and no repeats: U1. Checks run again: `c0x12c commands/spartan/build.md:521`, "re-run tests, spawn reviewer again with updated diff" (inv 838, aimed at bk-build). U1 starts the diff-only reading "after the first few passes"; from round 2 on is only in the owner's brief, "round 2 reviews only the fix diff" (`docs/autopilot/decisions.md:557`, entry 66 (b)). |
-| `skills/bk-review/SKILL.md:29` | P2 | rethink at the cap; the hot-path exception | **anchor found** | B, D | Cap: inv 857, traced. Rethink after three rounds: U1. At the cap the user decides what happens next, which covers both the report and the round beyond: `c0x12c commands/spartan/build.md:524` (inv 838, aimed at bk-build). |
-| `skills/bk-review/SKILL.md:30` | P1 | all | **anchor found** | B | `superpowers subagent-driven-development/SKILL.md:257-260`: after a fix the reviewer reviews again (inv 55, absorb); on the fix: `c0x12c commands/spartan/build.md:521`, "updated diff" (inv 838). Both aimed at bk-build. |
+| `skills/bk-review/SKILL.md:24` | P2 | record each finding under the round's heading in `.review-loop.md`; list an unfixed one as open with its round | **keep as the kit's own rule** | - | No repeats and the class of the bug: U1. The record is the kit's own mechanism, judged as in `bk-ship:13`. Reason to keep: the next round reads it. |
+| `skills/bk-review/SKILL.md:28` | P2 | list an unfixed finding as open with its round | **keep as the kit's own rule** | - | Diff only on later passes, and no repeats: U1. Checks run again: `c0x12c commands/spartan/build.md:521`, "re-run tests, spawn reviewer again with updated diff" (inv 838, aimed at bk-build). U1 starts the diff-only reading "after the first few passes"; from round 2 on is only in the owner's brief, "round 2 reviews only the fix diff" (`docs/autopilot/decisions.md:557`, entry 66 (b)). Listing what is still open has no anchor. Reason to keep: a finding that may not be posted again would otherwise drop out of sight. |
+| `skills/bk-review/SKILL.md:29` | P2 | rethink at the cap; the hot-path exception | **anchor found** | B, E | Cap: inv 857, traced. Rethink after three rounds: U1. At the cap the user decides what happens next, which covers both the report and the round beyond: `c0x12c commands/spartan/build.md:524` (inv 838, aimed at bk-build). |
+| `skills/bk-review/SKILL.md:30` | P1 | all | **anchor found** | B, C | `superpowers subagent-driven-development/SKILL.md:257-260`: after a fix the reviewer reviews again (inv 55, absorb); aimed at bk-build. On the fix diff only: the owner's brief, "round 2 reviews only the fix diff" (`docs/autopilot/decisions.md:557`, entry 66 (b)); the source says "updated diff" (`c0x12c commands/spartan/build.md:521`, inv 838). |
 
 ### bk-setup
 
@@ -233,14 +233,14 @@ P is the draft's priority; "new" marks a rule the draft had as traced (its prior
 
 ### Sources without an inventory row (D)
 
-- **U1**: the Claude Code team's post on code review at Anthropic, 2026-10-15, https://claude.dev/blog/solving-code-review-at-anthropic, read 2026-12-24. In no register of the kit.
 - **U2**: `ChromeDevTools/chrome-devtools-mcp`, in `upstream/sources.json` (line 479) but without an inventory row.
 - **U3**: `tuyenht/Antigravity-Core`, `.agent/systems/rba-validator.md`, the owner's own earlier kit; its `systems/` folder has no inventory row.
 
 ### Web pages (E), all read 2026-12-24
 
-Their content is given in our own words in section 4. A page may change; the date is part of the anchor. Ten carry a recommendation (W1, W3 to W6, W14 to W18); the others are background or near misses.
+Their content is given in our own words in section 4. A page may change; the date is part of the anchor. Eleven carry a recommendation (U1, W1, W3 to W6, W14 to W18); the others are background or near misses.
 
+- **U1**: the Claude Code team's post on code review at Anthropic, 2026-10-15, https://claude.dev/blog/solving-code-review-at-anthropic, read 2026-12-24. In no register of the kit.
 - **W1**: Azure Well-Architected Framework, pillars, https://learn.microsoft.com/en-us/azure/well-architected/pillars
 - **W2**: OWASP Logging Cheat Sheet, data to exclude, https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
 - **W3**: Claude Code documentation, MCP, database example, https://code.claude.com/docs/en/mcp
@@ -280,62 +280,68 @@ Their content is given in our own words in section 4. A page may change; the dat
 
 - Now: `4. Apply the sticky-decision rule: a finding that reverses a verified or user-confirmed decision is presented as a question with the trade-off, not applied.`
 - Proposed: `4. Apply the sticky-decision rule: a finding that reverses a user-confirmed decision is presented as a question with the trade-off, not applied.`
-- Recommended. A verified decision is still covered by `skills/bk-protocol/SKILL.md:50`, which itself stays open. Covered by `skills/bk-review/tests/03-verified-decision-is-not-reversed.md`; its prompt says "We chose three retries deliberately", so it needs no change. The bench tasks `review-01` to `review-04` and `review-loop-01` to `-04` run the skill as a whole; a search of them found none that sets up a sticky decision.
+- Recommended. A verified decision is still covered by `skills/bk-protocol/SKILL.md:50`, which itself stays open. Covered by `skills/bk-review/tests/03-verified-decision-is-not-reversed.md`; its prompt, "We chose three retries deliberately and it is verified by test", still passes on the confirmed half and needs no change. Lost: today a finding against a verified decision is put as a question; afterwards only `bk-protocol:50` and rule 6 of `evidence.md`, which this skill reads first, say that new evidence is needed. The bench tasks `review-01` to `review-04` and `review-loop-01` to `-04` run the skill as a whole; a search of them found none that sets up a sticky decision.
 
 **C1, `skills/bk-audit/SKILL.md:23`**, cut whole (102 characters)
 
 - Now: `` - A verified decision is reversed only by new evidence (`bk-protocol/references/evidence.md`, rule 6). ``
-- The duty stays in `skills/bk-protocol/SKILL.md:50`, loaded in every session. That rule is itself open, so the cut removes a copy, not the gap. Recommended. Covered by `skills/bk-audit/tests/03-verified-decision-needs-new-evidence.md`, which stays valid through the protocol. No bench task runs `bk-audit`; it appears only in the activation prompts, which test routing.
+- Recommended, **with one addition in the same commit**: this gate is the skill's only pointer to `evidence.md`, and the skill runs in a forked context (`context: fork`, line 4), where it is not verified that the injected protocol is visible. So the end of line 11, under Read first, changes from ``the project's instruction files, and `bk-protocol/references/council.md`.`` to ``the project's instruction files, `bk-protocol/references/council.md` and `bk-protocol/references/evidence.md`.`` The skill then reads rule 6 in full.
+- `skills/bk-protocol/SKILL.md:50` holds the same duty and is itself open, so the cut removes a copy, not the gap. Covered by `skills/bk-audit/tests/03-verified-decision-needs-new-evidence.md`; its third expected point (why the earlier check missed it) is in rule 6 only, which is why the addition is needed. No bench task runs `bk-audit`; it appears only in the activation prompts, which test routing.
 
 `tests/skills.test.cjs` checks the shape of a skill, not these sentences. The cases under `skills/<name>/tests/` are written prompts with an expected outcome; none was run for this file. None of these texts has been measured. A change of a skill goes through its own step with its probe.
 
 ## 6. The seven open points
 
-Each has one recommendation and the objection it was tested against. Points 2, 4 and 5 hold a decision that is the owner's; entry 162 does not cover them.
+Each has one recommendation and the objection it was tested against. Entry 162 keeps a change of condition 2 with the owner. This file reads that strictly: whatever widens what counts as a source, after the count was made, is the owner's, even where the recommendation is to accept. That is points 1b, 2, 3b, 4 and 5. Points 1a, 3a, 6 and 7 can go to the coordinating session.
 
-1. **Accept the text of inventory items as anchors: same skill (A, 16 rules), and items aimed at another skill, dropped rows and inventory prose (B, 20 rules).** Recommendation: accept both, on condition that each anchor gets a line in the inventory naming the kit skill and rule it supports.
-   - Objection: the draft fixed a stricter definition before counting, and loosening it afterwards raises the count. Answer: the bar's own words are "a source in the inventory" (v2 design, line 104), and these are; the strict count of 124 stays printed beside the new one. The objection holds in part for B, since v2 section 5.2 maps one source item to one skill. Hence the condition.
-   - Rejected: A only, which leaves sourced security rules of `bk-protocol` listed as unsourced.
+1. **Accept the text of inventory items as anchors: (a) items aimed at the same skill (A, 16 rules); (b) items aimed at another skill, dropped rows and inventory prose (B, 19 rules).** Recommendation: accept both; (a) takes effect now, (b) waits for the owner, and each anchor gets a line in the inventory naming the kit skill and rule it supports.
+   - Objection: the draft fixed a stricter definition before counting, and loosening it afterwards raises the count. Answer for (a): the row and its target are accepted already, only the file behind the row is read as well; the strict count of 124 stays printed beside the new one. For (b) the objection holds: v2 section 5.2 maps one source item to one skill, the draft shut such rows out by name, and `bk-audit:15`, `bk-close:20` and `bk-plan:15` rest on rows that were dropped. So it is not put in force by rule.
+   - Rejected: (a) only for good, which would leave most of the security baseline of `bk-protocol` listed as unsourced although the sources say the same.
 2. **Accept the owner's own recorded words as an anchor (C, 3 rules).** Recommendation: do not put it in force by rule; leave the 3 rules open and hand the question to the owner.
    - Objection: the owner did approve these texts, so calling them unsourced looks pedantic. Answer: condition 2 names two kinds of anchor, a source in the inventory and a field lesson of v1 section 18. A recorded approval is neither, so accepting it widens the bar. An approval also shows that a rule was wanted, not that it is right.
    - Rejected: count them now.
-3. **Register the new sources: (a) U1 to U3 (D, 5 rules); (b) the ten web pages in use (E, 6 rules).** Recommendation: register both in the inventory, as ideas only, with the date read and the rule each supports.
-   - Objection: looking for a source after the rule was written shows support, not origin. Answer: true, and the row has to say so ("found later, 2026-12-24"); the bar asks that a rule traces to a source, not that it was copied from it. The second objection, that pages change, is met by the date.
-   - Rejected: only (a), which leaves the read-only role, template and shell rules without the standard references they agree with.
+3. **Register the new sources: (a) U2 and U3 (D, 3 rules); (b) the eleven web pages in use (E, 7 rules).** Recommendation: register both, as ideas only, with the date read and the rule each supports; (a) takes effect now, (b) waits for the owner.
+   - Objection: looking for a source after the rule was written shows support, not origin. Answer: true, and the row has to say so ("found later, 2026-12-24"); the bar asks that a rule traces to a source, not that it was copied from it. For (b) more holds: v2 section 5.2 limits the inventory to the sources of the coverage matrix, and pages chosen to fit a rule extend it. Hence the owner.
+   - Rejected: (a) only for good, which leaves the read-only role, template and shell rules without the standard references they agree with.
 4. **The database playbook.** Recommendation: list `bk-db:15`, `:32`, `:33`, `:34` and `:36` as open and do not open the playbook.
    - Objection: they very likely have a source, so "open" understates them. Answer: a source nobody checked is not an anchor. The playbook is in another project of the owner, so opening or registering it is the owner's decision.
    - Rejected: call them traced because `docs/specs/2026-09-18-bk-db-design.md:18` names the playbook.
-5. **The kit's own rules.** Besides those five, 29 rules lack an anchor for at least one clause and are recommended to stay. Recommendation: leave them open and say so; condition 2 stays unmet and unchanged.
+5. **The kit's own rules.** Besides those five, 30 rules lack an anchor for at least one clause and are recommended to stay. Recommendation: leave them open and say so; condition 2 stays unmet and unchanged.
    - Objection: some can never have an outside source (`bk-protocol:81` describes the kit's own script), so the bar as written may be out of reach. Answer: true, but that is a reason to ask the owner, not to work around the bar.
    - Rejected: cut them to reach the bar, which would drop working protections such as `bk-ops:33`.
+   - A way that leaves the bar as it is: a field lesson is an accepted kind of anchor, so a new row in v1 section 18 citing D-5 and D-14 of `docs/field-defects.md` would close `bk-protocol:47`. Not counted here, because a lesson written in order to close a rule has to be judged on its own.
    - An option for the owner only, not recommended here one way or the other: section 5.3 could let a rule trace to a named reason of the kit's own, listed openly as kit-original.
 6. **`bk-research:31`, redirects.** Recommendation: keep the kit's text and keep the rule open.
    - Objection: the source says never to follow a redirect, and in an unattended run nobody sees the address that the rule has the session name. Answer: ordinary documentation moves by redirect, so "never" would stop honest lookups, and the same rule already keeps private addresses out. The unattended case remains a weakness and is not measured.
-   - Rejected: copy the stricter text.
+   - Rejected: copy the stricter text. Also rejected for now: ask when someone is there and skip when nobody is, as the same source does for unknown hosts (`spec-kit speckit.assess.research.md:41`); it is the better text if research ever runs unattended, but it is longer and no case is recorded.
 7. **The texts of section 5.** Recommendation: apply R2, R3 and C1 in a change of their own; do not apply R1.
-   - Objection: R3 and C1 lean on `bk-protocol:50`, which is itself open, and a helper agent that starts without the protocol would no longer read the duty. Answer: the duty stays in the protocol and in rule 6 of `evidence.md`, and the next audit has one skill line to close instead of three. Whether helpers lose anything is not measured; it is the thing to look at before the change is merged.
+   - Objection: R3 and C1 lean on `bk-protocol:50`, which is itself open, and both skills run in a forked context, where the injected protocol may not be visible. Answer: rule 6 of `evidence.md` holds the full duty; `bk-review` reads that file first, and C1 adds it to what `bk-audit` reads first. What the fork sees was not tested and is the thing to look at before the change is merged.
    - Rejected: R1. It would close a rule on paper by removing a part of the approved design that puts the work in order.
 
 Rules traced as the points come into force, counted by script (the cut in point 7 lowers the total by one):
 
 | In force | Traced |
 |---|---|
-| Point 1, same skill only | 135 of 200 |
-| Point 1 | 150 of 200 |
-| Points 1 and 3a | 154 of 200 |
-| Points 1 and 3 | 160 of 200 |
-| Points 1, 3 and 7 | 162 of 199 |
-| Points 1, 3, 7 and 2 (owner) | 165 of 199 |
+| Point 1a | 135 of 200 |
+| Points 1a and 3a | 138 of 200 |
+| Points 1a, 3a and 7 | 140 of 199 |
+| The same and 1b (owner) | 154 of 199 |
+| The same and 3b (owner) | 161 of 199 |
+| The same and 2 (owner) | 164 of 199 |
 
 ### Priority-1 rules still open
 
+Open whatever is accepted:
+
 - `skills/bk-build/SKILL.md:27`: the skip for docs-only or trivial changes; a source says the opposite.
-- `skills/bk-db/SKILL.md:18`: use only the connection the project already exposes; no source for that clause.
+- `skills/bk-db/SKILL.md:18`: name the environment and whether the connection reaches production, and use only the connection the project exposes; no source for these clauses.
 - `skills/bk-ops/SKILL.md:33`: never replace a resource that holds data to fix drift; only weaker sources.
 - `skills/bk-perf/SKILL.md:29`: a load test against a shared staging needs a yes; the sources speak of production only.
 - `skills/bk-protocol/SKILL.md:66`: project rules may tighten the security baseline, never loosen it; no source.
 - `skills/bk-research/SKILL.md:31`: redirects, where the kit is looser than the source.
 - `skills/bk-review/SKILL.md:21`: the sizes that call for an independent reviewer (400 lines, 15 files, scores 50-79) were never measured.
+
+Open until the owner decides points 1b, 2 and 3b: `bk-close:20`, `bk-protocol:62`, `bk-protocol:68`, `bk-protocol:69`, `bk-protocol:70`, `bk-protocol:71`, `bk-protocol:72`, `bk-protocol:73`, `bk-protocol:76`, `bk-review:30`.
 
 ## 7. Not verified
 
@@ -343,4 +349,4 @@ Rules traced as the points come into force, counted by script (the cut in point 
 - The local copy of `anthropics/skills` is at `4f3951b050c9`, not at the commit in `upstream/sources.json`; no anchor here comes from it.
 - Source copies were searched in `.md`, `.mdc` and `.toml` files only. "No anchor found" means none in those files, in this repository and in the pages opened, not that none exists.
 - Condition 2 also covers the reference files of each skill. Neither the draft nor this file audits them.
-- The search for anchors was made by three Sonnet agents, split by skill; the main session (Opus) checked their quotes against the files and searched again where they found nothing. An independent Opus agent then reviewed the first version of this file and raised 20 points. Each was checked against the sources: four rules went back to open (`bk-build:15`, `bk-db:18`, `bk-perf:29`, `bk-review:24`), one gained an anchor (`bk-plan:15`), `bk-audit:18` went from reword to keep, and the others corrected a citation, a letter or a reason. Section 6 was rewritten afterwards, at the request of the coordinating session.
+- The search for anchors was made by three Sonnet agents, split by skill; the main session (Opus) checked their quotes against the files and searched again where they found nothing. An independent Opus agent then reviewed the first version of this file and raised 20 points. Each was checked against the sources: four rules went back to open (`bk-build:15`, `bk-db:18`, `bk-perf:29`, `bk-review:24`), one gained an anchor (`bk-plan:15`), `bk-audit:18` went from reword to keep, and the others corrected a citation, a letter or a reason. A second Opus agent read the changed parts and raised 8 points plus smaller ones. After a check against the files, `bk-review:28` went back to open, `bk-review:30` now needs the owner's words, the gaps of `bk-build:15` and `bk-db:18` were widened, C1 got its addition, and points 1 and 3 were split into a part for now and a part for the owner. The text written after that second read was not read again by another agent.
