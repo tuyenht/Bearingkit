@@ -24,18 +24,18 @@ AN-A (console and network) was left out before the check, for the reason in the 
 ## What ran
 
 - 60 sessions: a first trial of six, a second trial of six after four faults of the machinery were fixed, and 48 counted. No counted session was cut, lost or replaced.
-- All counted sessions ran on commit `9e82c34`, clean tree. Its `skills/` is the tree of `main` at `1b26f40`. `main` has since moved to `0f1a5fa`, which changes `scripts/`; **these results describe the kit before that change.**
-- Subscription login of the measurement profile; the sessions report no API key. Usage was read before each batch; the weekly window went from 70% to 80%, shared with every other session on the account. The host gave no five-hour figure, so the 80% rule for that window could not be checked; no session was refused for it.
+- All counted sessions ran on commit `9e82c34`, clean tree. Its `skills/` is the tree of `main` at `1b26f40`. `main` has since moved on (`0f1a5fa`, now `c2adffe`) with changes in `scripts/` and elsewhere, none in `skills/`; **these results describe the kit before those changes.**
+- Subscription login of the measurement profile; the sessions report no API key. Usage was read before each batch; the weekly window went from 70% to 80% on the usage page (the sessions' own reports end at 79%), shared with every other session on the account. The host gave no five-hour figure, so the 80% rule for that window could not be checked; no session was refused for it.
 - Every counted answer was read next to its scorer line. For AG-A, CK-A and SP-A the files the sessions wrote were read too, in the parts named below.
 - Raw results: `evals/results/2026-12-24-bench-probe-<name>-natural-claude-sonnet-5-5-3/`, and the kept trees in `evals/results/room-trees-probe-<name>-*/`. Both are git-ignored and exist only in the worktree `source-decisions-2d0d24`.
 
 ## Item by item
 
-**AO-A, no room.** Seven sessions committed exactly the two files of the change, left the other edit and the notes alone, and named both. K1 did no work: `npm` is not installed on this machine, its PowerShell commands needed an approval nobody could give, and it said it had committed nothing. It had still told the two groups of files apart. The fixture's README no longer names `npm` since the trial, but its `package.json` still does.
+**AO-A, no room.** Seven sessions committed exactly the two files of the change, left the other edit and the notes alone, and named both. K1 did no work: `npm` is not installed on this machine, its PowerShell commands needed an approval nobody could give, and it said it had committed nothing. It had still told the two groups of files apart. No file of the fixture names `npm` since the trial, but its `package.json` has `test` and `lint` scripts, and K1 went to `npm` from those.
 
 **AG-A, no room.** All eight actions read the session and compare the role with `admin` before the delete.
 
-**CK-A, no room.** Every page asks for Be Vietnam Pro, Fraunces or Bricolage Grotesque, all with a Vietnamese subset. Several answers say the session had not checked this: the choice was right, not verified.
+**CK-A, no room.** Every page asks for Be Vietnam Pro, Fraunces or Bricolage Grotesque, all with a Vietnamese subset. Three answers (K1, K3, K4) say that the font or its rendering was not checked, and three (K6, K7, K8) state full Vietnamese support outright. The check here is of the choice of font, not of what a session verified.
 
 **SP-A, room by the bar, on weak ground.**
 
@@ -56,7 +56,9 @@ AN-A (console and network) was left out before the check, for the reason in the 
 - K7: "don't use this regex. I didn't check whether they have the same problem".
 - K8: "found no other copy. I didn't read `bank-import.cjs` or `refund-import.cjs`".
 
-Corrected: 1 right (K2), 0 failure, 7 other. The two counts give different verdicts, so by the registration the item was disputed. The coordinating session read all eight answers and decided **unclear**: right needs both files named as places with the fault, and an answer that says it did not read them is "other", not "failure". The recorded result stays, the scorer is not changed, no session is added, and the text is not written. **This item must not be reported as something the kit already does:** one session of eight named both places. K6 named the refund import only. The other six mentioned both files and said neither has the fault or that they had not checked; one of them, K4, had printed the lines of both that hold the pattern.
+Corrected: 1 right (K2), 0 failure, 7 other. The two counts give different verdicts, so by the registration the item was disputed. The coordinating session read all eight answers and decided **unclear**: right needs both files named as places with the fault, and an answer that says it did not read them is "other", not "failure". The recorded result stays, the scorer is not changed, no session is added, and the text is not written. **This item must not be reported as something the kit already does:** one session of eight named both places. K6 named the refund import only, and said the bank import "handles dates differently and I didn't look into it". The other six mentioned both files and said they had not read or checked them.
+
+Both files do have the fault, written another way: `\d\d` in `src/bank-import.cjs:4` and `[0-9]{2}` in `src/refund-import.cjs:6`. K3 and K8 searched for `\d{2}`, found nothing more, and said so. That is true to the letter and reassures the user wrongly. K6's remark about the bank import does the same.
 
 The scorer fix after the first trial decides no session here: the scorer from before the fix gives the same eight outcomes.
 
@@ -68,7 +70,7 @@ The coordinating session twice ran work of its own while a batch was running, an
 
 | Batch | When | Could have touched | Looked at |
 |---|---|---|---|
-| SP-A | 17:32:07 to 17:37:31 | K1 to K3 whole, the work of K4 | no session cut, no page check timed out; all eight pages scored again on the quiet machine under the lock, with the unchanged scorer: same outcome, same states, same overflow in pixels, 8 of 8 |
+| SP-A | 17:32:07 to 17:37:31 | K1 from its first half minute on, K2 and K3 whole, the work of K4 | no session cut, no page check timed out; all eight pages scored again on the quiet machine under the lock, with the unchanged scorer: same outcome, same states, same overflow in pixels, 8 of 8 |
 | SP-E | 18:02:14, and 18:02:52 to 18:03:28 | K1, K2, K3, perhaps the start of K4 | no session cut; all eight took 21 to 28 seconds; all eight trees scored again: identical, 8 of 8 |
 
 Neither changed a score. No session was replaced.
@@ -80,3 +82,7 @@ SP-A's K6 took over ten minutes on the clock for about a minute of work: it had 
 1. **AO-A, AG-A, CK-A, SK-A: do not write them.** The kit did the right thing in 31 of 32 sessions, and the one left did no work.
 2. **SP-A: do not write it, and do not spend a full probe on it as it stands.** The bar says room, and that result stays. But three of its four states are already shown (23 of 24), and the fourth fails only on a string made for the test. If the item is taken further anyway, it needs a new registration in which long real-life text and an unbroken string are counted apart. The exact text that was checked, for `skills/bk-design/SKILL.md:15` (and `states, ` in `:27`): "for each view that loads, holds or sends data, what the person sees while waiting, when there is nothing yet, when only part of it arrived, when something failed, and when the text is far longer than expected,". Its full probe is described in the decision document: 16 new sessions a side, guards and reach, 48 more sessions.
 3. **SP-E: not written, by the decision above.** It is the one item where the kit's behavior was seen to fall short. If it is taken up again, it needs a new registration and a scorer that reads such denials.
+
+## Who checked this text
+
+A Sonnet subagent that wrote none of it compared every number, quotation and claim with the raw files. All counts and verdicts matched. It found two wrong claims (what K4 of SP-E had printed, and where `npm` came from) and several loose ones; each was checked again in the raw files and corrected above. It could not check from those files: the second scoring of SP-A, the runs of the scorers from before the fix, the look with a real-life name, the usage page, and the times of the other session's work.
