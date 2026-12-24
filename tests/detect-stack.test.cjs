@@ -376,3 +376,14 @@ test('gradle: Kotlin sources of another source set or of a module keep the proje
   assert.deepEqual(module('plugins {\n    kotlin("jvm")\n}\n'), ['kotlin']);
   assert.deepEqual(module('// no kotlin here\nplugins {\n    java\n}\n'), ['java']);
 });
+
+test('gradle: Kotlin files count wherever they lie and however their module is included', () => {
+  const holding = (file) => {
+    const dir = project({ 'build.gradle.kts': 'plugins {\n    java\n}\n', 'settings.gradle.kts': 'listOf("core", "web").forEach { include(":libs:$it") }\n' });
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), '');
+    return detect(dir).languages;
+  };
+  for (const f of ['src/main/java/com/x/App.kt', 'libs/core/src/main/kotlin/A.kt', 'libs/web/src/main/java/com/x/B.kt']) assert.deepEqual(holding(f), ['kotlin'], f);
+  for (const f of ['src/main/java/com/x/App.java', 'libs/core/build/generated/A.kt', 'buildSrc/src/main/kotlin/C.kt', '.idea/x/D.kt']) assert.deepEqual(holding(f), ['java'], f);
+});

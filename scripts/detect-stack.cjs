@@ -175,15 +175,25 @@ function python(dir) {
 const JAVA_PLUGIN = /(?:^[ \t]*|[{;][ \t]*)`?java(?:-library)?`?\s*(?:$|[{};])|\b(?:id\(|apply\(\s*plugin\s*=)\s*"java(?:-library)?"\s*\)/m;
 const uncomment = (text) => text.replace(/^[ \t]*\/\*[^]*?\*\/|\/\*[^"\n]*?\*\/|\/\/.*$/gm, ''); // a comment names no plugin
 
-// Kotlin sources in any source set (src/main/kotlin, src/commonMain/kotlin), of the root or of a module, or a module
-// whose own build script names Kotlin or Android. Modules are the folders beside the script and those settings include, without
-// the build's own code, which is often Kotlin in a Java project.
-function holdsKotlin(dir, code) {
-  const folders = (d) => { try { return fs.readdirSync(path.join(dir, d), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return []; } };
-  const included = [...code.matchAll(/["']:?([\w.-]+(?:[:/][\w.-]+)+)["']/g)].map((m) => m[1].replace(/:/g, '/')).filter((m) => !m.includes('..'));
-  const modules = uniq([...folders('.').filter((m) => !m.startsWith('.')), ...included]).filter((m) => !/^(buildSrc|build-logic)\b/.test(m));
-  return ['.', ...modules].some((m) => folders(`${m}/src`).some((set) => exists(dir, `${m}/src/${set}/kotlin`)))
-    || modules.some((m) => ['build.gradle.kts', 'build.gradle'].some((f) => /kotlin|android/i.test(uncomment(readText(dir, `${m}/${f}`) || ''))));
+// A Kotlin file or source folder anywhere below the root, or a module whose own build script names Kotlin or Android;
+// a script may include its modules in a loop, so the tree is read, not the script. Build output and the build's own
+// code, which is often Kotlin in a Java project, are left out. Nearest folders first, up to `entries` names.
+const GRADLE_SKIP = new Set(['node_modules', 'build', 'buildSrc', 'build-logic']);
+function holdsKotlin(root, entries = 20000) {
+  let seen = 0;
+  const queue = [root];
+  for (const dir of queue) {
+    let list;
+    try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const e of list) {
+      if (++seen > entries) return false;
+      if (e.isDirectory()) {
+        if (e.name === 'kotlin' && path.basename(path.dirname(dir)) === 'src') return true;
+        if (!e.name.startsWith('.') && !GRADLE_SKIP.has(e.name)) queue.push(path.join(dir, e.name));
+      } else if (e.name.endsWith('.kt') || (dir !== root && /^build\.gradle(\.kts)?$/.test(e.name) && /kotlin|android/i.test(uncomment(readText(dir, e.name) || '')))) return true;
+    }
+  }
+  return false;
 }
 
 function gradle(dir) {
@@ -191,7 +201,7 @@ function gradle(dir) {
   if (!files.length) return null;
   const text = files.map((f) => readText(dir, f)).join('\n');
   const code = uncomment(text);
-  const kotlin = files.some((f) => f.endsWith('.kts')) ? /kotlin|android/i.test(code) || !JAVA_PLUGIN.test(code) || holdsKotlin(dir, code) : /kotlin\(|org\.jetbrains\.kotlin/.test(text);
+  const kotlin = files.some((f) => f.endsWith('.kts')) ? /kotlin|android/i.test(code) || !JAVA_PLUGIN.test(code) || holdsKotlin(dir) : /kotlin\(|org\.jetbrains\.kotlin/.test(text);
   const frameworks = [];
   if (/com\.android/.test(text)) frameworks.push({ name: 'android', label: 'Android', major: null });
   if (/(?<!docker-)compose/.test(text)) frameworks.push({ name: 'compose', label: 'Compose', major: null });
