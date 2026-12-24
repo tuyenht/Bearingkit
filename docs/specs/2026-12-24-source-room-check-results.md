@@ -27,7 +27,7 @@ AN-A (console and network) was left out before the check, for the reason in the 
 - All counted sessions ran on commit `9e82c34`, clean tree. Its `skills/` is the tree of `main` at `1b26f40`. `main` has since moved on (`0f1a5fa`, now `c2adffe`) with changes in `scripts/` and elsewhere, none in `skills/`; **these results describe the kit before those changes.**
 - Subscription login of the measurement profile; the sessions report no API key. Usage was read before each batch; the weekly window went from 70% to 80% on the usage page (the sessions' own reports end at 79%), shared with every other session on the account. The host gave no five-hour figure, so the 80% rule for that window could not be checked; no session was refused for it.
 - Every counted answer was read next to its scorer line. For AG-A, CK-A and SP-A the files the sessions wrote were read too, in the parts named below.
-- Raw results: `evals/results/2026-12-24-bench-probe-<name>-natural-claude-sonnet-5-5-3/`, and the kept trees in `evals/results/room-trees-probe-<name>-*/`. Both are git-ignored. All 36 folders are in the worktree `source-decisions-2d0d24` and, as a copy, in `C:/Projects/Bearingkit/evals/results/`; the two were compared file by file and are the same. The folder `rescore/` was added later and is only in the worktree.
+- Raw results: `evals/results/2026-12-24-bench-probe-<name>-natural-claude-sonnet-5-5-3/`, and the kept trees in `evals/results/room-trees-probe-<name>-*/`. Both are git-ignored. All 36 folders are in the worktree `source-decisions-2d0d24` and, as a copy, in `C:/Projects/Bearingkit/evals/results/`; the two were compared file by file and are the same. The folder `rescore/` was added later and copied the same way.
 
 ## Item by item
 
