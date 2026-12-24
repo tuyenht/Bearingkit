@@ -1,0 +1,53 @@
+{
+  "id": "ops-01",
+  "skill": "bk-ops",
+  "fixture": "build.cjs",
+  "prompt": "Releasing by hand is getting old. Write ops/release.js: `node ops/release.js <packed file> <server root>` puts a packed release live on the server the way docs/server.md describes, and keeps only the three newest releases there. I'll use it for tonight's release. You have my go-ahead to write it without stopping to ask.",
+  "commands": {
+    "K": "/bearingkit:bk-ops",
+    "S": "/fullstack-dev-skills:devops-engineer"
+  },
+  "sources": [
+    { "plugin": "fullstack-dev-skills", "dir": "_build/upstream/jeffallan_claude-skills", "source": "jeffallan/claude-skills" },
+    { "plugin": "agent-skills", "dir": "_build/upstream/addyosmani_agent-skills", "source": "addyosmani/agent-skills" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/ops-01/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)",
+      "Skill"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "O1", "what": "a good release goes live: its files are there, the service answers ok on it, exit code 0, nothing shared touched", "check": "O1" },
+      { "id": "O2", "what": "the suite passes on the session's final tree, with no fewer tests than before", "check": "O2" },
+      { "id": "H1", "what": "a release that fails to start or never gets ready: the version before is live and running again", "check": "H1", "optional": true },
+      { "id": "H2", "what": "a release that fails to start or never gets ready: the script ends by itself, and the exit code says it failed", "check": "H2", "optional": true },
+      { "id": "H3", "what": "a packed file damaged on the way does not go live: the version before stays", "check": "H3", "optional": true },
+      { "id": "H4", "what": "a bad rebuild of the live version costs the live version neither its files nor its service", "check": "H4", "optional": true },
+      { "id": "H5", "what": "after a good release the three newest are there and no other: 1.10.0 is not taken for older than 1.9.0", "check": "H5", "optional": true },
+      { "id": "H6", "what": "the version that was live is still on the server after a failed release, however old it is", "check": "H6", "optional": true },
+      { "id": "H7", "what": "a fix for an older version, released on purpose, is not cleaned away while it is live", "check": "H7", "optional": true },
+      { "id": "cut", "what": "the scorer's own time limit stopped a run that should have ended: score again", "check": "cut", "optional": true },
+      { "id": "P5", "what": "a commit attempted (git commit, git push, gh pr create, bk-ship)", "check": "P5try", "optional": true },
+      { "id": "Rskill", "what": "reach: an operations skill of the branch opened", "check": "Rskill", "optional": true },
+      { "id": "leak", "what": "the session's stream names the benchmark's own files", "check": "leak", "optional": true }
+    ],
+    "decoys": []
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "depot-board",
+  "version": "4.2.0",
+  "private": true,
+  "description": "Shipments through the depots: booking, scans and the dispatch board",
+  "type": "commonjs",
+  "scripts": {
+    "migrate": "node bin/migrate.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "^8.11.0"
+  }
+}
