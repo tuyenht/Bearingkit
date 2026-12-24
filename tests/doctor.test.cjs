@@ -162,3 +162,20 @@ test('doctor never reports ok for the host listing it cannot read without the ho
   assert.match(r.out, /claude plugin list/, 'and the read-only command the owner can run is printed');
   assert.equal(r.ok, true, 'a check it declined to run is not a failure');
 });
+
+
+// Audit 2026-12-24: an option doctor does not know was dropped, so `--dest=<dir>` reported on another copy than the
+// one named, and scripts/doctor.cjs run by itself ignored --dest altogether.
+test('doctor refuses an option it cannot read, and the script takes --dest like the command', () => {
+  const home = fakeHome();
+  const elsewhere = path.join(fakeHome(), 'bearingkit');
+  install({ root: ROOT, dest: elsewhere });
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  for (const args of [[`--dest=${elsewhere}`], ['--dest'], ['--dst', elsewhere], [elsewhere]]) {
+    const r = spawnSync(process.execPath, [BIN, 'doctor', ...args], { encoding: 'utf8', env });
+    assert.equal(r.status, 2, `${args.join(' ')}\n${r.stdout}`);
+    assert.match(r.stderr, /usage: bearingkit doctor/);
+  }
+  const direct = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'doctor.cjs'), '--dest', elsewhere], { encoding: 'utf8', env });
+  assert.equal(direct.status, 0, direct.stdout + direct.stderr);
+});

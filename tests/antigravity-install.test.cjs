@@ -52,7 +52,6 @@ test('parseArgs keeps the command after --dry-run, which takes no value', () => 
   assert.deepEqual(parseArgs(['install', '--dest', 'x', '--dry-run']), { _: ['install'], dest: 'x', 'dry-run': true });
 });
 
-
 // Audit 2026-12-24. On Node 25.3 for Windows fs.rmSync does nothing, and reports nothing, on a path with non-ASCII
 // characters: uninstall said "removed" and left the copy, and a refresh kept the files of the older one.
 test('a copy at a path with non-ASCII characters is refreshed and removed like any other', () => {
@@ -105,4 +104,27 @@ test('a removal that stops part way keeps the marker, so the next install or uni
   } finally { fs.rmdirSync = real; fs.rmSync = realRm; }
   install({ root, dest });
   assert.equal(uninstall({ dest }).reason, 'removed');
+});
+
+// `--dest=<dir>` was read as an unknown flag and dropped, so install wrote into, and uninstall removed, the default
+// copy under ~/.gemini; `--dest` with no value made a folder named "true"; `--dryrun` ran for real.
+test('the command line refuses an option it does not know or that lacks its value, before any write', () => {
+  const { spawnSync } = require('node:child_process');
+  const BIN = path.join(__dirname, '..', 'bin', 'bearingkit.cjs');
+  const home = tmpdir('bk-home-');
+  const cwd = tmpdir('bk-cwd-');
+  const run = (...args) => spawnSync(process.execPath, [BIN, 'antigravity', ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } });
+  const copy = path.join(home, '.gemini', 'config', 'plugins', 'bearingkit');
+  const x = path.join(cwd, 'x');
+  for (const args of [['install', `--dest=${x}`], ['install', '--dest'], ['install', '--dest', '--dry-run'], ['install', x], ['install', '--dryrun']]) {
+    const r = run(...args);
+    assert.equal(r.status, 2, `${args.join(' ')}\n${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /usage: bearingkit antigravity/);
+  }
+  assert.deepEqual([fs.readdirSync(home), fs.readdirSync(cwd)], [[], []], 'nothing written');
+  install({ root: fakeKit(), dest: copy });
+  for (const args of [['uninstall', `--dest=${x}`], ['uninstall', '--dryrun']]) {
+    assert.equal(run(...args).status, 2, args.join(' '));
+    assert.ok(fs.existsSync(path.join(copy, MARKER)), `${args.join(' ')} left the default copy alone`);
+  }
 });

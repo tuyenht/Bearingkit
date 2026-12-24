@@ -114,7 +114,9 @@ function uninstall(opts = {}) {
 
 function cli(argv) {
   const args = parseArgs(argv);
-  const cmd = args._[0];
+  // A word this does not know, or --dest without a folder, stops here: run anyway, it would act on the default copy.
+  const known = Object.keys(args).every((k) => ['_', 'dest', 'dry-run'].includes(k));
+  const cmd = known && args._.length === 1 && args.dest !== true && args.dest !== '' ? args._[0] : null;
   const opts = { dest: args.dest ? path.resolve(String(args.dest)) : undefined, dryRun: Boolean(args['dry-run']), log: (l) => process.stdout.write(l + '\n') };
   if (cmd === 'install') { const r = install(opts); process.stdout.write(`${r.dryRun ? 'dry run: ' : ''}bearingkit copied for Antigravity at ${r.dest}\n`); return; }
   if (cmd === 'uninstall') { uninstall(opts); return; }

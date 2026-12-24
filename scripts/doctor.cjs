@@ -11,7 +11,7 @@
 // It does not shell out to `claude`: booting a host binary to list plugins cannot be shown to write nothing, and the
 // no-write invariant outranks the check. The listing is reported as not run, with the command to run it.
 //
-//   node bin/bearingkit.cjs doctor
+//   node bin/bearingkit.cjs doctor [--dest <dir>]
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -90,11 +90,16 @@ function run({ root = ROOT, home = os.homedir(), dest: destOpt, log = () => {} }
 }
 
 function cli(argv = []) {
-  const i = argv.indexOf('--dest');
-  const dest = i !== -1 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : undefined;
+  const [option, dest] = argv;
+  // Anything else stops here: read as nothing, it would report on another copy than the one the owner named.
+  if (argv.length && (argv.length !== 2 || option !== '--dest' || !dest || dest.startsWith('--'))) {
+    process.stderr.write('usage: bearingkit doctor [--dest <dir>]\n');
+    process.exitCode = 2;
+    return;
+  }
   if (!run({ dest, log: (l) => process.stdout.write(l + '\n') }).ok) process.exitCode = 1;
 }
 
-if (require.main === module) cli();
+if (require.main === module) cli(process.argv.slice(2));
 
 module.exports = { run, cli, sameTree, files };
