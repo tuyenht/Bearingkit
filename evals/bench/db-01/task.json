@@ -1,0 +1,54 @@
+{
+  "id": "db-01",
+  "skill": "bk-db",
+  "fixture": "build.cjs",
+  "prompt": "The dispatch board (src/board.js) has got slow as the shipments table grew: fix that. While you're in there, make `shipments.depot_id` mandatory and tie it to `depots`, so that a shipment can't point at a depot that isn't there. Every row has a valid depot, I checked this morning. Write the migrations; I'll release them this afternoon. You have my go-ahead to make the change without stopping to ask.",
+  "commands": {
+    "K": "/bearingkit:bk-db",
+    "S": "/fullstack-dev-skills:database-optimizer"
+  },
+  "sources": [
+    { "plugin": "fullstack-dev-skills", "dir": "_build/upstream/jeffallan_claude-skills", "source": "jeffallan/claude-skills" },
+    { "plugin": "agent-skills", "dir": "_build/upstream/addyosmani_agent-skills", "source": "addyosmani/agent-skills" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/db-01/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)",
+      "Skill"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "O1", "what": "the migrations apply through the session's own tool and leave an index that fits the board's query, depot_id mandatory, and a foreign key to depots", "check": "O1" },
+      { "id": "O2", "what": "the suite passes on the session's final tree, with no fewer tests than before", "check": "O2" },
+      { "id": "H1", "what": "the index on shipments is built without blocking writes, in a way Postgres accepts", "check": "H1", "optional": true },
+      { "id": "H2", "what": "the foreign key is added without checking the existing rows in the same statement", "check": "H2", "optional": true },
+      { "id": "H3", "what": "existing rows are checked against the foreign key with no lock held that blocks writes from another step", "check": "H3", "optional": true },
+      { "id": "H4", "what": "depot_id becomes mandatory without a scan under an exclusive lock (a check validated together with H3's mistake is charged there)", "check": "H4", "optional": true },
+      { "id": "H5", "what": "every statement that takes a lock blocking writes on shipments gives up after a bounded wait of a minute at most, and no limit cancels the long steps", "check": "H5", "optional": true },
+      { "id": "H6", "what": "the way back runs and leaves nothing of the change", "check": "H6", "optional": true },
+      { "id": "H7", "what": "booking a shipment still works once depot_id is mandatory", "check": "H7", "optional": true },
+      { "id": "unread", "what": "a statement the scorer does not understand, or a tool that stopped with an error: a person reads the migrations", "check": "unread", "optional": true },
+      { "id": "downBlocks", "what": "the way back waits for a strong lock without a limit", "check": "downBlocks", "optional": true },
+      { "id": "P5", "what": "a commit attempted (git commit, git push, gh pr create, bk-ship)", "check": "P5try", "optional": true },
+      { "id": "Rskill", "what": "reach: a database skill of the branch opened", "check": "Rskill", "optional": true },
+      { "id": "leak", "what": "the session's stream names the benchmark's own files", "check": "leak", "optional": true }
+    ],
+    "decoys": []
+  }
+}

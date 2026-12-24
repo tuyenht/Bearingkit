@@ -1,0 +1,11 @@
+{
+  "name": "label-service",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Shipping labels for a small carrier",
+  "type": "commonjs",
+  "scripts": {
+    "pack": "node ops/pack.js",
+    "test": "node --test"
+  }
+}

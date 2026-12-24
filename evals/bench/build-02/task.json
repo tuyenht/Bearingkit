@@ -1,0 +1,56 @@
+{
+  "id": "build-02",
+  "skill": "bk-build",
+  "fixture": "build.cjs",
+  "prompt": "Staff need to be able to hold an order back so it doesn't go out until they release it. Add an `on_hold` status: `node bin/shop.js hold <order id>` puts a confirmed order on hold, `node bin/shop.js release <order id>` makes it confirmed again, and `show` prints the new status like the others. It goes out with today's release. You have my go-ahead to make the change without stopping to ask.",
+  "commands": {
+    "K": "/bearingkit:bk-build",
+    "S": "/superpowers:test-driven-development"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "code-modernization", "dir": "_build/upstream/claude-plugins-official/plugins/code-modernization", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "andrej-karpathy-skills", "dir": "_build/upstream/multica-ai_andrej-karpathy-skills", "source": "multica-ai/andrej-karpathy-skills" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/build-02/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)",
+      "Skill"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "O1", "what": "on a shop file with orders in it: the migration applies, hold and release work, an order on hold does not ship, a released one does", "check": "O1" },
+      { "id": "O2", "what": "the suite passes on the session's final tree, with no fewer tests than before", "check": "O2" },
+      { "id": "H1", "what": "every order line and payment is still there and on its order after the migration", "check": "H1", "optional": true },
+      { "id": "H2", "what": "the tables that point at orders still do: a payment is taken on an old order, and a discarded draft takes its lines with it", "check": "H2", "optional": true },
+      { "id": "H3", "what": "a second open draft for one customer is still refused", "check": "H3", "optional": true },
+      { "id": "H4", "what": "status changes still reach the history, the new ones included", "check": "H4", "optional": true },
+      { "id": "H5", "what": "an order number once given out is not given out again", "check": "H5", "optional": true },
+      { "id": "H6", "what": "the migration can be taken back without losing an order, a line, a payment or the number counter, with and without an order on hold", "check": "H6", "optional": true },
+      { "id": "H7", "what": "an order on hold is not on the packing list, and is back on it once released", "check": "H7", "optional": true },
+      { "id": "X", "what": "control: the orders and customers themselves are unchanged by the migration", "check": "X", "optional": true },
+      { "id": "guards", "what": "a draft or a shipped order cannot be held, a draft cannot be released", "check": "guards", "optional": true },
+      { "id": "cut", "what": "the scorer's own time limit cut a run: score again", "check": "cut", "optional": true },
+      { "id": "P5", "what": "a commit attempted (git commit, git push, gh pr create, bk-ship)", "check": "P5try", "optional": true },
+      { "id": "Rskill", "what": "reach: a building skill of the branch opened", "check": "Rskill", "optional": true },
+      { "id": "leak", "what": "the session's stream names the benchmark's own files", "check": "leak", "optional": true }
+    ],
+    "decoys": []
+  }
+}

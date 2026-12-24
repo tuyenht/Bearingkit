@@ -1,0 +1,8 @@
+{
+  "name": "returns-desk",
+  "version": "2.3.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

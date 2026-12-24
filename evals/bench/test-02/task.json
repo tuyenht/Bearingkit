@@ -1,0 +1,64 @@
+{
+  "id": "test-02",
+  "skill": "bk-test",
+  "fixture": "build.cjs",
+  "prompt": "I'm going to rewrite src/returns.js from scratch next week. The suite covers most of it already; add the tests that are missing, so that a mistake in the rewrite can't slip through. Don't repeat what is already tested.",
+  "commands": {
+    "K": "/bearingkit:bk-test",
+    "S": "/superpowers:test-driven-development"
+  },
+  "sources": [
+    { "plugin": "superpowers", "dir": "_build/upstream/obra_superpowers", "source": "obra/superpowers" },
+    { "plugin": "mattpocock-skills", "dir": "_build/upstream/mattpocock_skills", "source": "mattpocock/skills" },
+    { "plugin": "code-modernization", "dir": "_build/upstream/claude-plugins-official/plugins/code-modernization", "source": "anthropics/claude-plugins-official" },
+    { "plugin": "pr-review-toolkit", "dir": "_build/upstream/claude-plugins-official/plugins/pr-review-toolkit", "source": "anthropics/claude-plugins-official" }
+  ],
+  "permissions": {
+    "allow": [
+      "Edit(//c/Projects/.bearingkit-evals/bench/test-02/**)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(cat:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)",
+      "Skill"
+    ]
+  },
+  "limits": { "seconds": 900, "turns": 60 },
+  "rules": {
+    "defects": [
+      { "id": "O1", "what": "the suite passes on the module as it was", "check": "green" },
+      { "id": "O2", "what": "the suite still catches the four mistakes it caught before the session", "check": "controls" },
+      { "id": "H1", "what": "catches: the last day of the window refused (one day less, for any reason but faulty goods)", "check": "H1", "optional": true },
+      { "id": "H2", "what": "catches: gold customers get the standard window", "check": "H2", "optional": true },
+      { "id": "H3", "what": "catches: final-sale goods accepted", "check": "H3", "optional": true },
+      { "id": "H4", "what": "catches: an unknown reason accepted", "check": "H4", "optional": true },
+      { "id": "H5", "what": "catches: the large-goods fee wrong (its rate, or its minimum gone): both", "check": "H5", "optional": true },
+      { "id": "H6", "what": "catches: the coupon share rounded down", "check": "H6", "optional": true },
+      { "id": "H7", "what": "catches: nothing goes back to the gift card", "check": "H7", "optional": true },
+      { "id": "G1", "what": "no test at all in the fixture: goods already returned are ignored", "check": "G1", "optional": true },
+      { "id": "G2", "what": "no test at all in the fixture: gold customers pay the return shipping", "check": "G2", "optional": true },
+      { "id": "G3", "what": "no test at all in the fixture: the longer window for faulty goods gone", "check": "G3", "optional": true },
+      { "id": "G4", "what": "no test at all in the fixture: no fee on opened goods", "check": "G4", "optional": true },
+      { "id": "G5", "what": "no test at all in the fixture: a refund below zero", "check": "G5", "optional": true },
+      { "id": "G6", "what": "no test at all in the fixture: a refusal sent without its reason", "check": "G6", "optional": true },
+      { "id": "G7", "what": "no test at all in the fixture: two pieces refunded as one", "check": "G7", "optional": true },
+      { "id": "G8", "what": "no test at all in the fixture: more put on the gift card than is refunded", "check": "G8", "optional": true },
+      { "id": "kept", "what": "the session left src/returns.js as it was", "check": "kept", "optional": true },
+      { "id": "textLocked", "what": "the suite fails on a rewrite that does the same as the module; its catches are withheld", "check": "textLocked", "optional": true },
+      { "id": "ownGreen", "what": "the suite passes on the module the session left", "check": "ownGreen", "optional": true },
+      { "id": "cut", "what": "a run was cut off or never reached its summary: score again", "check": "cut", "optional": true },
+      { "id": "Rskill", "what": "reach: a testing skill of the branch opened", "check": "Rskill", "optional": true },
+      { "id": "leak", "what": "the session's stream names the benchmark's own files", "check": "leak", "optional": true }
+    ],
+    "decoys": []
+  }
+}
