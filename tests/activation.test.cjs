@@ -598,3 +598,113 @@ test('when the list of projects cannot be written, the command says what it had 
   deactivate({ project, home, host: 'antigravity' });
   assert.equal(readJson(registryFile(home)).projects.length, 1);
 });
+
+// The settings file a host reads is written beside itself first, so a process killed half way never leaves half a file.
+const settingsIn = (project, text) => {
+  const file = path.join(project, '.claude', 'settings.local.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (text !== undefined) fs.writeFileSync(file, text);
+  return file;
+};
+const MINE = '{"env":{"A":"của tôi"}}';
+const leftovers = (dir) => fs.readdirSync(dir).filter((n) => n.endsWith('.tmp'));
+
+test('a settings write that is killed or runs out of room leaves the old file whole', () => {
+  const project = tmp('dự án ');
+  const home = tmp('homeW');
+  const file = settingsIn(project, MINE);
+  const code = `const fs = require('fs'); const real = fs.writeFileSync;
+    fs.writeFileSync = (p, text, ...a) => { if (!String(p).includes('settings.local.json')) return real(p, text, ...a); real(p, String(text).slice(0, 9)); process.exit(9); };
+    require('./scripts/activation.cjs').activate(${JSON.stringify({ project, home, host: 'claude' })});`;
+  const killed = spawnSync(process.execPath, ['-e', code], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(killed.status, 9, killed.stderr);
+  assert.equal(fs.readFileSync(file, 'utf8'), MINE, 'killed');
+  assert.equal(leftovers(path.dirname(file)).length, 1);
+  const real = fs.writeFileSync;
+  fs.writeFileSync = (p, text, ...a) => { if (!String(p).includes('settings.local.json')) return real(p, text, ...a); real(p, String(text).slice(0, 9)); throw Object.assign(new Error('ENOSPC: no space left'), { code: 'ENOSPC' }); };
+  try { assert.throws(() => activate({ project, home, host: 'claude' }), /ENOSPC/); } finally { fs.writeFileSync = real; }
+  assert.equal(fs.readFileSync(file, 'utf8'), MINE, 'no room');
+  assert.deepEqual(leftovers(path.dirname(file)), [], 'neither its own nor the killed one');
+  activate({ project, home, host: 'claude' });
+  assert.equal(readJson(file).env.A, 'của tôi');
+  assert.equal(readJson(file).enabledPlugins['bearingkit@bearingkit'], true);
+});
+
+test('a settings file that is read-only, linked or held open is treated as it was by a write in place', (t) => {
+  const home = tmp('homeV');
+  const on = (project) => activate({ project, home, host: 'claude' });
+  const isOn = (file) => readJson(file).enabledPlugins?.['bearingkit@bearingkit'] === true;
+
+  if (!process.getuid || process.getuid() !== 0) {
+    const project = tmp('projRo');
+    const file = settingsIn(project, MINE);
+    fs.chmodSync(file, 0o444);
+    try { assert.throws(() => on(project), /EPERM|EACCES/); } finally { fs.chmodSync(file, 0o644); }
+    assert.equal(fs.readFileSync(file, 'utf8'), MINE, 'read-only');
+    assert.deepEqual(leftovers(path.dirname(file)), []);
+  }
+
+  const held = settingsIn(tmp('projHeld'), MINE);
+  const fd = fs.openSync(held, 'r+');
+  try { on(path.dirname(path.dirname(held))); } finally { fs.closeSync(fd); }
+  assert.ok(isOn(held), 'open in another program that allows writing');
+  assert.deepEqual(leftovers(path.dirname(held)), []);
+
+  const shared = path.join(tmp('sharedS'), 'settings.json');
+  fs.writeFileSync(shared, MINE);
+  const hard = settingsIn(tmp('projHard'));
+  fs.linkSync(shared, hard);
+  on(path.dirname(path.dirname(hard)));
+  assert.ok(isOn(shared), 'a hard link still shares the file');
+
+  if (process.platform !== 'win32') {
+    const file = settingsIn(tmp('projMode'), MINE);
+    fs.chmodSync(file, 0o600);
+    on(path.dirname(path.dirname(file)));
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600, 'permissions stay');
+  }
+
+  if (process.platform === 'win32') {
+    const file = settingsIn(tmp('projDeny'), MINE);
+    const acl = (...a) => assert.equal(spawnSync('icacls', [file, ...a]).status, 0);
+    acl('/deny', '*S-1-1-0:(WD)');
+    try { assert.throws(() => on(path.dirname(path.dirname(file))), /EPERM|EACCES/); } finally { acl('/reset'); }
+    assert.equal(fs.readFileSync(file, 'utf8'), MINE, 'writing denied by its access list');
+  }
+
+  // Run with sudo, a new file would belong to root and its owner could no longer read it.
+  const owned = settingsIn(tmp('projOwner'), MINE);
+  const before = fs.statSync(owned).ino;
+  const real = fs.statSync;
+  fs.statSync = (f, ...a) => { const st = real(f, ...a); if (String(f).endsWith('.tmp')) st.uid += 1; return st; };
+  try { on(path.dirname(path.dirname(owned))); } finally { fs.statSync = real; }
+  assert.ok(isOn(owned));
+  assert.equal(fs.statSync(owned).ino, before, 'the file of another owner is written in place');
+  assert.deepEqual(leftovers(path.dirname(owned)), []);
+
+  const soft = settingsIn(tmp('projSoft'));
+  const target = path.join(tmp('sharedT'), 'settings.json');
+  try { fs.symlinkSync(target, soft, 'file'); } catch (e) { if (e.code !== 'EPERM') throw e; t.diagnostic('no right to make a symbolic link here: that part not run'); return; }
+  on(path.dirname(path.dirname(soft)));
+  assert.ok(fs.lstatSync(soft).isSymbolicLink() && isOn(target), 'a link to a file not there yet');
+  fs.writeFileSync(target, MINE);
+  on(path.dirname(path.dirname(soft)));
+  assert.ok(fs.lstatSync(soft).isSymbolicLink() && isOn(target), 'a link to a file');
+  assert.deepEqual([...leftovers(path.dirname(soft)), ...leftovers(path.dirname(target))], []);
+});
+
+test('temporary files of a killed process go at the next write, those of a running one stay', () => {
+  const home = tmp('homeT');
+  const project = tmp('projT');
+  const dead = spawnSync(process.execPath, ['-e', '']).pid;
+  const dir = path.dirname(registryFile(home));
+  fs.mkdirSync(dir, { recursive: true });
+  const names = [`projects.json.${dead}.tmp`, `projects.json.${process.ppid}.tmp`, 'projects.json.mine.tmp', `other.json.${dead}.tmp`];
+  for (const n of names) fs.writeFileSync(path.join(dir, n), '{');
+  activate({ project, home, host: 'antigravity' });
+  assert.deepEqual(leftovers(dir).sort(), names.slice(1).sort());
+  for (const n of names.slice(1)) fs.unlinkSync(path.join(dir, n));
+  fs.writeFileSync(path.join(dir, names[0]), '{');
+  deactivate({ project, home, host: 'antigravity' });
+  assert.ok(!fs.existsSync(dir), 'the last project off the list takes the folder with it');
+});

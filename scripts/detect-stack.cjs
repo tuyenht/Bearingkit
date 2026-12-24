@@ -175,22 +175,23 @@ function python(dir) {
 const JAVA_PLUGIN = /(?:^[ \t]*|[{;][ \t]*)`?java(?:-library)?`?\s*(?:$|[{};])|\b(?:id\(|apply\(\s*plugin\s*=)\s*"java(?:-library)?"\s*\)/m;
 const uncomment = (text) => text.replace(/^[ \t]*\/\*[^]*?\*\/|\/\*[^"\n]*?\*\/|\/\/.*$/gm, ''); // a comment names no plugin
 
-// A Kotlin file or source folder anywhere below the root, or a module whose own build script names Kotlin or Android;
+// A `src/<set>/kotlin` folder or a Kotlin file under `src/<set>/java`, anywhere below the root, or a module whose own build script names Kotlin or Android;
 // a script may include its modules in a loop, so the tree is read, not the script. Build output and the build's own
 // code, which is often Kotlin in a Java project, are left out. Nearest folders first, up to `entries` names.
 const GRADLE_SKIP = new Set(['node_modules', 'build', 'buildSrc', 'build-logic']);
 function holdsKotlin(root, entries = 20000) {
   let seen = 0;
-  const queue = [root];
-  for (const dir of queue) {
+  const queue = [{ dir: root, rel: [], source: false }];
+  for (const { dir, rel, source } of queue) {
     let list;
     try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
     for (const e of list) {
       if (++seen > entries) return false;
       if (e.isDirectory()) {
-        if (e.name === 'kotlin' && path.basename(path.dirname(dir)) === 'src') return true;
-        if (!e.name.startsWith('.') && !GRADLE_SKIP.has(e.name)) queue.push(path.join(dir, e.name));
-      } else if (e.name.endsWith('.kt') || (dir !== root && /^build\.gradle(\.kts)?$/.test(e.name) && /kotlin|android/i.test(uncomment(readText(dir, e.name) || '')))) return true;
+        const inSet = rel.at(-2) === 'src';
+        if (inSet && e.name === 'kotlin') return true;
+        if (!e.name.startsWith('.') && !GRADLE_SKIP.has(e.name)) queue.push({ dir: path.join(dir, e.name), rel: [rel.at(-1), e.name], source: source || (inSet && e.name === 'java') });
+      } else if ((source && e.name.endsWith('.kt')) || (dir !== root && /^build\.gradle(\.kts)?$/.test(e.name) && /kotlin|android/i.test(uncomment(readText(dir, e.name) || '')))) return true;
     }
   }
   return false;

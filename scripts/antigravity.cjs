@@ -63,8 +63,9 @@ function removeCopy(dest) {
   if (fs.lstatSync(dest).isDirectory()) for (const name of [...fs.readdirSync(dest).filter((n) => !LAST.includes(n)), ...LAST]) removeTree(path.join(dest, name));
   removeTree(dest);
 }
+const samePath = (a, b) => path.relative(path.resolve(a), path.resolve(b)) === ''; // on Windows whatever the letter case
 const isOwn = (dest, kitPath = defaultDest()) => fs.existsSync(path.join(dest, MARKER))
-  || (path.resolve(dest) === path.resolve(kitPath) && fs.lstatSync(dest).isDirectory() && fs.readdirSync(dest).length === 0);
+  || (samePath(dest, kitPath) && fs.lstatSync(dest).isDirectory() && fs.readdirSync(dest).length === 0);
 
 // The copy is composed from the checkout: the Antigravity manifest, every skill folder (files dereferenced), and the
 // protocol as an always-on rule. hooks.json is not written; the eval driver adds its own when a run is armed.

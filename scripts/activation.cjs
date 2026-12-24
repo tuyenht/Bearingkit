@@ -51,16 +51,55 @@ const readHostFile = (file) => {
   if (typeof doc !== 'object' || Array.isArray(doc)) throw new Error(`${file} is not a JSON object at its root; fix or move it, the kit will not overwrite it`);
   return doc;
 };
-const writeJson = (file, value) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n'); };
 // Not rmSync: on Node 25.3 for Windows it leaves a file whose path holds non-ASCII characters in place, silently.
 const removeFile = (file) => { try { fs.unlinkSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; } };
 const isEmpty = (o) => o && typeof o === 'object' && Object.keys(o).length === 0;
+
+// A write goes to `<file>.<pid>.tmp` first. Those of a process that was killed are cleared by the next one.
+const tmpOf = (file) => `${file}.${process.pid}.tmp`;
+const running = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code !== 'ESRCH'; } };
+function dropStaleTmp(file) {
+  let names = [];
+  try { names = fs.readdirSync(path.dirname(file)); } catch { /* no folder yet */ }
+  for (const n of names) {
+    const pid = n.startsWith(`${path.basename(file)}.`) && /^\.(\d+)\.tmp$/.exec(n.slice(path.basename(file).length));
+    if (pid && !running(Number(pid[1]))) try { removeFile(path.join(path.dirname(file), n)); } catch { /* held: next time */ }
+  }
+}
+
+// The new text is renamed over the old, so a process killed half way leaves the old file whole. A file that cannot be
+// opened for writing is refused, as before. It is written in place, as before, when a new file could not stand in for
+// it: it has a second name (hard link) or another owner, it is a link to a file not there yet, another program holds
+// it open, or its folder takes no new file. An access list of its own on Windows is not carried over: Node reads none.
+function writeJson(file, value) {
+  const text = JSON.stringify(value, null, 2) + '\n';
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const inPlace = () => fs.writeFileSync(file, text);
+  let at = file;
+  if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) { try { at = fs.realpathSync.native(file); } catch { return inPlace(); } }
+  const old = fs.statSync(at, { throwIfNoEntry: false });
+  if (old?.nlink > 1) return inPlace();
+  if (old) fs.closeSync(fs.openSync(at, 'r+'));
+  dropStaleTmp(at);
+  const mode = old ? old.mode & 0o777 : 0o666;
+  try {
+    fs.writeFileSync(tmpOf(at), text, { mode });
+    const made = fs.statSync(tmpOf(at));
+    if (old && (made.uid !== old.uid || made.gid !== old.gid)) return inPlace();
+    if (old) fs.chmodSync(tmpOf(at), mode);
+    fs.renameSync(tmpOf(at), at);
+  } catch (e) {
+    if (!['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
+    inPlace();
+  } finally { try { removeFile(tmpOf(at)); } catch { /* held: next time */ } }
+}
 
 // A file left holding nothing but what the kit had put in it goes away again, and so does the folder made for it; a
 // file that still holds someone else's settings stays and keeps them.
 function writeOrRemove(file, value) {
   if (isEmpty(value)) {
     removeFile(file);
+    dropStaleTmp(file);
     const dir = path.dirname(file);
     try { if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir); } catch { /* someone else's folder */ }
     return;
@@ -78,13 +117,14 @@ function readRegistry(home) {
   return { file, projects: doc.projects };
 }
 function writeRegistry(file, projects) {
+  dropStaleTmp(file);
   if (!projects.length) {
     removeFile(file);
     try { fs.rmdirSync(path.dirname(file)); } catch { /* not empty, or gone */ }
     return;
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
+  const tmp = tmpOf(file);
   fs.writeFileSync(tmp, JSON.stringify({ projects }, null, 2) + '\n');
   try { fs.renameSync(tmp, file); } catch (e) { removeFile(tmp); throw e; }
 }
