@@ -526,3 +526,25 @@ test('a project named with Vietnamese letters or a leading space gets its copy i
   assert.deepEqual(fs.readdirSync(repo).filter((n) => n !== '.git').sort(), [' lead', 'dự án'], 'no stray folder');
   assert.equal(git(repo, ['status', '--porcelain']).stdout, '');
 });
+
+// On Node 25.3 for Windows, fs.rmSync leaves a file at a path with non-ASCII characters in place without an error, so
+// the command reported a change and the kit stayed on.
+test('deactivate removes the settings file and the list of projects at paths with Vietnamese letters', () => {
+  const home = path.join(tmp('homeN'), 'người dùng');
+  const project = path.join(tmp('projN'), 'dự án');
+  fs.mkdirSync(home); fs.mkdirSync(project);
+  activate({ project, home });
+  assert.ok(fs.existsSync(registryFile(home)));
+  deactivate({ project, home });
+  assert.ok(!fs.existsSync(path.join(project, ...CLAUDE_FILE)), 'the settings file is gone');
+  assert.ok(!fs.existsSync(registryFile(home)), 'the list is gone');
+  assert.equal(status({ project, home, root: ROOT }).hosts.claude.activated, false);
+});
+
+test('a change that could not be made is not reported', () => {
+  const project = tmp('projF');
+  fs.writeFileSync(path.join(project, '.claude'), 'a file where the folder belongs');
+  const lines = [];
+  assert.throws(() => activate({ project, home: tmp('homeF'), host: 'claude', log: (l) => lines.push(l) }));
+  assert.deepEqual(lines, []);
+});

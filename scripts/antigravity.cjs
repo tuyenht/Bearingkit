@@ -107,8 +107,8 @@ function uninstall(opts = {}) {
   const dryRun = Boolean(opts.dryRun);
   if (!fs.existsSync(dest)) { log(`= nothing at ${dest}`); return { dest, removed: false, reason: 'absent' }; }
   if (!fs.existsSync(path.join(dest, MARKER))) { log(`! kept ${dest}: not created by bearingkit`); return { dest, removed: false, reason: 'foreign' }; }
-  log(`- remove ${dest}`);
   if (!dryRun) removeCopy(dest);
+  log(`- remove ${dest}`);
   return { dest, removed: !dryRun, reason: dryRun ? 'dry-run' : 'removed' };
 }
 

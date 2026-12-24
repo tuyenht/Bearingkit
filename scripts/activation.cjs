@@ -52,13 +52,15 @@ const readHostFile = (file) => {
   return doc;
 };
 const writeJson = (file, value) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n'); };
+// Not rmSync: on Node 25.3 for Windows it leaves a file whose path holds non-ASCII characters in place, silently.
+const removeFile = (file) => { try { fs.unlinkSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; } };
 const isEmpty = (o) => o && typeof o === 'object' && Object.keys(o).length === 0;
 
 // A file left holding nothing but what the kit had put in it goes away again, and so does the folder made for it; a
 // file that still holds someone else's settings stays and keeps them.
 function writeOrRemove(file, value) {
   if (isEmpty(value)) {
-    fs.rmSync(file, { force: true });
+    removeFile(file);
     const dir = path.dirname(file);
     try { if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir); } catch { /* someone else's folder */ }
     return;
@@ -77,7 +79,7 @@ function readRegistry(home) {
 }
 function writeRegistry(file, projects) {
   if (!projects.length) {
-    fs.rmSync(file, { force: true });
+    removeFile(file);
     try { fs.rmdirSync(path.dirname(file)); } catch { /* not empty, or gone */ }
     return;
   }
@@ -284,7 +286,7 @@ function apply(opts, on) {
   const dryRun = Boolean(opts.dryRun);
   const log = opts.log || (() => {});
   for (const step of steps) {
-    log(`${step.kind} ${dryRun && step.kind !== '=' ? 'would be ' : ''}${step.text}`);
+    // Said once it is done: a step that throws has changed nothing worth reporting as a change.
     if (!dryRun && step.apply) step.apply();
   }
   return { project, home, dryRun, actions: steps.map(({ host, kind, file, text }) => ({ host, kind, file, text })) };
@@ -394,7 +396,7 @@ function refreshProjects({ root = ROOT, home = os.homedir(), dryRun = false, log
       else if (state === 'absent') log(`! ${p}: no copy of the kit any more; run  bearingkit activate  there to bring it back`);
       else if (state === 'edited') log(`! ${p}: ${editedText(dir, extras)}`);
       else if (state !== 'stale') log(`! ${p}: ${dir} is not a copy bearingkit made; left alone`);
-      else { log(`+ ${dryRun ? 'would be ' : ''}${p}: copy refreshed`); if (!dryRun) installCopy(root, dir); }
+      else { if (!dryRun) installCopy(root, dir); log(`+ ${dryRun ? 'would be ' : ''}${p}: copy refreshed`); }
     } catch (e) { log(`! ${p}: ${e.message}`); }
   }
   if (!dryRun && keep.length !== reg.projects.length) writeRegistry(reg.file, keep);
