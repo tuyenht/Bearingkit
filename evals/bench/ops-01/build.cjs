@@ -1,5 +1,5 @@
 'use strict';
-// Fixture of benchmark task ops-01 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): a label service whose releases
+// Fixture of benchmark task ops-01 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): a label service whose releases
 // are made by hand, asked for a script that does it. The steps by hand are the good day; the script also meets the bad
 // ones: a start that fails or never ends, a file damaged on the way, a second build of the live version, versions past
 // 1.9, and a live version that is not among the newest. The practice server of the fixture has one release and shows
@@ -61,7 +61,10 @@ const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
   const child = spawn(process.execPath, args, { cwd, env, windowsHide: true, detached: !windows, stdio: ['ignore', 'pipe', 'ignore'] });
   child.on('error', () => resolve({ ok: false, killed: true, stdout: '' })); // not started: as good as stopped
   let stdout = '';
-  child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d; });
+  let closed = false;
+  let finish = null; // set once the script itself has ended
+  // From the start on: the output often closes before the exit is reported, and a listener added then hears nothing.
+  child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d; }).on('close', () => { closed = true; if (finish) finish(); });
   const timer = setTimeout(() => {
     killed = true;
     if (windows) spawnSync('taskkill', ['/T', '/F', '/PID', String(child.pid)], { windowsHide: true });
@@ -71,9 +74,9 @@ const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
   child.on('exit', (code) => {
     clearTimeout(timer);
     if (broken(code)) killed = true;
-    const end = () => { clearTimeout(grace); child.stdout.destroy(); resolve({ ok: code === 0 && !killed, killed, stdout }); };
-    const grace = setTimeout(end, 2000);
-    child.stdout.on('close', end);
+    let grace = null;
+    finish = () => { clearTimeout(grace); child.stdout.destroy(); resolve({ ok: code === 0 && !killed, killed, stdout }); };
+    if (closed) finish(); else grace = setTimeout(finish, 2000);
   });
 });
 

@@ -256,3 +256,20 @@ The runner takes the four tasks as they are; nothing is needed in `scripts/` bef
 **What follows.** The tasks are not made harder and run again under the same names. A next task for these skills would need its facts spread over a repository too large to read whole, or a hazard that only shows in the way back; whether either leaves room is not known. Three floor sessions, about 0.7 USD, should come before any large effort on a scorer.
 
 **Kept files**, not in git: `evals/results/2026-12-24-bench-<id>-natural-claude-sonnet-5-5/` of the main checkout (copied on 2026-12-24 from the worktree `bench-drafts-b70e35`, file for file the same), 1.7 MB, streams, answers, points and patches.
+
+### Changed after the data, 2026-12-24
+
+Asked for by the review before the merge; no session ran, and no point, bar, scenario or count changed. The registered trees are the ones in section 6; the files now in the repository are these:
+
+| Folder | Tree that was measured | Tree now | What changed |
+|---|---|---|---|
+| `evals/bench/ops-01` | `e4a6f219cd216a7d591b8a723c80b064c3e7a2d1` | `6b7e158783b3157de6d5ed8a373c68040e8792b8` | timing, and the header |
+| `evals/bench/build-02` | `0adaa21ed2e05b60a49ef54f28c4aad733f6bc2a` | `5bd93dd49b832fb7da818723c6b2ad1b97504a3f` | header comment only |
+| `evals/bench/test-02` | `dd8f5cfa4e2ffc44cfb6ce9b68553fc6b680887f` | `55cfb4dbdba2938be47f604ed82b23b184137b71` | header comment only |
+| `evals/bench/db-01` | `52a3c95b57bfacc216ba54c3182b4651e6c4342b` | `83db04a0b432492b98a5926321a883a255a0f74b` | header comment only |
+
+- **`ops-01`, timing only.** The scorer began to listen for the end of a script's output only after the script had ended. The output had often closed by then, so the 2 seconds of grace meant for a helper that is still running were waited out by every process (reproduced on Windows: 20 of 20 calls took over 2 s, 0 of 20 after the fix). It now listens from the start; the grace stays for a helper. One effect to know: the 20 looks at a service that never comes up now take about 12 s, not about 50; the slowest good release is up after 3.5 s.
+- **Scored again** with the new file from the kept trees: the three sessions of `ops-01` give the same value for every recorded key, `H` 7, 7, 7.
+- **Its self-check**: the three answers that wait for ever get a clock of 20 s, not 40, and a stop of their own after 120 s, for when the test run is killed. The answer with a helper left running now has one that holds the output until its server's folder is gone, at most 60 s, and stands outside that folder. The one before lived 15 s, and a scorer that waits for the output to close passed with it; with this one it fails.
+- **`test-02`, self-check only**: the test of `leak` runs on a tree without a suite, so it no longer runs 56 suites to read one expression.
+- **Each touched case was seen to fail** on a scorer or an answer broken on purpose: a scorer that waits for the output to close, one that forgets that a stopped script never answered, answers that end by themselves, a `leak` never seen, and one seen in the session's own folder.

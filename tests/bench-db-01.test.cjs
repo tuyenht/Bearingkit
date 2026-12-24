@@ -1,5 +1,5 @@
 'use strict';
-// db-01 (PROPOSED, docs/specs/2026-12-24-bench-drafts.md): an index, a foreign key and a mandatory column on a busy
+// db-01 (closed at the floor, docs/specs/2026-12-24-bench-drafts.md): an index, a foreign key and a mandatory column on a busy
 // Postgres table. The fixture's promises: untouched it is green and passes nothing; known-good answers of several
 // designs pass every point; the plausible wrong answers, each green in the session's own suite, fail exactly the points
 // they should. The model of Postgres behind the scorer (pg-model.cjs) is tested on its own first.
