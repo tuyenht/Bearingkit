@@ -123,6 +123,7 @@ test('a record is refused, never guessed, when an option is unknown, incomplete 
     ['--command', 'npm test', '--exit'], ['--command', 'npm test', '--exit', ''], ['--command', 'npm test', '--exit', 'abc'],
     ['--command', 'npm', 'test', '--exit', '0'], ['--review'], ['--review', ''], ['--review', ' , '],
     ['--command', 'npm test', '--exit', '0', '--review', 'a.js'], ['--command', 'npm test', '--exit', '0', '--session', ''],
+    ['--command', 'npm test', '--exit', '1', '--exit', '0'],
   ];
   for (const args of bad) {
     const r = run([...args, '--cwd', cwd], { BEARINGKIT_STATE_DIR: base });

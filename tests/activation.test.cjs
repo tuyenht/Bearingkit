@@ -571,7 +571,9 @@ test('an unknown option or one without its value stops every command before anyt
   assert.equal(run('activate', '--host', 'claude').status, 0);
   const elsewhere = path.join(home, 'elsewhere');
   for (const args of [['uninstall', '--host', 'antigravity', `--dest=${elsewhere}`], ['uninstall', '--dest', '--dry-run'], ['uninstall', '--dest', ''], ['uninstall', '-n'], ['uninstall', '--help'],
-    ['deactivate', ''], ['deactivate', project, elsewhere], ['deactivate', '--project', project, elsewhere], ['update', '--no-pul'], ['status', '--hots', 'claude']]) refused(...args);
+    ['deactivate', ''], ['deactivate', project, elsewhere], ['deactivate', '--project', project, elsewhere], ['update', '--no-pul'], ['status', '--hots', 'claude'],
+    ['activate', '--project', project, '--project', elsewhere], ['activate', '--host', 'claude', '--host', 'antigravity'], ['uninstall', '--dest', elsewhere, '--dest', project],
+    ['uninstall', elsewhere], ['install', elsewhere], ['update', elsewhere, '--no-pull']]) refused(...args);
   // Every option of the usage text is still taken by every command.
   for (const cmd of ['install', 'update', 'activate', 'deactivate', 'status', 'uninstall']) {
     const r = run(cmd, '--host', 'all', '--project', project, '--dest', elsewhere, '--dry-run', '--no-git-exclude', '--no-pull');

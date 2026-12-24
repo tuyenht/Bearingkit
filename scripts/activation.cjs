@@ -364,13 +364,14 @@ function parseArgs(argv) {
     else if (!a) throw new Error('the project path is empty');
     else out._.push(a);
   }
+      if (out[name] !== undefined) throw new Error(`--${name} is given twice`);
   if (out._.length + (out.project ? 1 : 0) > 1) throw new Error(`one project at a time: ${[out.project, ...out._].filter(Boolean).join(', ')}`);
   return out;
 }
 
 const USAGE = [
   'usage: bearingkit <install|update|activate|deactivate|status|uninstall> [options]',
-  '  --host all|antigravity|claude   which host (default all; a host that is not set up is skipped)',
+  '  --host all|antigravity|claude   which host (default all)',
   '  --project <dir>                 the project to switch on or off (default: the working directory)',
   '  --dest <dir>                    where the store lives (default ~/.bearingkit/antigravity/plugins/bearingkit)',
   '  --dry-run                       say what would change, write nothing',
@@ -414,7 +415,10 @@ function refreshProjects({ root = ROOT, home = os.homedir(), dryRun = false, log
 
 function cli(cmd, argv = []) {
   let args;
-  try { args = parseArgs(argv); } catch (e) { process.stderr.write(`${e.message}\n${USAGE}`); process.exitCode = 2; return; }
+  try {
+    args = parseArgs(argv);
+    if (args._.length && ['install', 'update', 'uninstall'].includes(cmd)) throw new Error(`${cmd} takes no project: ${args._[0]}; name another store with --dest <dir>`);
+  } catch (e) { process.stderr.write(`${e.message}\n${USAGE}`); process.exitCode = 2; return; }
   const out = (l) => process.stdout.write(l + '\n');
   const host = args.host === undefined ? 'all' : String(args.host);
   if (host !== 'all' && !HOSTS.includes(host)) { process.stderr.write(`unknown host ${host}\n` + USAGE); process.exitCode = 2; return; }

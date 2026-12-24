@@ -123,7 +123,7 @@ test('the command line refuses an option it does not know or that lacks its valu
   }
   assert.deepEqual([fs.readdirSync(home), fs.readdirSync(cwd)], [[], []], 'nothing written');
   install({ root: fakeKit(), dest: copy });
-  for (const args of [['uninstall', `--dest=${x}`], ['uninstall', '--dryrun']]) {
+  for (const args of [['uninstall', `--dest=${x}`], ['uninstall', '--dryrun'], ['uninstall', '--dest', x, '--dest', copy]]) {
     assert.equal(run(...args).status, 2, args.join(' '));
     assert.ok(fs.existsSync(path.join(copy, MARKER)), `${args.join(' ')} left the default copy alone`);
   }

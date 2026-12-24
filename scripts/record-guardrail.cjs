@@ -17,6 +17,7 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       const key = a.slice(2);
       const next = argv[i + 1];
+      if (out[key] !== undefined) throw new Error(`--${key} is given twice`);
       if (next !== undefined && !next.startsWith('--')) { out[key] = next; i++; } else { out[key] = true; }
     } else {
       out._.push(a);
