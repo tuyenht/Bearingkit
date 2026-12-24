@@ -149,8 +149,8 @@ test('a removal killed after any number of files leaves a copy the next command 
     install({ root, dest });
     n++;
     if (!killedAfter(n, `require('./scripts/antigravity.cjs').uninstall({ dest: ${JSON.stringify(dest)} })`)) break;
-    if (n % 2) install({ root, dest });
-    uninstall({ dest });
+    if (n % 2) install({ root, dest, kitPath: dest });
+    uninstall({ dest, kitPath: dest });
     assert.ok(!fs.existsSync(dest), `the store, killed after ${n}`);
   } while (n < 200);
   assert.ok(n > 5 && n < 200);
@@ -202,4 +202,36 @@ test('uninstall reports the removal once it is made', () => {
   assert.deepEqual(seen, []);
   uninstall({ dest, log: (l) => seen.push(l) });
   assert.deepEqual(seen, [`- remove ${dest}`]);
+});
+
+// A removal killed just before its last step leaves an empty folder, so an empty folder is the kit's where the kit
+// puts its copy. Anywhere else it is someone's own, and a link is never what the kit made.
+test('an empty folder is the kit\'s only at the default store, and never through a link', () => {
+  const { spawnSync } = require('node:child_process');
+  const BIN = path.join(__dirname, '..', 'bin', 'bearingkit.cjs');
+  for (const [cmd, store] of [[['uninstall', '--host', 'antigravity'], ['.bearingkit', 'antigravity', 'plugins', 'bearingkit']], [['antigravity', 'uninstall'], ['.gemini', 'config', 'plugins', 'bearingkit']]]) {
+    const home = tmpdir('bk-home-');
+    const run = (args) => spawnSync(process.execPath, [BIN, ...args], { cwd: home, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } });
+    const mine = path.join(home, 'mine');
+    const link = path.join(home, 'link');
+    fs.mkdirSync(mine);
+    fs.symlinkSync(mine, link, 'junction');
+    for (const dest of [mine, link]) {
+      assert.match(run([...cmd, '--dest', dest]).stdout, /^! kept /, `${cmd[0]} ${path.basename(dest)}`);
+      assert.ok(fs.lstatSync(dest, { throwIfNoEntry: false }), `${cmd[0]} left ${path.basename(dest)}`);
+    }
+    const at = path.join(home, ...store);
+    fs.mkdirSync(path.dirname(at), { recursive: true });
+    fs.symlinkSync(mine, at, 'junction');
+    assert.match(run(cmd).stdout, /^! kept /, `${cmd[0]}, a link at the store`);
+    assert.ok(fs.lstatSync(at).isSymbolicLink());
+    fs.unlinkSync(at);
+    fs.mkdirSync(at);
+    assert.match(run(cmd).stdout, /^- remove /, `${cmd[0]}, the store itself`);
+    assert.ok(!fs.existsSync(at));
+    fs.mkdirSync(at);
+    const again = run(cmd.map((a) => (a === 'uninstall' ? 'install' : a)));
+    assert.equal(again.status, 0, again.stderr);
+    assert.ok(fs.existsSync(path.join(at, 'plugin.json')), `${cmd[0]}: install over an empty store`);
+  }
 });

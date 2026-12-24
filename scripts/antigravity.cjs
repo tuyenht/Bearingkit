@@ -55,14 +55,16 @@ function ruleText(root, dest) {
 }
 
 // A removal can stop part way (a file another process holds, on Windows, or the process killed). The marker goes last,
-// after the list activation keeps of a project's copy, so what is left is still known as the kit's; an empty folder,
-// the one state after that, holds nothing of anyone's.
+// after the list activation keeps of a project's copy, so what is left is still known as the kit's. The one state after
+// that is an empty folder: it is the kit's only at `kitPath`, where the kit itself puts the copy, and when it is a
+// real folder. Anywhere else (`--dest`), or behind a link, it is someone's own.
 const LAST = ['.bearingkit-files', MARKER];
 function removeCopy(dest) {
   if (fs.lstatSync(dest).isDirectory()) for (const name of [...fs.readdirSync(dest).filter((n) => !LAST.includes(n)), ...LAST]) removeTree(path.join(dest, name));
   removeTree(dest);
 }
-const isOwn = (dest) => fs.existsSync(path.join(dest, MARKER)) || (fs.statSync(dest).isDirectory() && fs.readdirSync(dest).length === 0);
+const isOwn = (dest, kitPath = defaultDest()) => fs.existsSync(path.join(dest, MARKER))
+  || (path.resolve(dest) === path.resolve(kitPath) && fs.lstatSync(dest).isDirectory() && fs.readdirSync(dest).length === 0);
 
 // The copy is composed from the checkout: the Antigravity manifest, every skill folder (files dereferenced), and the
 // protocol as an always-on rule. hooks.json is not written; the eval driver adds its own when a run is armed.
@@ -72,7 +74,7 @@ function install(opts = {}) {
   const log = opts.log || (() => {});
   const dryRun = Boolean(opts.dryRun);
   const marker = path.join(dest, MARKER);
-  if (fs.existsSync(dest) && !isOwn(dest)) throw new Error(`${dest} exists and was not created by bearingkit; remove it yourself or pass --dest`);
+  if (fs.existsSync(dest) && !isOwn(dest, opts.kitPath)) throw new Error(`${dest} exists and was not created by bearingkit; remove it yourself or pass --dest`);
   const manifest = path.join(root, '.antigravity', 'plugin.json');
   const skills = path.join(root, 'skills');
   const scripts = SCRIPTS.map((s) => path.join(root, ...s.split('/')));
@@ -106,7 +108,7 @@ function uninstall(opts = {}) {
   const log = opts.log || (() => {});
   const dryRun = Boolean(opts.dryRun);
   if (!fs.existsSync(dest)) { log(`= nothing at ${dest}`); return { dest, removed: false, reason: 'absent' }; }
-  if (!isOwn(dest)) { log(`! kept ${dest}: not created by bearingkit`); return { dest, removed: false, reason: 'foreign' }; }
+  if (!isOwn(dest, opts.kitPath)) { log(`! kept ${dest}: not created by bearingkit`); return { dest, removed: false, reason: 'foreign' }; }
   if (!dryRun) removeCopy(dest);
   log(`- remove ${dest}`);
   return { dest, removed: !dryRun, reason: dryRun ? 'dry-run' : 'removed' };

@@ -117,7 +117,7 @@ function filesUnder(dir) {
   return out.sort();
 }
 function installCopy(root, dir) {
-  require('./antigravity.cjs').install({ root, dest: dir });
+  require('./antigravity.cjs').install({ root, dest: dir, kitPath: dir });
   fs.writeFileSync(path.join(dir, FILES), JSON.stringify(filesUnder(dir).filter((r) => r !== FILES), null, 1) + '\n');
 }
 
@@ -469,7 +469,7 @@ function cli(cmd, argv = []) {
       }
     }
     if (wants('antigravity')) {
-      const r = antigravity.install({ root, dest, dryRun, log: out });
+      const r = antigravity.install({ root, dest, kitPath: storePath(home), dryRun, log: out });
       out(`${dryRun ? 'dry run: ' : ''}store ${cmd === 'install' ? 'installed' : 'refreshed'} at ${r.dest}`);
       if (cmd === 'update') refreshProjects({ root, home, dryRun, log: out });
     }
@@ -484,7 +484,7 @@ function cli(cmd, argv = []) {
 
   if (cmd === 'uninstall') {
     if (wants('antigravity')) {
-      antigravity.uninstall({ dest, dryRun, log: out });
+      antigravity.uninstall({ dest, kitPath: storePath(home), dryRun, log: out });
       let listed = [];
       try { listed = readRegistry(home).projects; } catch (e) { out(`! ${e.message}`); }
       if (listed.length) { out('these projects still hold a copy of the kit; run  bearingkit deactivate  in each of them:'); for (const p of listed) out(`  ${p}`); }
