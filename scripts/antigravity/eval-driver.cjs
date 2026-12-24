@@ -1,6 +1,6 @@
 'use strict';
-// Antigravity activation eval driver. Installed into the live plugin as hooks/eval-driver.cjs while an eval is
-// armed, registered on PreInvocation. Self-contained: node built-ins only, because the plugin may be a copy far
+// Antigravity activation eval driver. Installed as hooks/eval-driver.cjs into the plugin copy the host loads (since
+// 2.39 the one inside the stage, in the stage's commit) while an eval is armed, registered on PreInvocation. Self-contained: node built-ins only, because the plugin may be a copy far
 // from the kit.
 //
 // On the first invocation of a conversation whose user message is exactly the opening phrase ("bk eval" by default),
@@ -58,8 +58,11 @@ function resetFixture(workspace) {
   try { sha = fs.readFileSync(path.join(workspace, STAGE_MARKER), 'utf8').trim(); } catch { return false; }
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(sha)) return false;
   try {
-    execFileSync('git', ['reset', '-q', '--hard', sha], { cwd: workspace, stdio: 'ignore' });
-    execFileSync('git', ['clean', '-q', '-fdx'], { cwd: workspace, stdio: 'ignore' });
+    // The stage's own folder is named, so a core.worktree set in its config cannot point the deletion elsewhere.
+    const here = ['--git-dir=.git', '--work-tree=.'];
+    execFileSync('git', [...here, 'reset', '-q', '--hard', sha], { cwd: workspace, stdio: 'ignore' });
+    // Forced twice: once leaves a repository the conversation made inside the stage.
+    execFileSync('git', [...here, 'clean', '-q', '-ffdx'], { cwd: workspace, stdio: 'ignore' });
     return true;
   } catch { return false; }
 }

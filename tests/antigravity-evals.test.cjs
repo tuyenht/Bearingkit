@@ -210,29 +210,29 @@ test('the Antigravity stage sits apart from the kit and its files say nothing ab
   assert.equal(git(['status', '--porcelain']).stdout, '');
 });
 
-// Since per-project activation the copy the host loads is the store, not the global copy under ~/.gemini. Arming
+// From per-project activation until 2.39 the copy the host loads is the store, not the global copy under ~/.gemini. Arming
 // the wrong one leaves the driver hook where nothing reads it and the run silently measures no injection, so the
 // default follows the same order as doctor and status: store, then global copy.
-test('arm and disarm aim at the store when it is installed, and at the global copy when it is not', () => {
+test('with store, arm and disarm aim at the store when it is installed, and at the global copy when it is not', () => {
   const home = tmp('aghome-arm');
   const store = path.join(home, '.bearingkit', 'antigravity', 'plugins', 'bearingkit');
   const global = path.join(home, '.gemini', 'config', 'plugins', 'bearingkit');
   const evalDir = tmp('agqueue');
   const item = [{ id: 'x', prompt: 'a question of no consequence' }];
   // Neither installed: the error names the store and the command that installs it.
-  assert.throws(() => arm(item, { home, evalDir }), /\.bearingkit[\\/]antigravity/);
-  assert.throws(() => arm(item, { home, evalDir }), /install --host antigravity/);
+  assert.throws(() => arm(item, { store: true, home, evalDir }), /\.bearingkit[\\/]antigravity/);
+  assert.throws(() => arm(item, { store: true, home, evalDir }), /install --host antigravity/);
   for (const dir of [global, store]) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, '.bearingkit-copy'), 'x'); }
-  assert.equal(arm(item, { home, evalDir }).hooksFile, path.join(store, 'hooks.json'), 'the store wins while it is there');
-  assert.equal(disarm({ home }).hooksFile, path.join(store, 'hooks.json'));
+  assert.equal(arm(item, { store: true, home, evalDir }).hooksFile, path.join(store, 'hooks.json'), 'the store wins while it is there');
+  assert.equal(disarm({ store: true, home }).hooksFile, path.join(store, 'hooks.json'));
   fs.rmSync(store, { recursive: true, force: true });
-  assert.equal(arm(item, { home, evalDir }).hooksFile, path.join(global, 'hooks.json'), 'without a store, the global copy');
-  assert.equal(disarm({ home }).hooksFile, path.join(global, 'hooks.json'));
+  assert.equal(arm(item, { store: true, home, evalDir }).hooksFile, path.join(global, 'hooks.json'), 'without a store, the global copy');
+  assert.equal(disarm({ store: true, home }).hooksFile, path.join(global, 'hooks.json'));
   // A directory at the store path that the kit did not make is not a kit copy: arming it would hide the hook
   // where the host never reads it. An explicit --plugin-dir stays the operator's word and is not second-guessed.
   fs.rmSync(global, { recursive: true, force: true });
   fs.mkdirSync(store, { recursive: true });
-  assert.throws(() => arm(item, { home, evalDir }), /install --host antigravity/);
+  assert.throws(() => arm(item, { store: true, home, evalDir }), /install --host antigravity/);
   assert.equal(arm(item, { pluginDir: store, evalDir }).hooksFile, path.join(store, 'hooks.json'), 'named by hand, it is armed');
   // And disarming leaves the copy as the installer wrote it: no empty hooks.json, no empty hooks folder,
   // so the next doctor comparison is about the kit and not about leftovers of a measurement.
@@ -299,6 +299,163 @@ test('an activated stage carries the kit copy in its own commit, so the driver r
   const plain = path.join(tmp('agplain'), 'apps', 'sample-app');
   stage({ root: REPO, dir: plain, forbidden: [] });
   assert.ok(!fs.existsSync(path.join(plain, '.agents')));
+});
+
+// Since 2.39 the host loads the kit only from the copy inside the stage, and the driver resets the stage to its commit
+// before every prompt: the hook has to be in that copy and in that commit, or the first reset takes it away (entry 155
+// lost a prompt that way). The commit is amended, so the history a conversation can read stays one plain commit.
+// Every call names a temporary home: a target that fell back to the store must never reach the real one.
+const COPY = path.join('.agents', 'plugins', 'bearingkit');
+const gitIn = (dir) => (...args) => { const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`); return r.stdout.trim(); };
+function activatedStage() {
+  const dir = path.join(tmp('agarm'), 'apps', 'sample-app');
+  const home = tmp('aghome');
+  const st = stage({ root: REPO, dir, forbidden: [], activate: true, home });
+  return { dir, home, copy: path.join(dir, COPY), sha: st.sha, git: gitIn(dir), marker: () => fs.readFileSync(path.join(dir, driver.STAGE_MARKER), 'utf8').trim() };
+}
+const TWO = [{ id: 'x', prompt: 'first question' }, { id: 'y', prompt: 'second question' }];
+
+test('arm puts the hook in the activated copy and in the stage commit; the hook run from there serves prompt after prompt', () => {
+  const s = activatedStage();
+  const evalDir = tmp('agqueue');
+  const a = arm(TWO, { stageDir: s.dir, home: s.home, evalDir });
+  assert.equal(a.hooksFile, path.join(s.copy, 'hooks.json'));
+  assert.equal(a.stage, s.dir, 'the caller can say which stage was committed to');
+  assert.equal(s.git('status', '--porcelain', '--ignored'), '', 'committed, not left untracked');
+  assert.equal(s.git('rev-list', '--count', '--all'), '1', 'one commit, as before');
+  assert.equal(s.git('log', '--format=%an %s'), 'Developer Initial commit');
+  assert.equal(s.marker(), s.git('rev-parse', 'HEAD'), 'the driver resets to the commit that holds the hook');
+  // The driver is now inside the workspace a conversation searches: its comments explain the measurement, so they stay out.
+  const installed = fs.readFileSync(path.join(s.copy, 'hooks', 'eval-driver.cjs'), 'utf8');
+  assert.doesNotMatch(installed, /^\s*\/\/|harness|measurement/im);
+  // The registered command, run from the copy as the host runs it, once per conversation. It resets the stage each time.
+  const command = JSON.parse(fs.readFileSync(a.hooksFile, 'utf8'))['bearingkit-eval'].PreInvocation[0].command.split(' ');
+  assert.equal(command[0], 'node');
+  for (const [i, item] of TWO.entries()) {
+    fs.writeFileSync(path.join(s.dir, 'stray.txt'), 'left by a conversation');
+    const transcript = path.join(tmp('t'), 'transcript.jsonl');
+    fs.writeFileSync(transcript, line({ type: 'USER_INPUT', content: `<USER_REQUEST>\n${a.trigger}\n</USER_REQUEST>` }) + '\n');
+    const r = spawnSync(process.execPath, command.slice(1), { cwd: s.copy, encoding: 'utf8', input: JSON.stringify({ conversationId: `c-${i}`, invocationNum: 0, transcriptPath: transcript, workspacePaths: [s.dir] }), env: { ...process.env, BEARINGKIT_EVAL_DIR: evalDir } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout).injectSteps[1], { userMessage: item.prompt });
+    assert.ok(!fs.existsSync(path.join(s.dir, 'stray.txt')), 'the stage was reset');
+    assert.ok(fs.existsSync(a.hooksFile), 'and the hook is still registered after the reset');
+  }
+});
+
+test('disarm takes the hook out of the activated copy and leaves the stage as it was staged', () => {
+  const s = activatedStage();
+  const evalDir = tmp('agqueue');
+  const tree = s.git('rev-parse', 'HEAD^{tree}');
+  arm(TWO, { stageDir: s.dir, home: s.home, evalDir });
+  // What the last conversation left: an edit, a commit of its own, a stray file.
+  fs.writeFileSync(path.join(s.dir, 'README.md'), 'edited');
+  s.git('-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit', '-qam', 'work');
+  fs.writeFileSync(path.join(s.dir, 'stray.txt'), 'stray');
+  const d = disarm({ stageDir: s.dir, home: s.home });
+  assert.equal(d.stage, s.dir);
+  assert.equal(s.git('rev-parse', 'HEAD^{tree}'), tree, 'byte for byte the tree that was staged, the file list included');
+  assert.equal(s.git('status', '--porcelain', '--ignored'), '');
+  assert.equal(s.git('rev-list', '--count', 'HEAD'), '1');
+  assert.equal(s.marker(), s.git('rev-parse', 'HEAD'));
+  assert.ok(!fs.existsSync(path.join(s.copy, 'hooks')), 'no empty hooks folder');
+  // A second disarm changes nothing; arming again works.
+  const sha = s.marker();
+  disarm({ stageDir: s.dir, home: s.home });
+  assert.equal(s.marker(), sha);
+  assert.ok(fs.existsSync(arm(TWO, { stageDir: s.dir, home: s.home, evalDir }).hooksFile));
+});
+
+// A conversation can leave its own git set-up behind: hooks, an ignore line for the copy, a repository of its own that a
+// plain `git clean -fdx` keeps. None of it may stop arm or disarm, change the commit, or stay in the stage.
+test('git hooks, ignore lines and a nested repository left by a conversation do not reach the stage commit', () => {
+  const s = activatedStage();
+  const tree = s.git('rev-parse', 'HEAD^{tree}');
+  const hook = (name, body) => fs.writeFileSync(path.join(s.dir, '.git', 'hooks', name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  fs.mkdirSync(path.join(s.dir, '.git', 'hooks'), { recursive: true });
+  hook('pre-commit', 'exit 1');
+  hook('prepare-commit-msg', 'exit 1');
+  hook('post-commit', 'echo x > left-by-hook.txt');
+  hook('post-index-change', 'echo x > left-by-hook.txt');
+  // Git 2.56 also runs hooks named in the configuration, which core.hooksPath does not reach.
+  s.git('config', 'hook.x.command', 'exit 1');
+  s.git('config', 'hook.x.event', 'prepare-commit-msg');
+  fs.mkdirSync(path.join(s.dir, '.git', 'info'), { recursive: true });
+  fs.appendFileSync(path.join(s.dir, '.git', 'info', 'exclude'), '\n/.agents\n');
+  const nest = () => {
+    const nested = path.join(s.copy, 'nested');
+    fs.mkdirSync(nested);
+    gitIn(nested)('init', '-q');
+    gitIn(nested)('-c', 'user.name=x', '-c', 'user.email=x@example.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'n');
+  };
+  nest();
+  const a = arm(TWO, { stageDir: s.dir, home: s.home, evalDir: tmp('agqueue') });
+  assert.match(s.git('ls-files', '.agents/plugins/bearingkit/hooks'), /eval-driver\.cjs/, 'committed although ignored');
+  assert.ok(fs.existsSync(a.hooksFile));
+  nest();
+  disarm({ stageDir: s.dir, home: s.home });
+  assert.equal(s.git('rev-parse', 'HEAD^{tree}'), tree);
+  assert.equal(s.git('log', '--format=%s'), 'Initial commit');
+  assert.equal(s.git('status', '--porcelain', '--ignored'), '');
+});
+
+// The reset deletes, so it must stay in the stage even when the stage's git config names another working tree; and arm
+// must commit the stage's own copy then, not what that other folder holds.
+test('the driver resets, and arm commits, the stage only, whatever working tree its git config names', () => {
+  const s = activatedStage();
+  const outside = tmp('agoutside');
+  fs.writeFileSync(path.join(outside, 'work.txt'), 'real work');
+  fs.writeFileSync(path.join(s.dir, 'stray.txt'), 'stray');
+  s.git('config', 'core.worktree', outside);
+  assert.equal(driver.resetFixture(s.dir), true);
+  assert.deepEqual(fs.readdirSync(outside), ['work.txt']);
+  assert.ok(!fs.existsSync(path.join(s.dir, 'stray.txt')));
+  const a = arm(TWO, { stageDir: s.dir, home: s.home, evalDir: tmp('agqueue') });
+  assert.match(s.git('ls-tree', '-r', '--name-only', s.marker()), /bearingkit\/hooks\/eval-driver\.cjs/);
+  assert.equal(driver.resetFixture(s.dir), true);
+  assert.ok(fs.existsSync(a.hooksFile) && fs.existsSync(path.join(s.copy, 'plugin.json')));
+  assert.deepEqual(fs.readdirSync(outside), ['work.txt']);
+});
+
+// The copy lists the files the kit wrote; a file off that list makes it "edited", which activate refuses and deactivate
+// keeps. The hook is the kit's own, so an armed copy still reads as the kit's.
+test('an armed copy still reads as the kit\'s own, not as edited by someone', () => {
+  const { status } = require('../scripts/activation.cjs');
+  const s = activatedStage();
+  const read = () => status({ project: s.dir, home: s.home, root: REPO }).hosts.antigravity;
+  arm(TWO, { stageDir: s.dir, home: s.home, evalDir: tmp('agqueue') });
+  assert.equal(read().edited, false);
+  assert.equal(read().current, true);
+  fs.writeFileSync(path.join(s.copy, 'notes.txt'), 'someone else\'s');
+  assert.equal(read().edited, true, 'a file the kit did not write still counts');
+});
+
+test('arm names its target: a stage without a committed copy is refused untouched, the store only when asked for', () => {
+  const home = tmp('aghome');
+  const evalDir = tmp('agqueue');
+  const store = path.join(home, '.bearingkit', 'antigravity', 'plugins', 'bearingkit');
+  fs.mkdirSync(store, { recursive: true });
+  fs.writeFileSync(path.join(store, '.bearingkit-copy'), 'x');
+  const plain = path.join(tmp('agplain'), 'apps', 'sample-app');
+  stage({ root: REPO, dir: plain, forbidden: [] });
+  // A copy made after the stage is not in its commit: the driver would clean it away, and so would arming.
+  fs.mkdirSync(path.join(plain, COPY), { recursive: true });
+  fs.writeFileSync(path.join(plain, COPY, '.bearingkit-copy'), 'x');
+  for (const run of [() => arm(TWO, { stageDir: plain, home, evalDir }), () => disarm({ stageDir: plain, home })]) assert.throws(run, /--activate[\s\S]*--store/);
+  assert.throws(() => arm(TWO, { pluginDir: path.join(plain, COPY), home, evalDir }), /--activate/, 'also when that copy is named by hand');
+  assert.ok(fs.existsSync(path.join(plain, COPY, '.bearingkit-copy')), 'refused before anything is reset');
+  assert.throws(() => arm(TWO, { stageDir: tmp('agnone'), home, evalDir }), /--activate/);
+  assert.throws(() => arm(TWO, { home, evalDir }), /stage/, 'no target at all is an error, never a guess');
+  assert.ok(!fs.existsSync(path.join(store, 'hooks.json')), 'the store is not armed behind the caller\'s back');
+  assert.ok(!fs.existsSync(path.join(evalDir, 'queue.json')), 'and nothing is queued');
+  const a = arm(TWO, { stageDir: plain, store: true, home, evalDir });
+  assert.equal(a.hooksFile, path.join(store, 'hooks.json'), 'before 2.39: the store, on request');
+  assert.equal(a.stage, null);
+  assert.equal(disarm({ store: true, home }).hooksFile, path.join(store, 'hooks.json'));
+  // The copy of a stage named by hand is committed to as well, or the first reset would take the hook out.
+  const s = activatedStage();
+  assert.equal(arm(TWO, { pluginDir: s.copy, home, evalDir }).stage, s.dir);
+  assert.equal(s.git('status', '--porcelain', '--ignored'), '');
 });
 
 test('the Antigravity stage refuses a folder near the kit, under the home folder, below a memory file, or holding other work', () => {

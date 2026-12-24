@@ -426,17 +426,44 @@ test('--stage-only forwards --activate and --dest to the stage, and says where t
   const out = [];
   const write = process.stdout.write.bind(process.stdout);
   let seen = null;
-  ag.stage = (opts) => { seen = opts; return { cwd: 'C:\\work\\apps\\sample-app', sha: 'abcdef0123456789', reused: false, activated: 'C:\\work\\apps\\sample-app\\.agents\\plugins\\bearingkit', folderUri: 'file:///c%3A/work/apps/sample-app' }; };
+  ag.stage = (opts) => { seen = opts; return { cwd: 'C:\\work\\apps\\elsewhere', sha: 'abcdef0123456789', reused: false, activated: 'C:\\work\\apps\\elsewhere\\.agents\\plugins\\bearingkit', folderUri: 'file:///c%3A/work/apps/elsewhere' }; };
   process.stdout.write = (s) => { out.push(String(s)); return true; };
   try {
-    await evals.run(['--host', 'antigravity', '--stage-only', '--activate', '--dest', 'C:\\store', '--stage-dir', 'C:\\work\\apps\\sample-app']);
+    await evals.run(['--host', 'antigravity', '--stage-only', '--activate', '--dest', 'C:\\store', '--stage-dir', 'C:\\work\\apps\\elsewhere']);
   } finally { process.stdout.write = write; ag.stage = realStage; }
   assert.equal(seen.activate, true, 'the flag reaches stage()');
   assert.equal(seen.dest, path.resolve('C:\\store'));
-  assert.equal(seen.dir, path.resolve('C:\\work\\apps\\sample-app'));
+  assert.equal(seen.dir, path.resolve('C:\\work\\apps\\elsewhere'));
   const text = out.join('');
   assert.match(text, /plugins\\bearingkit/, 'the run says where the copy is');
-  assert.match(text, /2\.39 does not load/, 'and that --arm does not reach it on 2.39');
+  assert.match(text, /--arm --stage-dir "C:\\work\\apps\\elsewhere"/, 'and how to arm that stage, since it is not the default one');
+  assert.doesNotMatch(text, /does not load/, 'the gap --arm had on 2.39 is closed');
+});
+
+// The same contract for --arm and --disarm: they aim at the default stage unless told otherwise, and --store reaches
+// the store of a host before 2.39. Both are replaced here, so nothing outside the test is written.
+test('--arm and --disarm name the stage, the store or the folder they were given', async () => {
+  const evals = require('../scripts/evals.cjs');
+  const ag = require('../scripts/antigravity-evals.cjs');
+  const real = { arm: ag.arm, disarm: ag.disarm };
+  const seen = [];
+  const out = [];
+  const write = process.stdout.write.bind(process.stdout);
+  ag.arm = (items, opts) => { seen.push(opts); return { hooksFile: 'H', queueFile: 'Q', count: items.length, trigger: 'T', ids: [], stage: opts.store ? null : 'STAGE' }; };
+  ag.disarm = (opts) => { seen.push(opts); return { hooksFile: 'H', stage: opts.store ? null : 'STAGE' }; };
+  process.stdout.write = (s) => { out.push(String(s)); return true; };
+  try {
+    await evals.run(['--host', 'antigravity', '--arm', '--id', 'q-en-02']);
+    await evals.run(['--host', 'antigravity', '--disarm', '--stage-dir', 'C:\\s']);
+    await evals.run(['--host', 'antigravity', '--disarm', '--store']);
+  } finally { process.stdout.write = write; Object.assign(ag, real); }
+  assert.equal(seen.length, 3, 'every option was accepted');
+  assert.equal(seen[0].stageDir, ag.DEFAULT_STAGE);
+  assert.equal(seen[0].store, false);
+  assert.equal(seen[1].stageDir, path.resolve('C:\\s'));
+  assert.equal(seen[2].store, true);
+  assert.match(out.find((l) => /^armed/.test(l)), /STAGE/, 'arming says the stage was committed to');
+  assert.match(out.find((l) => /^disarmed/.test(l)), /STAGE/, 'disarming says the stage was reset');
 });
 
 // On 2026-09-18 `bearingkit evals --help` ran the prompt set: there was no help flag, the unknown option was ignored,

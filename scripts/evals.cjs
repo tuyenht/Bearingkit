@@ -26,11 +26,13 @@ const USAGE = [
   'usage: bearingkit evals --config-dir <isolated profile> [--plugin-dir <checkout>|none] [--model sonnet] [--intent <i>] [--id a,b]',
   '         [--per-intent N] [--limit N] [--cwd <project>] [--tag <t>] [--equivalents <json>] [--raw] [--turns N] [--timeout <seconds, 180>] [--file <jsonl>[,<jsonl>...]]',
   '       bearingkit evals --daily ...   (the same, in your daily profile, where the host keeps every session)',
-  '       bearingkit evals --host antigravity [--stage-only [--stage-dir <dir>] [--activate [--dest <store>]] | --arm --id a,b | --drive <projectId> --count N | --score --tag t | --disarm]',
+  '       bearingkit evals --host antigravity [--stage-only [--stage-dir <dir>] [--activate [--dest <store>]] | --arm --id a,b [<target>] | --drive <projectId> --count N | --score --tag t | --disarm [<target>]]',
+  '         <target>, where the driver hook goes: --stage-dir <dir>, a stage made with --activate (default: the default stage; the hook is committed there, and both reset it first),',
+  '         or --store, the store under ~/.bearingkit, which only Antigravity before 2.39 loads, or --plugin-dir <copy>',
 ].join('\n') + '\n';
 const OPTIONS = new Set(['activate', 'allow-ancestor-memory', 'arm', 'config-dir', 'count', 'cwd', 'daily', 'dest', 'disarm', 'drive', 'equivalents',
   'eval-dir', 'file', 'help', 'host', 'id', 'intent', 'limit', 'max-seven-day', 'max-utilization', 'model', 'out', 'per-intent',
-  'plugin-dir', 'probe-glob', 'raw', 'score', 'stage-dir', 'stage-only', 'tag', 'timeout', 'trigger', 'turns']);
+  'plugin-dir', 'probe-glob', 'raw', 'score', 'stage-dir', 'stage-only', 'store', 'tag', 'timeout', 'trigger', 'turns']);
 
 // Everything that must stop a run before a session starts. A Claude run without --config-dir would use the daily
 // profile and leave its sessions there, so it has to be asked for by name (--daily); `--help` and a typo used to be
@@ -401,11 +403,12 @@ async function run(argv) {
 
   if (host === 'antigravity') {
     const ag = require('./antigravity-evals.cjs');
-    const agOpts = { pluginDir: args['plugin-dir'] ? path.resolve(args['plugin-dir']) : undefined, evalDir: args['eval-dir'] ? path.resolve(args['eval-dir']) : undefined, trigger: args.trigger };
+    const agOpts = { pluginDir: args['plugin-dir'] ? path.resolve(args['plugin-dir']) : undefined, stageDir: args['stage-dir'] ? path.resolve(args['stage-dir']) : ag.DEFAULT_STAGE, store: Boolean(args.store), evalDir: args['eval-dir'] ? path.resolve(args['eval-dir']) : undefined, trigger: args.trigger };
     if (args['stage-only']) {
       // Antigravity's own copy of the fixture, away from the checkout (see stage() in antigravity-evals.cjs).
       const st = ag.stage({ dir: args['stage-dir'] ? path.resolve(args['stage-dir']) : undefined, activate: Boolean(args.activate), dest: args.dest ? path.resolve(String(args.dest)) : undefined });
-      process.stdout.write(`staged at ${st.cwd}, commit ${st.sha.slice(0, 12)}${st.reused ? ' (held open: emptied and staged in place)' : ''}\n${st.activated ? `the kit is copied into ${st.activated}, in that commit, so the driver's reset keeps it\n! --arm writes the driver hook into the store, which Antigravity 2.39 does not load: on 2.39 the hook has to be in that copy and in that commit (docs/hosts.md)\n` : ''}`);
+      const armHint = `--arm${st.cwd === ag.DEFAULT_STAGE ? '' : ` --stage-dir "${st.cwd}"`}`;
+      process.stdout.write(`staged at ${st.cwd}, commit ${st.sha.slice(0, 12)}${st.reused ? ' (held open: emptied and staged in place)' : ''}\n${st.activated ? `the kit is copied into ${st.activated}, in that commit, so the driver's reset keeps it\n${armHint} puts the driver hook in that copy and in that commit\n` : 'no copy of the kit in it: since 2.39 Antigravity loads the kit only from the stage, so stage with --activate; an earlier version is armed with --arm --store\n'}`);
       return;
     }
     if (args.arm) {
@@ -413,10 +416,10 @@ async function run(argv) {
       if (args['probe-glob']) items.push(ag.PROBE_GLOB);
       const a = ag.arm(items, agOpts);
       // The queue holds neutral ids only; this line is the one place that pairs them with the prompt ids.
-      process.stdout.write(`armed ${a.count} prompts behind ${a.hooksFile}; opening phrase: "${a.trigger}"; queue: ${a.queueFile}\n${a.ids.join(' ')}\n`);
+      process.stdout.write(`armed ${a.count} prompts behind ${a.hooksFile}${a.stage ? ` (the stage ${a.stage} is reset and the hook committed in it)` : ''}; opening phrase: "${a.trigger}"; queue: ${a.queueFile}\n${a.ids.join(' ')}\n`);
       return;
     }
-    if (args.disarm) { const d = ag.disarm(agOpts); process.stdout.write(`disarmed: ${d.hooksFile}\n`); return; }
+    if (args.disarm) { const d = ag.disarm(agOpts); process.stdout.write(`disarmed: ${d.hooksFile}${d.stage ? ` (the stage ${d.stage} is reset to its commit, without the hook)` : ''}\n`); return; }
     if (args.drive) {
       // Needs the Antigravity 2.0 app running (DevTools on its local port) and a project file that points at the staged fixture.
       const { spawn } = require('node:child_process');

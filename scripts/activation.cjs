@@ -472,4 +472,4 @@ function cli(cmd, argv = []) {
   process.exitCode = 2;
 }
 
-module.exports = { activate, deactivate, status, storePath, storeEntry, registryFile, refreshProjects, plan, cli, parseArgs, USAGE, PLUGIN_ID, AGENTS_FILE, CLAUDE_FILE, PROJECT_COPY, EXCLUDE_HEAD, HOSTS };
+module.exports = { activate, deactivate, status, storePath, storeEntry, registryFile, refreshProjects, plan, cli, parseArgs, USAGE, PLUGIN_ID, AGENTS_FILE, CLAUDE_FILE, PROJECT_COPY, FILES, EXCLUDE_HEAD, HOSTS };
