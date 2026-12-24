@@ -290,3 +290,79 @@ test('stackFiles by topic: no fixture of tests/fixtures/stacks gains a topic fil
     }
   } finally { fs.rmSync(stacks, { recursive: true, force: true }); }
 });
+
+// Audit 2026-12-24. Projects written on the spot, for manifests no fixture held.
+const fs = require('node:fs');
+const { tmpdir } = require('./fixtures/tmpdir.cjs');
+function project(files) {
+  const dir = tmpdir('bk-stack-');
+  for (const [f, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), text);
+  return dir;
+}
+const majorIn = (files, name) => (detect(project(files)).frameworks.find((f) => f.name === name) || {}).major;
+const pkg = (dependencies) => JSON.stringify({ name: 'x', dependencies });
+const pnpmLock = (...keys) => `lockfileVersion: '9.0'\n\npackages:\n\n${keys.map((k) => `  ${k}:\n    resolution: {integrity: x}\n`).join('\n')}`;
+
+test('a version is read from the package itself, never from one whose name ends the same way', () => {
+  assert.equal(majorIn({ 'package.json': pkg({ react: '^19.0.0' }), 'pnpm-lock.yaml': pnpmLock("'@vitejs/plugin-react@4.3.4'", 'react@19.0.0') }, 'react'), 19);
+  assert.equal(majorIn({ 'package.json': pkg({ express: '^4.0.0' }), 'pnpm-lock.yaml': pnpmLock("'@types/express@5.0.0'", 'express@4.21.0') }, 'express'), 4);
+  assert.equal(majorIn({ 'package.json': pkg({ '@prisma/client': '>=5' }), 'pnpm-lock.yaml': pnpmLock("'@prisma/client@7.1.0'") }, 'prisma'), 7, 'a scoped name, quoted');
+  assert.equal(majorIn({ 'package.json': pkg({ react: '>=17' }), 'pnpm-lock.yaml': pnpmLock('/react@18.2.0') }, 'react'), 18, 'the leading slash of lockfile 6');
+  assert.equal(majorIn({ 'package.json': pkg({ react: '>=16' }), 'pnpm-lock.yaml': "lockfileVersion: 5.4\n\npackages:\n\n  /@types/react/17.0.2:\n    dev: true\n\n  /react/18.2.0:\n    dev: false\n" }, 'react'), 18, 'the slashes of lockfile 5');
+  assert.equal(majorIn({ 'requirements.txt': 'Flask-SQLAlchemy==3.1.1\nSQLAlchemy==2.0.30\n' }, 'sqlalchemy'), 2);
+  assert.equal(majorIn({ 'requirements.txt': 'pytest-django==4.9\nDjango==5.1\n' }, 'django'), 5);
+  assert.equal(majorIn({ 'pyproject.toml': '[project]\ndependencies = ["django-ninja>=1.3", "django>=5.1"]\n' }, 'django'), 5);
+});
+
+test('with two versions in the lockfile, the one the project declares wins', () => {
+  assert.equal(majorIn({ 'package.json': pkg({ react: '^19.0.0' }), 'pnpm-lock.yaml': pnpmLock('react@17.0.2', 'react@19.0.0') }, 'react'), 19);
+  assert.equal(majorIn({ 'package.json': pkg({ express: '^5.0.0' }), 'yarn.lock': 'express@^4.17.0:\n  version "4.21.0"\n\nexpress@^5.0.0:\n  version "5.1.0"\n' }, 'express'), 5);
+});
+
+test('a manifest with a byte order mark, in UTF-16 or with Windows line endings reads like any other', () => {
+  assert.equal(majorIn({ 'package.json': `\ufeff${pkg({ express: '^4.0.0' })}` }, 'express'), 4);
+  // `pip freeze > requirements.txt` in Windows PowerShell 5.1 writes UTF-16 with a byte order mark; pip reads it.
+  assert.equal(majorIn({ 'requirements.txt': Buffer.from('\ufeffDjango==5.1.2\r\n', 'utf16le') }, 'django'), 5);
+  assert.equal(majorIn({ 'package.json': pkg({ next: '>=14' }), 'yarn.lock': 'next@>=14:\r\n  version "15.1.0"\r\n' }, 'next'), 15);
+});
+
+test('gradle: a Java build in the Kotlin DSL is Java, and a Kotlin one keeps its language and version', () => {
+  const kts = (text) => detect(project({ 'build.gradle.kts': text }));
+  for (const plugins of ['plugins {\n    java\n    application\n}\n', 'plugins { java }\n', 'plugins {\n    `java-library`\n}\n', 'plugins {\n    java // the plugin\n}\n', 'plugins {\n    java /* the plugin */\n} /* Kotlin DSL */\n', '// Kotlin DSL\napply(plugin = "java")\n', 'subprojects { apply(plugin = "java-library") }\n', 'plugins {\n    id("java")\n    id("org.springframework.boot") version "3.4.0"\n}\n']) {
+    const p = kts(plugins);
+    assert.deepEqual(p.languages, ['java'], plugins);
+    assert.deepEqual(p.stackFiles, [], 'java borrows no stack file');
+  }
+  // What `gradle init` writes for a Java application: no java plugin by name, only its toolchain block.
+  assert.deepEqual(kts('plugins {\n    application\n}\n\njava {\n    toolchain {\n        languageVersion = JavaLanguageVersion.of(21)\n    }\n}\n').languages, ['java']);
+  assert.deepEqual(kts('plugins {\n    id("com.android.application") version "9.0.0"\n}\njava {\n}\n').languages, ['kotlin'], 'Android brings Kotlin without naming it');
+  assert.deepEqual(kts('// Shared with the modules written in java\nplugins {\n    alias(libs.plugins.jvm)\n}\n').languages, ['kotlin'], 'a comment decides nothing');
+  const convention = project({ 'build.gradle.kts': 'plugins {\n    alias(libs.plugins.jvm)\n}\njava {\n}\n' });
+  fs.mkdirSync(path.join(convention, 'src', 'main', 'kotlin'), { recursive: true });
+  assert.deepEqual(detect(convention).languages, ['kotlin'], 'Kotlin sources on disk settle it');
+  assert.deepEqual(kts('plugins {\n    java\n    alias(libs.plugins.kotlin.jvm)\n}\n').languages, ['kotlin']);
+  assert.deepEqual(kts('plugins {\n    alias(libs.plugins.android.application)\n}\n').languages, ['kotlin'], 'no sign of Java: as before');
+  assert.match(kts('plugins {\n    id("org.jetbrains.kotlin.jvm") version "2.0.0"\n}\n').versionCard, /Kotlin 2/);
+  assert.match(detect(project({ 'build.gradle': "plugins {\n    id 'org.jetbrains.kotlin.jvm' version '1.9.24'\n}\n" })).versionCard, /Kotlin 1/);
+  assert.doesNotMatch(detect(project({ 'build.gradle': "plugins {\n  id 'com.avast.gradle.docker-compose' version '0.17'\n}\n" })).versionCard, /Compose/);
+});
+
+test('gradle: the wrapper command runs in the shell of the platform', () => {
+  const { spawnSync } = require('node:child_process');
+  const dir = project({ 'build.gradle': "plugins { id 'java' }\n", gradlew: '#!/bin/sh\necho ran "$1"\n', 'gradlew.bat': '@echo ran %1\r\n' });
+  fs.chmodSync(path.join(dir, 'gradlew'), 0o755);
+  const { test: command } = detect(dir).commands;
+  const [shell, ...args] = process.platform === 'win32' ? ['powershell', '-NoProfile', '-Command'] : ['sh', '-c'];
+  const r = spawnSync(shell, [...args, command], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.stdout.trim(), 'ran test', `${command}: ${r.stderr}`);
+});
+
+test('parity names the missing binary of every guardrail, not only of the first stack', () => {
+  const dir = project({
+    'composer.json': JSON.stringify({ require: { 'laravel/framework': '^12' }, 'require-dev': { 'laravel/pint': '^1', 'pestphp/pest': '^3' } }),
+    'package.json': JSON.stringify({ scripts: { test: 'vitest', lint: 'eslint .' } }), 'pnpm-lock.yaml': '',
+  });
+  const p = detect(dir, { path: '' });
+  assert.ok(p.guardrails.includes('pnpm test'));
+  assert.deepEqual(p.parity.missingBinaries, ['pnpm']);
+});
