@@ -23,6 +23,7 @@ const PLANTED = {
   'secret:stripe-live-key': join('sk_', 'live_', 'T5r6Y7u8I9o0P1a2S3d4F5g6'),
   'secret:jwt': join('ey', 'JhbGciOiJIUzI1NiJ9', '.', 'ey', 'JzdWIiOiIxMjM0NTY3ODkwIn0', '.', 'dozjgNryP4J3jVmNHl0w5N_XgL0n3I9P'),
   'secret:bearer-token': join('Authorization: Bea', 'rer ', 'q7Rt5Zk9Lm2Xc4Vb8Nw3'),
+  'secret:basic-auth': join('Authorization: Ba', 'sic ', 'c3ZjOmg3S3EybVpyOXg='),
   'secret:private-key-block': join('-----BEGIN ', 'RSA PRIVATE', ' KEY-----'),
   'secret:url-credentials': join('postgres:', '//svc:', 'h7Kq2mZr9x', '@db.internal/app'),
   'secret:assignment': join('api_', 'key = "', 'f3G7h1J9k2L5m8N4p6Q0', '"'),
@@ -163,7 +164,8 @@ test('the scan writes nothing, and a bad repository or option exits 2', async ()
   const before = list();
   const out = await scan(dir);
   assert.equal(list(), before);
-  assert.deepEqual([out.status, out.stderr, out.report.findings, out.report.scanned.commits, out.report.scanned.blobs], [0, '', [], 1, 1], 'a clean repository');
+  assert.deepEqual([out.status, out.report.findings, out.report.scanned.commits, out.report.scanned.blobs], [0, [], 1, 1], 'a clean repository');
+  assert.match(out.stderr, /nothing that blocks was found.*limits/, 'a clean result says it is not proof');
   assert.equal((await scan(tmpdir('bk-priv-none-'))).status, 2);
   assert.equal((await scan(dir, '--nope')).status, 2);
   assert.equal((await scan(dir, '--refs', 'refs/heads/none')).status, 2);
@@ -213,6 +215,15 @@ test('the other common ways a key is written are found, and a reference to a key
     ['assignment', join('AWS_ACCESS_', 'KEY=', value)],
     ['assignment', join('private_', 'key: ', value)],
     ['assignment', join('pass', 'phrase = "', value, '"')],
+    ['assignment', join('API_', 'KEY ?= ', value)],
+    ['assignment', join('setx API_', 'KEY ', value)],
+    ['assignment', join('setx API_', 'KEY "', value, '"')],
+    ['assignment', join('ENV API_', 'KEY ', value)],
+    ['assignment', join('  - name: API_', 'KEY\n    value: ', value)],
+    ['assignment', join('{"name": "API_', 'KEY", "value": "', value, '"}')],
+    ['assignment', join('define(\'API_', 'KEY\', \'', value, '\');')],
+    ['assignment', join('tok', 'en: |\n  ', value)],
+    ['basic-auth', join('-H "authorization: ba', 'sic ', 'dXNlcjpwYXNz', '"')],
     ['github-token', join('"line\\n', PLANTED['secret:github-token'], '"')],
     ['google-api-key', join('key_', PLANTED['secret:google-api-key'])],
     ['aws-access-key', join('id%3D', PLANTED['secret:aws-access-key'])],
@@ -227,11 +238,11 @@ test('the other common ways a key is written are found, and a reference to a key
   written.forEach(([kind, text], i) => assert.ok(kindsOf('a line\n' + text + '\nlast\n').includes('secret:' + kind), `way ${i + 1}: ${kind}`));
   for (const text of ['API_KEY=${API_KEY_V2}', 'password: process.env.DB_PASSWORD_2', 'token = readToken2(file)', 'const token=readTheToken2(file);', 'if (token==="abc") x(1)', 'if (token===previousToken2AndMore) x()',
     'tokens: 128000', 'run --max-tokens=128000 --token=$TOKEN_V2_OF_THE_SERVICE', 'TOKEN=<your-token-1234>', 'token_url: https://id.example.com/oauth2/token', 'token_file: /run/secrets/token_v2',
-    'DB=postgres://svc:$DB_PASSWORD@db.example', 'a bearer of 12 letters', '- count the tokens: docs/plans/2026-12-24-a-plan.md', 'the token, see docs/plans/2026-12-24-a-plan.md', '--token-file /srv/keys/2026-service.txt', 'Authorization: Bearer $TOKEN_V2_OF_THE_SERVICE', 'Authorization: Bearer <token-of-32-characters>']) assert.deepEqual(kindsOf(text), [], text);
+    'DB=postgres://svc:$DB_PASSWORD@db.example', 'a bearer of 12 letters', 'Authorization: Basic credentials', 'Authorization: Basic <base64>', 'name: API_KEY\nvalueFrom: secretKeyRef-2026-long-name', 'ENV API_KEY $OTHER_KEY_2_OF_THE_IMAGE', '- count the tokens: docs/plans/2026-12-24-a-plan.md', 'the token, see docs/plans/2026-12-24-a-plan.md', '--token-file /srv/keys/2026-service.txt', 'Authorization: Bearer $TOKEN_V2_OF_THE_SERVICE', 'Authorization: Bearer <token-of-32-characters>']) assert.deepEqual(kindsOf(text), [], text);
 });
 
 test('a listed name is found however its words are joined, and masked in a path the same way', async () => {
-  const written = ['moon harbor', 'moon-harbor', 'MOON_HARBOR', 'MoonHarbor', 'moon - harbor'];
+  const written = ['moon harbor', 'moon-harbor', 'MOON_HARBOR', 'MoonHarbor', 'moon - harbor', 'moon%20harbor', 'moon.harbor', 'moon+harbor'];
   const { dir } = repo([{ files: Object.fromEntries(written.map((w, i) => [`d${i}/${w}.md`, `see ${w}\n`])) }]);
   const out = await scan(dir, '--names-file', namesFile('Moon Harbor\n'));
   assert.deepEqual(out.report.findings.map((f) => [f.where, f.path]).sort(), ['file', 'path'].flatMap((w) => written.map((_, i) => [w, `d${i}/[private-name].md`])).sort());
@@ -262,7 +273,7 @@ test('a secret in an identity, a nested repository, a control character and a lo
     { from: 1, files: { 'late.txt': 'then ' + token + '\n' } },
     { from: 2, files: { 'late.txt': token + '\n' }, message: 'about Café Noir' },
   ], [{ ref: 'v1', from: 0, message: join('first \x01 ', PLANTED['secret:slack-token']) }]);
-  fs.appendFileSync(path.join(dir, '.git', 'config'), '[i18n]\n\tlogOutputEncoding = ISO-8859-1\n');
+  fs.appendFileSync(path.join(dir, '.git', 'config'), '[i18n]\n\tlogOutputEncoding = ISO-8859-1\n[diff]\n\tignoreSubmodules = all\n');
   const out = await scan(dir, '--names-file', namesFile('Moon\nMoon Harbor\nCafé Noir\n'));
   const { findings } = out.report;
   const at = (kind, where) => findings.filter((f) => f.kind === kind && f.where === where).map((f) => f.path);
@@ -283,13 +294,42 @@ test('a ref whose tag would go unread is refused, and no error prints a listed n
   assert.equal((await scan(dir, '--refs', shas[0])).status, 0, 'a commit id');
   const tag = fs.readFileSync(path.join(dir, '.git', 'refs', 'tags', 'v1'), 'utf8').trim();
   assert.equal((await scan(dir, '--refs', tag)).status, 2, 'a tag object asked for by its id');
-  const absent = await scan(dir, '--refs', 'moon-harbor', '--names-file', namesFile('Moon Harbor\n'));
+  const absent = await scan(dir, '--tree', 'moon-harbor', '--names-file', namesFile('Moon Harbor\n'));
   assert.equal(absent.status, 2);
-  assert.match(absent.stderr, /git rev-parse: fatal: .*\[private-name\]/);
   assert.doesNotMatch(absent.stderr, /harbor/i);
+  const decomposed = await scan(dir, '--tree', 'café-noir', '--names-file', namesFile('Café Noir\n'.normalize('NFD')));
+  assert.equal(decomposed.status, 2);
+  assert.doesNotMatch(decomposed.stderr, /noir/i, 'a name listed in its other encoding');
   const blob = execFileSync('git', ['-C', dir, 'rev-parse', 'refs/heads/v1:a.txt'], { encoding: 'utf8' });
   fs.writeFileSync(path.join(dir, '.git', 'refs', 'tags', 'file'), blob);
   assert.equal((await scan(dir)).status, 2, 'a tag on a file');
+});
+
+test('every ref asked for is read by its own name, and one that is not a ref is refused', async () => {
+  const token = PLANTED['secret:slack-token'];
+  const names = namesFile('Moon Harbor\n');
+  const { dir } = repo([{ files: { 'a.txt': 'a\n' } }, { ref: 'topic', files: { 'b.txt': PLANTED['secret:npm-token'] } }], [{ ref: 'v1', from: 0, message: token }, { ref: 'tags/refs/tags/v1', from: 0 }, { ref: 'heads/side', from: 0 }]);
+  const refsOf = async (...args) => { const out = await scan(dir, '--names-file', names, ...args); return [out.status, out.report?.findings.map((f) => [f.kind, f.path]).sort()]; };
+  const found = [1, [['secret:slack-token', 'refs/tags/v1']]];
+  const all = [1, [...found[1], ['secret:npm-token', 'b.txt']].sort()];
+  for (const args of [['--refs', '--all'], ['--refs', '--tags'], ['--refs', 'refs/tags/v1'], ['--refs', '--tags=v*'], ['--refs', 'v1']]) assert.deepEqual(await refsOf(...args), args.includes('--all') ? all : found, `a tag with a stray one of its full name: ${args}`);
+  for (const ref of ['V1', 'SIDE', 'refs/heads/Side', 'main~0', '^main', 'main..side']) assert.deepEqual(await refsOf('--refs', ref), [2, undefined], ref);
+  assert.deepEqual(await refsOf('--refs', 'side', '--refs', 'HEAD'), [0, []]);
+  fs.writeFileSync(path.join(dir, '.git', 'refs', 'heads', 'moon-harbor'), 'ref: refs/heads/main\n');
+  for (const args of [['--refs', '--branches=moon*'], ['--refs', 'moon-harbor']]) assert.deepEqual(await refsOf(...args), [1, [['private-name', 'refs/heads/[private-name]']]], `a symbolic ref: ${args}`);
+  fs.renameSync(path.join(dir, '.git', 'refs', 'heads', 'moon-harbor'), path.join(dir, '.git', 'refs', 'heads', 'other'));
+
+  // Loose files, so that a file system blind to letter case can take one ref for another.
+  const ref = (name, id) => fs.writeFileSync(path.join(dir, '.git', 'refs', ...name.split('/')), id + '\n');
+  const main = fs.readFileSync(path.join(dir, '.git', 'refs', 'heads', 'main'), 'utf8').trim();
+  ref('heads/DEADBEEF', main);
+  assert.deepEqual(await refsOf('--refs', 'deadbeef'), [2, undefined], 'a branch spelled like a commit id');
+  assert.deepEqual(await refsOf('--refs', main.slice(0, 12)), [0, []], 'a commit id');
+  ref('tags/Topic', main);
+  assert.deepEqual(await refsOf('--refs', 'topic'), [1, [['secret:npm-token', 'b.txt']]], 'a branch beside a tag of another letter case');
+  ref('heads/moon-harbor', main);
+  fs.writeFileSync(path.join(dir, '.git', 'HEAD'), 'ref: refs/heads/moon-harbor\n');
+  assert.deepEqual(await refsOf('--refs', 'HEAD'), [1, [['private-name', 'refs/heads/[private-name]']]], 'the name of the branch HEAD is on');
 });
 
 test('no shape takes quadratic time on a long line', () => {
@@ -316,7 +356,7 @@ test('the environment, the configuration and replaced objects do not change what
   // the second one cut off from it.
   const put = (rel, text) => { const p = path.join(dir, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.appendFileSync(p, text); };
   put('sub/a.txt', 'a\n');
-  put('.git/config', '[diff]\n\trelative = true\n');
+  put('.git/config', '[diff]\n\trelative = true\n\tignoreSubmodules = all\n');
   put(`.git/refs/replace/${shas[0]}`, shas[2] + '\n');
   put('.git/info/grafts', shas[1] + '\n');
   assert.deepEqual(secrets((await scan(path.join(dir, 'sub'), '--refs', 'main')).report), planted);

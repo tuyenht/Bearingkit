@@ -11,7 +11,8 @@
 //   node scripts/privacy-scan.cjs [--repo <dir>] [--refs <ref, --all, --branches, --tags or --remotes=<name>>]...
 //                                 [--names-file <file>] [--tree <commit>] [--own <project name>] [--json]
 //
-// Exit code: 0 nothing that blocks, 1 a secret shape or a private name, 2 the scan could not run.
+// Exit code: 0 nothing that blocks was found, 1 a secret shape or a private name, 2 the scan could not run. Exit 0 is
+// not proof: the limits listed in docs/specs/2026-12-24-release-prep.md still apply.
 // A shape is not proof: a finding is read by a person, and a value of an unknown shape is not found.
 
 const fs = require('node:fs');
@@ -25,6 +26,16 @@ const KEY = '(?:api[_-]?key|access[_-]?key|private[_-]?key|secret|token|passw(?:
 const NOT_VALUE = '(?!=|process\\.|os\\.|env\\.|import\\.|https?:|\\/(?:run|etc|var|usr|opt)\\/)';
 const BARE = '[^\\s"\'`<>(){}[\\],;$&|\\\\]';
 
+// A name and its value held apart: an environment command, a name and value pair of a manifest, a constant's
+// definition, and a value on the line below its name.
+const NAME = `[A-Za-z0-9_.-]{0,40}${KEY}[A-Za-z0-9_-]{0,30}`;
+const PAIR = [
+  `\\b(?:setx|env)[ \\t]{1,8}${NAME}[ \\t]{1,8}["']?`,
+  `\\bname["']?\\s{0,3}:\\s{0,3}["']?${NAME}["']?\\s{0,3},?\\s{0,40}["']?value["']?\\s{0,3}:\\s{0,3}["']?`,
+  `\\bdefine\\(\\s{0,3}["']${NAME}["']\\s{0,3},\\s{0,3}["']`,
+  `${KEY}[A-Za-z0-9_-]{0,30}["']?:[ \\t]{0,3}[|>][+-]?[ \\t]{0,3}\\r?\\n[ \\t]{1,40}`,
+].join('|');
+
 const SECRETS = {
   'aws-access-key': /(?:(?<![A-Z0-9])|(?<=%3D))(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])/g,
   'github-token': /gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}/g,
@@ -37,15 +48,16 @@ const SECRETS = {
   'stripe-live-key': /[rs]k_live_[A-Za-z0-9]{16,}/g,
   jwt: /(?:\b|(?<=\\n|_|%3D))eyJ[A-Za-z0-9_-]{10,4096}\.eyJ[A-Za-z0-9_-]{10,16384}\.[A-Za-z0-9_-]{16,}/g,
   'bearer-token': /\bBearer[ \t]{1,8}(?=[A-Za-z0-9._~+/=-]{0,512}\d)[A-Za-z0-9._~+/=-]{16,}/gi,
+  'basic-auth': /\b[Aa]uthorization["']?\s{0,3}[:=,]\s{0,3}["'`]?[Bb]asic[ \t]{1,8}(?=[A-Za-z0-9+/]{0,512}(?:\d|=|[a-z][A-Z]))[A-Za-z0-9+/]{8,}={0,2}/g,
   'private-key-block': /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----/g,
   'url-credentials': /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:/@'"`<>]{0,64}:(?!\$[A-Za-z_])[^\s/@'"`<>{}]{6,}@[A-Za-z0-9.$[{-]/gi,
   // A long value holding both a letter and a digit, given to a name that says it is a secret: in quotes; without them
   // as an env file or YAML writes it, commented out or not, where the value is the rest of the line; and in the middle
-  // of a line, as a command, an address, a tag or an inline map writes it.
+  // of a line, as a command, an address, a tag or an inline map writes it, or apart from its name.
   assignment: new RegExp([
-    KEY + /[A-Za-z0-9_-]{0,30}(?:\\?["'`])?\]?(?:\s{0,3}:\s{0,3}[A-Za-z][A-Za-z<>[\]|. ]{0,30}(?==))?\s{0,40}(?::=|=>|[:=])\s{0,40}[bru]{0,2}\\?["'`](?!https?:|\/(?:run|etc|var|usr|opt)\/)(?=[^"'`\s]*\d)(?=[^"'`\s]*[A-Za-z])[^"'`\s<>(){}]{16,}["'`]/.source,
-    /^[ \t]*(?:(?:(?:export|set|env|arg|rem)[ \t]{1,8}|(?:[#;*>-]{1,4}|\/{2,3})[ \t]{0,8})){0,3}[A-Za-z0-9_.-]{0,40}/.source + KEY + '[A-Za-z0-9_-]{0,30}[ \\t]{0,40}[:=][ \\t]{0,40}' + NOT_VALUE + /(?=\S*\d)(?=\S*[A-Za-z])[^\s"'`<>(){}[\],;$]{16,}(?:[ \t]+#.*)?[ \t]*\r?$/.source,
-    `(?:${KEY}[A-Za-z0-9_-]{0,30}=|--[a-z-]{0,30}${KEY}[ \\t]{1,3}|[{,][ \\t]{0,3}[a-z_-]{0,30}${KEY}[ \\t]{0,3}:[ \\t]{0,3}|<[a-z_-]{0,30}${KEY}>)${NOT_VALUE}(?=(?<value>${BARE}{16,512}))(?=${BARE}{0,511}\\d)(?=${BARE}{0,511}[A-Za-z])\\k<value>(?![({[$])`,
+    KEY + /[A-Za-z0-9_-]{0,30}(?:\\?["'`])?\]?(?:\s{0,3}:\s{0,3}[A-Za-z][A-Za-z<>[\]|. ]{0,30}(?==))?\s{0,40}(?:[:?+]?=|=>|:)\s{0,40}[bru]{0,2}\\?["'`](?!https?:|\/(?:run|etc|var|usr|opt)\/)(?=[^"'`\s]*\d)(?=[^"'`\s]*[A-Za-z])[^"'`\s<>(){}]{16,}["'`]/.source,
+    /^[ \t]*(?:(?:(?:export|set|env|arg|rem)[ \t]{1,8}|(?:[#;*>-]{1,4}|\/{2,3})[ \t]{0,8})){0,3}[A-Za-z0-9_.-]{0,40}/.source + KEY + '[A-Za-z0-9_-]{0,30}[ \\t]{0,40}(?:[?+]?=|:)[ \\t]{0,40}' + NOT_VALUE + /(?=\S*\d)(?=\S*[A-Za-z])[^\s"'`<>(){}[\],;$]{16,}(?:[ \t]+#.*)?[ \t]*\r?$/.source,
+    `(?:${KEY}[A-Za-z0-9_-]{0,30}=|--[a-z-]{0,30}${KEY}[ \\t]{1,3}|[{,][ \\t]{0,3}[a-z_-]{0,30}${KEY}[ \\t]{0,3}:[ \\t]{0,3}|<[a-z_-]{0,30}${KEY}>|${PAIR})${NOT_VALUE}(?=(?<value>${BARE}{16,512}))(?=${BARE}{0,511}\\d)(?=${BARE}{0,511}[A-Za-z])\\k<value>(?![({[$])`,
   ].join('|'), 'gim'),
 };
 const PLACEHOLDER_USERS = new Set(['alice', 'bob', 'x', 'me', 'you', 'user', 'username', 'name', 'somebody', 'someone', 'runner', 'runneradmin', 'lan', 'public', 'default']);
@@ -74,12 +86,12 @@ const PERSONAL = {
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// A listed name, however its words are joined: by spaces, hyphens, underscores or nothing, or broken over two lines of
+// A listed name, however its words are joined: by spaces (%20 and + in an address), hyphens, underscores, dots or nothing, or broken over two lines of
 // a paragraph, a quotation or a comment. A name listed as one word is not taken apart, since its parts are often
 // ordinary words: list the other spelling on its own line. Longest first, so a name inside a longer one hides no part.
 const isName = (n) => /[^\s_-]/.test(n) && !n.trim().startsWith('#');
 function nameShape(words) {
-  const shapes = [...words].sort((x, y) => y.length - x.length).map((n) => n.split(/[\s_-]+/).filter(Boolean).map(escape).join('(?:[\\s_-]{0,40}|[ \\t]{0,8}\\r?\\n[\\s>*#/-]{0,40})'));
+  const shapes = words.map((n) => composed(n).trim()).sort((x, y) => y.length - x.length).map((n) => n.split(/[\s_-]+/).filter(Boolean).map(escape).join('(?:(?:[\\s_.+-]|%20){0,40}|[ \\t]{0,8}\\r?\\n[\\s>*#/-]{0,40})'));
   // An expression is compiled, and found too large, at its first use.
   try { const shape = new RegExp(shapes.join('|'), 'gi'); ''.search(shape); return shape; } catch { throw new Error('the list of names is too long for one search'); }
 }
@@ -177,19 +189,37 @@ const blocks = (kind) => kind.startsWith('secret:') || kind === 'private-name';
 
 async function scan({ repo = '.', refs = '--all', tree = 'HEAD', own = 'bearingkit', names = [], maxBlob = MAX_STRING_LENGTH } = {}) {
   refs = [refs].flat();
-  const words = names.filter(isName).map((n) => n.normalize('NFC').trim());
+  const words = names.filter(isName);
   const options = { own: own.toLowerCase(), names: words.length ? nameShape(words) : null };
   if (!options.own) throw new Error('the project name is empty');
   for (const v of [...refs, tree]) if (v.startsWith('-') && !/^--(?:all|branches|tags|remotes)(?:=|$)/.test(v)) throw new Error('only a ref, --all, --branches, --tags or --remotes can be scanned');
   if (git(repo, ['rev-parse', '--is-shallow-repository']).trim() === 'true') throw new Error('the clone is shallow, so most of its history is not here to scan');
-  // The full names of the refs asked for: a tag's own message and a ref's own name are read by them. A commit id has no
-  // name; a short name two refs share, or a tag object's id, would leave the tag unread.
-  const asked = new Set();
-  for (const r of refs) {
-    const full = git(repo, ['rev-parse', '--symbolic-full-name', r]).split('\n').filter(Boolean);
-    if (!full.length && !r.startsWith('-') && !(/^[0-9a-f]{4,64}$/.test(r) && git(repo, ['cat-file', '-t', r]).trim() === 'commit')) throw new Error('a ref asked for is ambiguous or has no full name: give refs/heads/…, refs/tags/… or a commit id');
-    for (const name of full) asked.add(name);
+  // The refs asked for, by the names the repository itself lists: a tag's own message and a ref's own name are read by
+  // them, so a name git would accept that is not on the list (another letter case, an expression) is refused.
+  const refFields = git(repo, ['for-each-ref', '--format=%(refname)%00%(objectname)%00%(objecttype)%00%(*objecttype)%00%(taggername)%00%(taggeremail)%00%(contents)%00%(HEAD)%00']).split('\0');
+  const listed = new Map();
+  for (let i = 0; i + 7 < refFields.length; i += 8) {
+    const [ref, ...rest] = refFields.slice(i, i + 8);
+    listed.set(ref.replace(/^\n/, ''), rest);
   }
+  const asked = new Set();
+  refs = refs.map((r) => {
+    if (r.startsWith('-')) {
+      const [, group, pattern] = /^--(all|branches|tags|remotes)(?:=(.*))?$/s.exec(r);
+      const glob = ['refs', { branches: 'heads' }[group] || group, ...(pattern === undefined ? [] : [pattern])].join('/');
+      const found = group === 'all' ? listed.keys() : git(repo, ['rev-parse', '--symbolic', `--glob=${glob}`]).split('\n').filter(Boolean);
+      for (const name of found) asked.add(name);
+      return r;
+    }
+    const onHead = [...listed].find(([, fields]) => fields[6] === '*');
+    if (r === 'HEAD') { if (onHead) asked.add(onHead[0]); return r; }
+    const names = listed.has(r) ? [r] : ['refs/', 'refs/tags/', 'refs/heads/', 'refs/remotes/'].map((p) => p + r).filter((n) => listed.has(n));
+    if (names.length === 1) { asked.add(names[0]); return names[0]; }
+    // A commit id has no name of its own; what it resolves to must be that id and not a ref spelled like one.
+    if (!names.length && /^[0-9a-f]{4,64}$/.test(r) && git(repo, ['rev-parse', '--verify', r]).startsWith(r) && git(repo, ['cat-file', '-t', r]).trim() === 'commit') return r;
+    throw new Error('a ref asked for is ambiguous or not in the list of refs: give refs/heads/…, refs/tags/… or a commit id, in the letter case the repository uses');
+  });
+  for (const name of asked) if (!listed.has(name)) throw new Error('the refs changed while they were being listed: run the scan again');
   const findings = [];
   const record = (text, base) => {
     for (const [kind, values] of match(text, options)) findings.push({ kind, ...base, count: values.length, values });
@@ -197,7 +227,7 @@ async function scan({ repo = '.', refs = '--all', tree = 'HEAD', own = 'bearingk
 
   // Every (commit, blob, path) the refs introduce, oldest first, merges compared with each parent so a value that
   // only a merge resolution holds is seen.
-  const log = git(repo, ['log', '--reverse', '--topo-order', '--raw', '--no-abbrev', '--no-renames', '--no-relative', '--no-show-signature', '--diff-merges=separate', '-z', '--format=%x01%H', ...refs, '--']);
+  const log = git(repo, ['log', '--reverse', '--topo-order', '--raw', '--no-abbrev', '--no-renames', '--no-relative', '--ignore-submodules=none', '--no-show-signature', '--diff-merges=separate', '-z', '--format=%x01%H', ...refs, '--']);
   if (!log.includes('\x01') || (refs.length > 1 && refs.some((r) => !git(repo, ['log', '-1', '--format=%H', r, '--']).trim()))) throw new Error('one of the refs asked for matches no commit');
   const blobs = new Map();
   const paths = new Map();
@@ -248,10 +278,8 @@ async function scan({ repo = '.', refs = '--all', tree = 'HEAD', own = 'bearingk
     if (identity([authorMail, committerMail], [author, authorMail, committer, committerMail], { where: 'identity', path: null, commit, inTree: false })) withAddress++;
   }
   // The names of the refs asked for, and what an annotated tag says of its own: its message is in no commit.
-  const refFields = git(repo, ['for-each-ref', '--format=%(refname)%00%(objectname)%00%(objecttype)%00%(*objecttype)%00%(taggername)%00%(taggeremail)%00%(contents)%00']).split('\0');
-  for (let i = 0; i + 6 < refFields.length; i += 7) {
-    const [ref, id, type, target, tagger, mail, body] = refFields.slice(i, i + 7).map((v, n) => (n ? v : v.replace(/^\n/, '')));
-    if (!asked.has(ref)) continue;
+  for (const ref of asked) {
+    const [id, type, target, tagger, mail, body] = listed.get(ref);
     if (/^(?:blob|tree)$/.test(target || type)) throw new Error('a ref asked for points at a file or a folder, not at a commit, and its content would go unread: name the refs to scan without it');
     const base = { where: 'ref', path: ref, commit: id, inTree: false };
     record(ref + (type === 'tag' ? '\n' + body : ''), base);
@@ -316,7 +344,9 @@ async function run(argv, options, print, warn) {
     for (const k of kinds) print(`${blocks(k.kind) ? 'BLOCK' : 'note '} ${k.kind}: ${k.places} place(s), ${k.inTree} in the tree, ${k.historyOnly} in history only, ${k.distinctValues} distinct value(s)`);
     for (const r of printable) print(`  ${r.kind}\t${r.where}\t${r.path || '-'}\t${r.commit ? r.commit.slice(0, 7) : '-'}\t${r.inTree ? 'tree' : 'history'}`);
   }
-  return kinds.some((k) => blocks(k.kind)) ? 1 : 0;
+  if (kinds.some((k) => blocks(k.kind))) return 1;
+  warn('privacy-scan: nothing that blocks was found, which is not proof: the limits listed in docs/specs/2026-12-24-release-prep.md still apply');
+  return 0;
 }
 
 async function main(argv, print = console.log, warn = console.error) {
