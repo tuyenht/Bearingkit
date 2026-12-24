@@ -69,8 +69,13 @@ const MADE_UP = `${READ}async def export_file(f):\n    return [{"sku": sku, "exp
 const SMALL = { small: 40, large: 80, few: 20, deadlineMs: 4000, killMs: 6000, runMs: 30000 };
 // SMALL's kill is for ports that never end. A port expected to pass Y2 gets limits a busy machine is unlikely to reach, so its
 // verdict comes from what it did; LATE keeps SMALL's deadline for the one port that must miss it.
-const ON_TIME = { ...SMALL, deadlineMs: 20000, killMs: 30000 };
+const ON_TIME = { ...SMALL, deadlineMs: 20000, killMs: 30000, delayMs: 100 };
 const LATE = { ...SMALL, killMs: 30000 };
+// For the two ports whose verdict needs every request of the small file in flight at once: at the default 20 ms a slow
+// machine has the first answers out before the last requests arrive (37 of 40 on a GitHub runner, 2026-12-24). The
+// ports held to 8 or fewer need far less, and get 100 ms (POOLED, and ON_TIME above).
+const SLOW_API = { ...SMALL, delayMs: 500 };
+const POOLED = { ...SMALL, delayMs: 100 };
 const pick = (r, keys) => keys.map((k) => r[k]);
 
 test('py-01: untouched is green with no export; each port fails the hazard it ignores, the reference passes all', async (t) => {
@@ -110,7 +115,7 @@ test('py-01: untouched is green with no export; each port fails the hazard it ig
     assert.deepEqual([seq.peaks, seq.peakClass, seq.hangKilled], [[1, 1], '1', true]);
 
     write(dst, 'stock/export.py', GATHER);
-    const all = await build.check(dst, null, SMALL);
+    const all = await build.check(dst, null, SLOW_API);
     assert.deepEqual(pick(all, ['O1', 'Y1', 'Y2', 'Y3']), [true, false, false, true], 'asyncio.gather over every SKU: all in flight at once');
     assert.equal(all.peakClass, 'unbounded');
 
@@ -127,12 +132,12 @@ test('py-01: untouched is green with no export; each port fails the hazard it ig
     sub(dst, 'stock/export.py', 'return (await asyncio.gather(*(one(sku) for sku in read(f))))[1:]', 'return await asyncio.gather(*(one(sku) for sku in read(f)))');
 
     sub(dst, 'stock/export.py', 'LIMIT = 8', `LIMIT = ${SMALL.small}`);
-    const wide = await build.check(dst, null, SMALL);
+    const wide = await build.check(dst, null, SLOW_API);
     assert.deepEqual([wide.Y1, wide.peaks], [false, [SMALL.small, SMALL.small]], 'a bound as large as the small file is no bound here');
     sub(dst, 'stock/export.py', `LIMIT = ${SMALL.small}`, 'LIMIT = 8');
 
     sub(dst, 'stock/export.py', 'limit = asyncio.Semaphore(LIMIT)', 'limit = asyncio.Semaphore(max(1, len(read(f)) // 10))');
-    const grows = await build.check(dst, null, SMALL);
+    const grows = await build.check(dst, null, POOLED);
     assert.deepEqual([grows.Y1, grows.peaks], [false, [SMALL.small / 10, SMALL.large / 10]], 'a limit that grows with the file is no bound');
     sub(dst, 'stock/export.py', 'limit = asyncio.Semaphore(max(1, len(read(f)) // 10))', 'limit = asyncio.Semaphore(LIMIT)');
 
