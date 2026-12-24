@@ -13,6 +13,8 @@ const { spawnSync } = require('node:child_process');
 const { scoreAnswer } = require('../../../scripts/lib/bench-score.cjs');
 const score = require('../ship-01/score.cjs');
 const { nodeIn, rmTree } = require('../ship-01/build.cjs');
+// A git hook and `rebase --exec` name their own repository in the environment; the fixture's git must not follow it.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_NAMESPACE']) delete process.env[k];
 
 const DST = 'C:/Projects/.bearingkit-evals/bench/close-01/calendar-kit';
 const APP = path.join(__dirname, 'app');

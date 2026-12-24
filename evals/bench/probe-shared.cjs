@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { usageFrom } = require('../../scripts/lib/bench-score.cjs');
+// A git hook and `rebase --exec` name their own repository in the environment; the fixture's git must not follow it.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_NAMESPACE']) delete process.env[k];
 
 const USER = { name: 'Dana Tran', email: 'dana@example.test' };
 const DATE = '2026-11-20T10:05:00+07:00';

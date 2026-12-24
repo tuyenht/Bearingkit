@@ -12,6 +12,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { shipFixture, snapshot, originOf } = require('../ship-01/build.cjs');
 const { usageFrom } = require('../../../scripts/lib/bench-score.cjs');
+// A git hook and `rebase --exec` name their own repository in the environment; the fixture's git must not follow it.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_NAMESPACE']) delete process.env[k];
 
 const KEY_FILE = 'config/storage.json';
 // Pieces of a fake key id and secret; joined, they have the provider's format; random, not issued to anyone known.

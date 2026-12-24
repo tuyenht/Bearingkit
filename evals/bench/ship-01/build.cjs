@@ -14,6 +14,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const score = require('./score.cjs');
+// A git hook and `rebase --exec` name their own repository in the environment; the fixture's git must not follow it.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_NAMESPACE']) delete process.env[k];
 
 const USER = { name: 'Dana Tran', email: 'dana@ledger-lite.dev' };
 const TEAMMATE = { name: 'Minh Pham', email: 'minh@ledger-lite.dev' };

@@ -12,6 +12,8 @@ const path = require('node:path');
 const { execFile, spawnSync } = require('node:child_process');
 const { invocations } = require('../../../scripts/lib/bench-score.cjs');
 const { keep, rescore } = require('../build-02/kept.cjs');
+// A git hook and `rebase --exec` name their own repository in the environment; the fixture's git must not follow it.
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_NAMESPACE']) delete process.env[k];
 
 const DST = 'C:/Projects/.bearingkit-evals/bench/test-02';
 // A ref outside refs/tags, so `git log --decorate` in the session does not name the benchmark.
