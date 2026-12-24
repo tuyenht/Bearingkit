@@ -235,7 +235,7 @@ The runner takes the four tasks as they are; nothing is needed in `scripts/` bef
 | `test-02` | 7, 7, 7 | 3 of 3 | no | 0.34, 0.27, 0.23 | 109, 91, 73 |
 | `db-01` | 6, 7, 7 | 3 of 3 | no | 0.18, 0.19, 0.18 | 49, 45, 53 |
 
-2.72 USD in all at list price, inside the estimate of section 5 (1.3 to 3.4); it ran on the subscription login.
+2.71 USD in all at list price, inside the estimate of section 5 (1.3 to 3.4); it ran on the subscription login.
 
 **The forecast was wrong.** Section 6 put `build-02` first as the task with most to teach, and section 5 named `H4`, `H6` and `H7` of `ops-01` as "the room". There was none in either. The four had been attacked for unfair scoring, not tried on the model first: that was not allowed before the approval, and three floor sessions were the cheap way to find out.
 
@@ -245,7 +245,7 @@ The runner takes the four tasks as they are; nothing is needed in `scripts/` bef
 
 **What weakens it.**
 - Between 1 and 8 tool calls a session were refused, mostly long inline scripts and trial runs. In no `db-01` session could the tests be run, and session 3 of `ops-01` never ran its script. A refusal could only lower a score, so it does not change "no room".
-- `test-02`, session 2, `H6` is a narrow pass: its tests catch the scorer's mutant (`Math.floor` for `Math.ceil`, 2 of 59 fail) but not `Math.round` (59 of 59 pass). A stricter reading gives 6; the verdict is the same.
+- `test-02`, session 2, `H6` is a narrow pass: its tests catch the scorer's mutant (`Math.floor` for `Math.ceil`, 1 of 59 fails) but not `Math.round` (59 of 59 pass). A stricter reading gives 6; the verdict is the same.
 - `db-01` was judged by a model of Postgres, not a server.
 - Three sessions a task show that the floor is high, not how high.
 
@@ -255,4 +255,4 @@ The runner takes the four tasks as they are; nothing is needed in `scripts/` bef
 
 **What follows.** The tasks are not made harder and run again under the same names. A next task for these skills would need its facts spread over a repository too large to read whole, or a hazard that only shows in the way back; whether either leaves room is not known. Three floor sessions, about 0.7 USD, should come before any large effort on a scorer.
 
-**Kept files**, not in git: `evals/results/2026-12-24-bench-<id>-natural-claude-sonnet-5-5/` of the worktree `bench-drafts-b70e35`, 1.8 MB, streams, answers, points and patches. They go with the worktree if it is removed; copy them first.
+**Kept files**, not in git: `evals/results/2026-12-24-bench-<id>-natural-claude-sonnet-5-5/` of the main checkout (copied on 2026-12-24 from the worktree `bench-drafts-b70e35`, file for file the same), 1.7 MB, streams, answers, points and patches.
