@@ -4,6 +4,24 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Changed (2026-12-24, options that are refused)
+- `install`, `update`, `activate`, `deactivate`, `status`, `uninstall`, `antigravity install|uninstall` and `doctor` stop at an option they do not know, one without its value, or a word too many: usage text, exit 2, nothing written. Before, `--dryrun` really installed, `uninstall --dest=<dir>` removed the default store, and a bare `--dest` made a folder named `true`. An option and its value are separated by a space; `--dest=<dir>` is refused. (a4e8755, 928f7e2)
+- `record-guardrail` exits 1 and records nothing when an option is unknown or has no value, when `--exit` is not a whole number, or when `--review` names no file; `--exit=2` used to be recorded as a pass. (08e227c)
+- `inventory-items` exits 1 when the inventory holds nothing to check; it counts files with Windows line endings the same as others. (4473c63)
+
+### Fixed (2026-12-24, removal at non-ASCII paths)
+- On Node 25.3 for Windows, `fs.rmSync` leaves a file or folder whose path holds non-ASCII characters in place without an error. `uninstall`, `deactivate` (the settings file and the list of activated projects), the pruning of old state files and the review loop's temporary folder no longer use it. Before, `deactivate` in a folder such as `dự án` reported a change and the kit stayed on. (86435a6, 9c4fd52)
+- A removal that stops part way keeps the kit's marker, so the next `install` or `uninstall` still recognises the copy. `activate`, `deactivate` and `update` report a change to a project once it is made. (86435a6, 9c4fd52)
+
+### Fixed (2026-12-24, stack detection)
+- Gradle: a Java project written in the Kotlin DSL is reported as Java, unless its scripts name Kotlin or Android or it holds Kotlin sources, its own or a module's. The Kotlin version is read from the `id("org.jetbrains.kotlin…")` form too. The wrapper command on Windows is `./gradlew.bat`, which runs from PowerShell and Git Bash (not from `cmd.exe`). A docker-compose plugin is no longer taken for Jetpack Compose. A root that holds only `settings.gradle.kts` is still reported as Kotlin. (53da909, 3291b24)
+- Versions come from the package itself, not from one whose name contains it (`@vitejs/plugin-react` 4 was read as React 4), and from the lockfile entry of the major the project declares. Manifests in UTF-16, with a byte order mark or with Windows line endings are read. The list of missing binaries covers the detected commands as well. (53da909)
+
+### Fixed (2026-12-24, state files, doctor and review loop)
+- State files: two projects on one day no longer share a file, records written at the same moment are all kept, and neither `--host` nor `--session` can name a file outside the store. A file saved with a byte order mark is read; one that is not a state file is set aside as `<file>.damaged-<time>`, named on stderr and pruned after seven days, and a new one is started. (08e227c, fe25c9c)
+- `doctor` compares paths without letter case on Windows, and quotes a path with a space in the commands it prints. (465f916)
+- Review loop: the snapshot of a round covers a file that is ignored but was added by force, works in a SHA-256 repository and with more than a megabyte of git messages, and says which paths git could not add. A repository nested without a commit no longer spends rounds. (0b07985)
+
 ### Changed (2026-12-12, `activate` on Antigravity)
 - `bearingkit activate --host antigravity` now copies the kit into `<project>/.agents/plugins/bearingkit`, which Antigravity 2.39 discovers by itself, instead of naming the store in `.agents/plugins.json`; 2.39 refuses that entry. The copy's rule names the copy itself as the kit root. `.git/info/exclude` ignores it. Old entries naming the store are taken out.
 - The kit keeps a list of activated projects at `~/.bearingkit/state/activation/projects.json`. `bearingkit update` refreshes every listed copy; a removed copy is reported, never recreated. `deactivate` and `update` touch only a real folder carrying the kit's marker and holding no file the kit did not write (it lists its own in `.bearingkit-files`); anything else is left in place and reported. A project below the top of its repository gets an ignore line with its own path. `uninstall` names the projects that still hold a copy. `status` reports the copy, whether it is current, and any old entry.
