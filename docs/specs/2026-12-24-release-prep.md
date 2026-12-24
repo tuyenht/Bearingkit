@@ -6,8 +6,8 @@ Trạng thái: **đề xuất, chưa làm gì ra ngoài.** Tệp này chỉ đ�
 
 | Câu hỏi | Trả lời |
 |---|---|
-| Có lộ khoá bí mật không? | **Không thấy.** Quét 816 commit và 3.554 phiên bản tệp của mọi nhánh và tag: không có khoá của nhà cung cấp, token, JWT hay khoá riêng. Sáu chỗ có dạng "địa chỉ kèm mật khẩu" đều là mẫu `localhost` trong fixture |
-| Thông tin cá nhân thì sao? | Một địa chỉ thư thật nằm trong danh tính của 761 commit đã công khai, và một tên tài khoản Windows ở 8 tệp (7 tệp hiện tại, 1 chỉ còn trong lịch sử). Kết quả quét tên riêng và đường dẫn dự án khác **chỉ nằm trong báo cáo gửi owner**, không ghi ở đây |
+| Có lộ khoá bí mật không? | **Không thấy.** Quét 825 commit và 3.573 phiên bản tệp của mọi nhánh và tag: không có khoá của nhà cung cấp, token, JWT hay khoá riêng. Sáu chỗ có dạng "địa chỉ kèm mật khẩu" đều là mẫu `localhost` trong fixture |
+| Thông tin cá nhân thì sao? | Một địa chỉ thư thật nằm trong danh tính của 775 commit đã công khai, và một tên tài khoản Windows ở 8 tệp (7 tệp hiện tại, 1 chỉ còn trong lịch sử). Kết quả quét tên riêng và đường dẫn dự án khác **chỉ nằm trong báo cáo gửi owner**, không ghi ở đây |
 | Đăng lên thư mục plugin của Anthropic được chưa? | Chưa thấy điều kiện chặn nào bị vi phạm trong các mục đã so. Nhưng bản hiện tại sẽ bị **giữ lại cho người duyệt**: 1.161 tệp (mức 512), hai tệp trên 256 KiB, một hook chạy tệp `.cjs`. Nên đăng từ một gói gọn |
 | Đăng npm được chưa? | Tên `bearingkit` chưa ai đăng ký. Còn thiếu tài khoản có 2FA và quyết định có chở `evals` không (khoảng 79% dung lượng); lệnh `upstream-watch` sẽ hỏng khi cài từ npm |
 | Có nên gộp lịch sử thành một commit? | **Khuyến nghị: giữ lịch sử hiện tại.** Gộp không rút lại được thứ đã công khai, lại làm các mã commit mà tài liệu trích dẫn (504 mã khác nhau) mất chỗ trỏ. Spec v2 §13 đang ghi "publication from a squashed history", nên đổi câu đó là quyết định của owner |
@@ -30,26 +30,26 @@ node scripts/privacy-scan.cjs
 node scripts/privacy-scan.cjs --refs --remotes=origin --refs --tags --tree origin/main
 ```
 
-Mã thoát: 0 là không có gì chặn, 1 là có dạng khoá bí mật hoặc tên riêng, 2 là không quét được (kể cả khi không có commit nào khớp, clone nông, hay danh sách tên rỗng). Trên repo này mã thoát là 1, do sáu mẫu `localhost` nêu dưới đây.
+Mã thoát: 0 là không thấy gì chặn (script tự nhắc rằng các giới hạn bên dưới vẫn áp dụng), 1 là có dạng khoá bí mật hoặc tên riêng, 2 là không quét được (kể cả khi không có commit nào khớp, clone nông, hay danh sách tên rỗng). Trên repo này mã thoát là 1, do sáu mẫu `localhost` nêu dưới đây.
 
-**Chứng minh quét được:** `tests/privacy-scan.test.cjs` dựng repo tạm, trồng một mẫu cho từng loại trong 19 loại rồi kiểm cả hai chiều: loại nào cũng bị tìm thấy, và không giá trị nào lọt ra màn hình. Nó cũng kiểm giá trị đã xoá khỏi cây, giá trị chỉ có trong commit gộp, trong lời commit, đường dẫn, tên nhánh, 35 cách viết khoá thường gặp (có nháy, không nháy, YAML, JSON, dòng chú thích, giữa dòng lệnh, trong địa chỉ web, sau chữ `Bearer`…), các cách nối chữ của một tên riêng, tệp UTF-16. Script không để biến môi trường `GIT_*`, cấu hình `diff.relative`, commit bị thay thế hay cắt ghép làm sót lịch sử, và thoát 2 khi không quét đủ thứ được yêu cầu: clone nông, thiếu nội dung một tệp hoặc tệp quá lớn để đọc, tên ref mơ hồ, tag trỏ vào một tệp hay thư mục, danh sách tên không phải UTF-8. Mỗi chốt chặn được gỡ thử một lần và bài thử đều báo hỏng.
+**Chứng minh quét được:** `tests/privacy-scan.test.cjs` dựng repo tạm, trồng một mẫu cho từng loại trong 20 loại rồi kiểm cả hai chiều: loại nào cũng bị tìm thấy, và không giá trị nào lọt ra màn hình. Nó cũng kiểm giá trị đã xoá khỏi cây, giá trị chỉ có trong commit gộp, trong lời commit, đường dẫn, tên nhánh, 44 cách viết khoá thường gặp (có nháy, không nháy, YAML, JSON, dòng chú thích, giữa dòng lệnh, trong địa chỉ web, sau chữ `Bearer`…), các cách nối chữ của một tên riêng, tệp UTF-16. Script không để biến môi trường `GIT_*`, cấu hình `diff.relative` và `diff.ignoreSubmodules`, commit bị thay thế hay cắt ghép làm sót lịch sử, và thoát 2 khi không quét đủ thứ được yêu cầu: clone nông, thiếu nội dung một tệp hoặc tệp quá lớn để đọc, tên ref mơ hồ hoặc không đúng y nguyên trong danh sách ref (kể cả khác chữ hoa, chữ thường), tag trỏ vào một tệp hay thư mục, danh sách tên không phải UTF-8. Mỗi chốt chặn được gỡ thử một lần và bài thử đều báo hỏng.
 
-### Kết quả (2026-12-24, nhánh này ở `df4d788`, `origin/main` ở `116d514`; "trong cây" là cây của `df4d788`; phiên khác đang push nên số commit còn tăng)
+### Kết quả (2026-12-24, nhánh này ở `1ee191f`, `origin/main` ở `241ab35`; "trong cây" là cây của `1ee191f`; phiên khác đang push nên số commit còn tăng)
 
 | Phạm vi | Commit | Phiên bản tệp | Dung lượng |
 |---|---|---|---|
-| Mọi nhánh và tag trên máy | 816 | 3.554 | 136,2 MB |
-| Đã có trên GitHub (các nhánh `origin/*` và 8 tag) | 809 | 3.542 | 135,9 MB |
+| Mọi nhánh và tag trên máy | 825 | 3.573 | 137,9 MB |
+| Đã có trên GitHub (các nhánh `origin/*` và 8 tag) | 823 | 3.573 | 137,9 MB |
 
 Số chỗ tìm thấy của từng loại bằng nhau ở hai phạm vi, nghĩa là **mọi loại phát hiện đều đã công khai**.
 
 | Loại | Chỗ | Đánh giá |
 |---|---|---|
-| Khoá nhà cung cấp, token, JWT, khoá riêng, phép gán khoá (13 dạng) | 0 | Không thấy trong bất kỳ phiên bản nào |
+| Khoá nhà cung cấp, token, JWT, khoá riêng, phép gán khoá (14 dạng) | 0 | Không thấy trong bất kỳ phiên bản nào |
 | Địa chỉ kèm mật khẩu | 6 (2 giá trị) | Vô hại: đều là `env.example` của fixture, trỏ `localhost`. `evals/bench/review-03/{main,branch}` (`6e58937`), `evals/bench/review-04/{main,branch}` (`3c7b057`), `evals/bench/real-04/{main,branch}` (`9325257`) |
 | Địa chỉ IP | 5 | `docs/handoff/2026-10-08-site-and-readme.md` (`d760e31`) ghi bản ghi DNS công khai của bearingkit.dev. `docs/compat/2026-09-23-bk-research-tool-claims.md` (`d864173`) và `docs/handoff/2026-09-26-p2-bk-build-guard.md` (`c2a484d`) là số phiên bản có dạng giống IP. `docs/handoff/2026-09-23.md` (`3876c32`, chỉ còn trong lịch sử) cũng là số phiên bản, của `language_server.exe`. Chỗ thứ năm là mẫu giả trong bài thử của chính script (`6123958`, chỉ còn trong lịch sử) |
 | Thư điện tử trong tệp | 32 (26 giá trị) | Phần lớn là người bịa trong fixture và địa chỉ liên hệ công khai của dự án; một hộp thư cá nhân, nêu trong báo cáo riêng |
-| Thư điện tử trong danh tính commit | 1 địa chỉ, 768 commit (761 đã công khai) | Địa chỉ thật của tác giả |
+| Thư điện tử trong danh tính commit | 1 địa chỉ, 777 commit (775 đã công khai) | Địa chỉ thật của tác giả |
 | Tên tài khoản Windows trong đường dẫn | 9 (2 giá trị) | Tên thật: 7 trong cây, 1 chỉ trong lịch sử, mức nhạy cảm thấp. Chỗ còn lại là mẫu giả trong bài thử của script (`6123958`, chỉ trong lịch sử) |
 | Tên riêng, đường dẫn tới dự án khác | không ghi ở đây | Xem báo cáo gửi owner |
 
@@ -58,7 +58,7 @@ Số chỗ tìm thấy của từng loại bằng nhau ở hai phạm vi, nghĩa
 - Khớp dạng chưa phải bằng chứng là khoá thật; khoá có dạng lạ thì không bị phát hiện.
 - Mật khẩu ngắn hơn 16 ký tự, hoặc không có cả chữ lẫn số, không bị coi là khoá khi gán cho biến; giá trị không nháy có `$` hay dấu phẩy, và giá trị có nháy mà chứa ngoặc, cũng vậy.
 - Không bắt được: tệp UTF-16 không có hai byte đánh dấu ở đầu; tên riêng có dấu trong tệp mã hoá 8 bit kiểu cũ; địa chỉ IPv6; mật khẩu dưới 6 ký tự trong địa chỉ web; tên biến không nói nó là khoá (ví dụ `credential`); lời của tag nằm bên trong một tag khác, hoặc được git chép vào một commit gộp.
-- Chỉ tìm được tên riêng đã liệt kê, kể cả khi các chữ nối bằng dấu cách, gạch nối, gạch dưới hay viết liền. Tên liệt kê dạng viết liền thì không bị tách ra; muốn tìm cả dạng tách thì ghi thêm một dòng. Ảnh và tệp nhị phân chỉ được đọc như văn bản.
+- Chỉ tìm được tên riêng đã liệt kê, kể cả khi các chữ nối bằng dấu cách, `%20`, `+`, dấu chấm, gạch nối, gạch dưới hay viết liền. Tên liệt kê dạng viết liền thì không bị tách ra; muốn tìm cả dạng tách thì ghi thêm một dòng. Ảnh và tệp nhị phân chỉ được đọc như văn bản.
 - Không quét `refs/pull/*` trên GitHub, nội dung issue, PR, và log Actions.
 
 ### Trạng thái trên GitHub
