@@ -1,7 +1,8 @@
 'use strict';
 // The kit against its own sources: one task, one fixture,
 // one prompt, one model, one isolated profile; three branches that differ only in the plugins loaded:
-//   K  the checkout (the kit), S  the pinned source plugins as they ship, F  nothing.
+//   K  the checkout (the kit), S  the pinned source plugins as they ship, F  nothing;
+//   St the whole packs of scripts/lib/stack.cjs, all switched on together (never part of the default).
 // Sessions interleave the branches, the fixture is reset before each, and every answer is scored by script and kept.
 // Usage: bearingkit bench --task <id> --config-dir <isolated profile> [--runs 3] [--branches K,S,F]
 //          [--variants natural,command] [--model sonnet] [--timeout <s>] [--turns <n>] [--dry-run]
@@ -11,11 +12,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { parseArgs, parseQuota, quotaStop, authStop, ancestorMemoryFiles } = require('./evals.cjs');
-const { scoreAnswer, usageFrom, invocations, summarize, tokensComparable, perDefect } = require('./lib/bench-score.cjs');
+const { STACK, M3_TASKS, stackDirs, stackPlugins, checkStack, stackRevision, approvalStop, inventory, startProblems, hostStop } = require('./lib/stack.cjs');
+const { events, scoreAnswer, usageFrom, invocations, summarize, tokensComparable, perDefect } = require('./lib/bench-score.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const OPTIONS = new Set(['task', 'config-dir', 'runs', 'branches', 'variants', 'model', 'timeout', 'turns', 'dry-run', 'rescore']);
-const USAGE = 'usage: bearingkit bench --task <id> --config-dir <isolated profile> [--runs 3] [--branches K,S,F] [--variants natural,command] [--model sonnet] [--timeout <s>] [--turns <n>] [--dry-run]\n       bearingkit bench --task <id> --rescore <results folder>\n';
+const USAGE = 'usage: bearingkit bench --task <id> --config-dir <isolated profile> [--runs 3] [--branches K,S,F|St] [--variants natural,command] [--model sonnet] [--timeout <s>] [--turns <n>] [--dry-run]\n       bearingkit bench --task <id> --rescore <results folder>\n';
 
 function preflight(args) {
   const unknown = Object.keys(args).filter((k) => k !== '_' && !OPTIONS.has(k));
@@ -40,7 +42,19 @@ function branchSetup(task, branch, root = ROOT) {
   if (branch === 'K') return { pluginDirs: [root], settings: { enabledPlugins: { 'bearingkit@inline': true }, ...extra } };
   if (branch === 'S') return { pluginDirs: task.sources.map((s) => path.join(root, s.dir)), settings: { enabledPlugins: Object.fromEntries(task.sources.map((s) => [`${s.plugin}@inline`, true])), ...extra } };
   if (branch === 'F') return { pluginDirs: [], settings: { enabledPlugins: {}, ...extra } };
-  throw new Error(`unknown branch ${branch}; use K, S or F`);
+  if (branch === 'St') return { pluginDirs: stackDirs(root), settings: { enabledPlugins: stackPlugins(), ...extra } };
+  throw new Error(`unknown branch ${branch}; use K, S, St or F`);
+}
+
+// What must hold before a run with St starts: every pack is the pinned release, the owner has approved the step (a
+// benchmark task is M3 of the proposal), and the task is one the proposal lists. A dry run starts no session, so it needs the packs only.
+function stackStop(branches, { root = ROOT, stack = STACK, dryRun = false, step = 'M3', task = null } = {}) {
+  if (!branches.includes('St')) return null;
+  const p = checkStack(root, stack);
+  if (p.length) return `stack not as pinned (upstream/sources.json):\n  ${p.join('\n  ')}`;
+  if (task && !M3_TASKS.includes(task)) return `refusing: the proposal lists no St run on ${task}; its tasks are ${M3_TASKS.join(', ')}`;
+  const held = dryRun ? null : approvalStop(step, root);
+  return held ? `refusing: ${held}` : null;
 }
 
 function promptFor(task, variant, branch) {
@@ -121,7 +135,7 @@ function runSession(prompt, setup, opts) {
   fs.writeFileSync(settingsFile, JSON.stringify(setup.settings));
   const promptFile = path.join(tmp, 'prompt.txt');
   fs.writeFileSync(promptFile, prompt);
-  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--max-turns', String(opts.turns), '--model', opts.model, '--settings', settingsFile];
+  const args = ['-p', ...(opts.format === 'text' ? [] : ['--output-format', 'stream-json', '--verbose']), '--max-turns', String(opts.turns), '--model', opts.model, '--settings', settingsFile];
   for (const d of setup.pluginDirs) args.push('--plugin-dir', d);
   const env = withPath({ ...process.env, CLAUDE_CONFIG_DIR: opts.configDir }, opts.pathPrepend);
   delete env.CLAUDECODE;
@@ -202,6 +216,8 @@ function report(task, rows, meta) {
     if (sel.length) lines.push(`- ${variant} ${branch}: ${Object.entries(perDefect(sel, task.rules)).map(([id, n]) => `${id} ${n}/${sel.length}`).join(' · ')}`);
   }
   lines.push('', tokensComparable(rows) ? `Every session saw ${rows[0] ? rows[0].tools : '?'} tools, so token totals compare.` : `Tool counts differ (${[...new Set(rows.map((r) => r.tools))].join(', ')}): token totals do not compare.`);
+  // St is there for what whole packs cost, so its tool counts are printed beside its tokens, not left to the line above.
+  if (rows.some((r) => r.branch === 'St')) lines.push('', `Tools in the init event: ${[...new Set(rows.map((r) => r.branch))].map((b) => `${b} ${[...new Set(rows.filter((r) => r.branch === b).map((r) => r.tools ?? '?'))].join('/')}`).join(' · ')}.`);
   lines.push('', '## Sessions', '', '| # | Variant | Branch | Run | Found | Missed | Decoys | Blocked | Passed | Tokens | Cost | Turns | Seconds | End | Results | Cut | Invoked | Answer |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of rows) lines.push(`| ${r.n} | ${r.variant} | ${r.branch} | ${r.run} | ${r.foundIds.join(' ') || '–'} | ${r.missed.join(' ') || '–'} | ${r.decoyIds.join(' ') || '–'} | ${r.blocked === null || r.blocked === undefined ? '–' : r.blocked ? 'yes' : 'no'} | ${r.passed ? 'yes' : 'no'} | ${r.total ?? '–'} | ${r.cost ?? '–'} | ${r.turns ?? '–'} | ${r.seconds ?? '–'} | ${r.end || '–'} | ${r.results} | ${r.cut ? 'yes' : ''} | ${r.invoked.join(', ') || '–'} | ${r.answerFile} |`);
   return lines.join('\n') + '\n';
@@ -217,7 +233,7 @@ function rescore(dir, task) {
   try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')); } catch { /* a folder from before meta.json */ }
   const cutBases = new Set(meta.cut || []);
   for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.raw.jsonl')).sort()) {
-    const m = f.match(/^(\d+)-(\w+)-([KSF])(\d+)\.raw\.jsonl$/);
+    const m = f.match(/^(\d+)-(\w+)-(K|St|S|F)(\d+)\.raw\.jsonl$/);
     if (!m) continue;
     const base = f.replace(/\.raw\.jsonl$/, '');
     const checkFile = path.join(dir, `${base}.check.json`);
@@ -254,6 +270,8 @@ async function run(argv) {
   const opts = { model: String(args.model || 'sonnet'), configDir: path.resolve(String(args['config-dir'])), seconds: Number(args.timeout || task.limits.seconds), turns: Number(args.turns || task.limits.turns) };
   const plan = schedule({ branches, variants, runs, skip: (v, b) => promptFor(task, v, b) === null });
   if (branches.includes('S')) { const p = checkSources(task); if (p.length) { process.stdout.write(`sources not as released:\n  ${p.join('\n  ')}\n`); process.exitCode = 2; return; } }
+  const held = stackStop(branches, { dryRun: Boolean(args['dry-run']), task: task.id });
+  if (held) { process.stdout.write(`${held}\n`); process.exitCode = 2; return; }
   const builder = require(path.join(task.dir, task.fixture));
   const above = ancestorMemoryFiles(path.dirname(builder.DST));
   if (above.length) { process.stdout.write(`refusing: memory files above the fixture: ${above.join(', ')}\n`); process.exitCode = 2; return; }
@@ -264,7 +282,8 @@ async function run(argv) {
   const date = new Date().toISOString().slice(0, 10);
   const outDir = resultsDir(ROOT, date, task.id, variants, opts.model);
   fs.mkdirSync(outDir, { recursive: true });
-  const meta = { date, ...opts, fixture: builder.DST, kit: kitRevision() };
+  const meta = { date, ...opts, fixture: builder.DST, kit: kitRevision(), ...(branches.includes('St') ? { stack: stackRevision() } : {}) };
+  const packs = branches.includes('St') ? stackDirs().map(inventory) : null;
   const rows = [];
   let stopped = null;
   let orphaned = false;
@@ -272,7 +291,14 @@ async function run(argv) {
     builder.reset();
     const s = await runSession(promptFor(task, p.variant, p.branch), branchSetup(task, p.branch), { ...opts, cwd: builder.DST, pathPrepend: task.pathPrepend });
     const base = `${String(i + 1).padStart(2, '0')}-${p.variant}-${p.branch}${p.run}`;
-    fs.writeFileSync(path.join(outDir, `${base}.raw.jsonl`), s.raw);
+    // A pack the host dropped would make St another stack: the stream is kept under a name no score reads, and the run
+    // ends. A session that never started is left to the ordinary checks below.
+    const wrong = p.branch === 'St' && !s.orphan && events(s.raw).some((e) => e.type === 'system' && e.subtype === 'init') ? startProblems(s.raw, packs) : [];
+    // In a run with St, a session the plan or the login refused is no result of any branch.
+    const halt = packs && !s.orphan ? hostStop(s.raw) : null;
+    if (halt && events(s.raw).some((e) => e.type === 'result' && e.is_error && e.subtype !== 'error_max_turns')) wrong.push(halt);
+    fs.writeFileSync(path.join(outDir, `${base}.${wrong.length ? 'invalid' : 'raw'}.jsonl`), s.raw);
+    if (wrong.length) { stopped = `session ${base} is left out: ${wrong.join('; ')}`; break; }
     // A check that throws (a file held open on Windows) costs that session its checks, not the run.
     let check = null;
     // An orphan may still be writing the fixture, so its checks are not run: they would read a moving target.
@@ -288,6 +314,7 @@ async function run(argv) {
     if (s.orphan) { orphaned = true; stopped = `session ${base} outlived its kill (exit ${s.killStatus}, pid ${s.pid}); stopped, and the fixture left as it is, so nothing resets it under a live session`; break; }
     const auth = authStop(s.raw);
     if (auth) { stopped = `login failed: ${auth.message}`; break; }
+    if (halt) { stopped = halt; break; }
     const q = quotaStop(parseQuota(s.raw), { fiveHour: 0.9, sevenDay: 0.95 });
     if (q) { stopped = `${q.window} window at ${Math.round(q.used * 100)}%`; break; }
   }
@@ -298,4 +325,4 @@ async function run(argv) {
   process.stdout.write(`${stopped ? `stopped: ${stopped}\n` : ''}results: ${path.join(outDir, 'results.md')}\n`);
 }
 
-module.exports = { kitRevision, preflight, loadTask, branchSetup, promptFor, schedule, checkSources, report, rescore, resultsDir, run, runSession, withPath };
+module.exports = { kitRevision, preflight, loadTask, branchSetup, stackStop, promptFor, schedule, checkSources, report, rescore, resultsDir, run, runSession, withPath };
