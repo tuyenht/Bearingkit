@@ -169,3 +169,20 @@ test('a lock left by a recorder that died is taken over', () => {
     assert.ok(!fs.existsSync(lock));
   }
 });
+
+test('a record over a damaged state file succeeds and names where the old content is kept', () => {
+  const base = tmp();
+  const cwd = dirOf('C:/proj-damaged');
+  const env = { BEARINGKIT_STATE_DIR: base };
+  for (const text of ['{}', '{"guardrailRuns":null}', '{"schema":1,']) {
+    fs.writeFileSync(path.join(base, 'claude-s.json'), text);
+    const idle = Date.now() / 1000 - 8 * 86400;
+    fs.utimesSync(path.join(base, 'claude-s.json'), idle, idle);
+    const r = run(['--command', 'c', '--exit', '0', '--session', 's', '--cwd', cwd], env);
+    assert.equal(r.status, 0, `${text}: ${r.stderr}`);
+    assert.deepEqual(JSON.parse(r.stdout).guardrailRuns.map((g) => g.command), ['c']);
+    const kept = r.stderr.match(/kept as (.+)\r?\n/);
+    assert.ok(kept, r.stderr);
+    assert.equal(fs.readFileSync(kept[1], 'utf8'), text);
+  }
+});

@@ -73,6 +73,7 @@ function write(args) {
   if (!state) {
     throw new Error('could not open or create session state; set BEARINGKIT_STATE_DIR to a writable directory');
   }
+  if (state.damaged) process.stderr.write(`${state.file} was not a state file: started again, its old content is kept as ${state.damaged}\n`);
   const now = new Date().toISOString();
   if (args.command !== undefined) {
     const exitCode = Number(args.exit);
