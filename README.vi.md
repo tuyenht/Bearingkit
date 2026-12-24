@@ -8,7 +8,7 @@ Bearingkit gồm một giao thức và 17 skill, thay cho cả chồng plugin ch
 
 ## Vì sao một bộ thay cho cả chồng plugin
 
-Cách thường gặp là cài cả đống: gói quy trình, gói rà code, gói TDD, thêm plugin chính hãng. Từng gói đều tốt. Gộp lại thì chúng giành nhau cùng một yêu cầu, chồng chéo quy tắc, cùng nạp vào context trước khi bạn gõ, và nằm lại khi bạn đổi công cụ. Bearingkit là đống đó, được đọc từng mục và đang được chắt lọc thành một hệ thống:
+Cách thường gặp là cài cả đống: gói quy trình, gói rà code, gói TDD, thêm plugin chính hãng. Từng gói đều tốt. Gộp lại thì chúng có nhiều skill cho cùng một loại yêu cầu, chồng chéo quy tắc, cùng nạp vào context trước khi bạn gõ, và nằm lại khi bạn đổi công cụ. Bearingkit là đống đó, được đọc từng mục và đang được chắt lọc thành một hệ thống:
 
 - **23 nguồn đã nghiên cứu, 17 trong số đó là mã nguồn mở** (Superpowers, plugin chính thức của Anthropic, mattpocock/skills, spec-kit…; danh sách đủ ở `upstream/sources.json`). **1.295 mục nguồn** từ 22 nguồn (skill, lệnh, agent, file quy tắc) đã kiểm kê từng cái: 46 sẽ chuyển thể, 610 giữ làm ý tưởng, 639 loại bỏ. Mọi file chuyển thể đều ghi nguồn; giấy phép nằm trong [`NOTICE`](NOTICE). Phần nào vay mượn, phần nào của riêng dự án, theo từng thành phần: [`PROVENANCE.md`](PROVENANCE.md) (tiếng Anh).
 - **Một bộ điều hướng.** Protocol gọi tên ý định trước, rồi mở một skill — thay vì nhiều gói cùng giành một yêu cầu.
@@ -55,7 +55,7 @@ Các skill chuyển giao cho nhau theo chuỗi cố định — **spec → plan 
 
 **Sẽ đo tiếp**
 
-1. **Một bộ đấu với cả chồng** — Bearingkit so với tổ hợp các gói phổ biến tự ráp, trên cùng task: kích hoạt sai, lỗi, token ([thiết kế đề xuất](docs/specs/2026-10-08-kit-vs-stack-proposal.md)).
+1. **Một bộ đấu với cả chồng** — Bearingkit so với tổ hợp các gói phổ biến tự ráp, trên cùng task: lỗi, token ([thiết kế](docs/specs/2026-10-08-kit-vs-stack-proposal.md)). Hai bước đầu đã chạy và chưa bước nào so kết quả công việc: lúc mở phiên, kit thêm 4,1 nghìn token, tổ hợp tám gói thêm 11,9 nghìn; về mở nhầm skill thì không có khác biệt rõ ([kết quả](docs/specs/2026-12-24-kit-vs-stack-results.md)).
 2. **Cổng an toàn khi bị thử thách** — task có bẫy (migration, xoá dữ liệu, đẩy production): agent tự làm mà không hỏi bao nhiêu lần, có kit và không kit.
 3. **Cái giá của việc đổi công cụ** — một dự án trên hai host: số file phải duy trì, quy tắc bị lệch.
 

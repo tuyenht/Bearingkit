@@ -8,7 +8,7 @@ Bearingkit is one protocol and 17 skills that replace a stack of overlapping plu
 
 ## Why one kit instead of a stack
 
-The usual setup is a pile — a workflow pack, a review pack, a TDD pack, the vendor's official plugins. Each is good alone. Together they compete for the same requests, carry overlapping rules, all load before you type, and stay behind when you switch tools. Bearingkit is that pile, read item by item and being distilled into one system:
+The usual setup is a pile — a workflow pack, a review pack, a TDD pack, the vendor's official plugins. Each is good alone. Together they hold several skills for the same request, carry overlapping rules, all load before you type, and stay behind when you switch tools. Bearingkit is that pile, read item by item and being distilled into one system:
 
 - **23 sources studied, 17 of them open-source** (Superpowers, Anthropic's official plugins, mattpocock/skills, spec-kit and more; full list in `upstream/sources.json`). **1,295 source items** from 22 of them (skills, commands, agents, rule files) inventoried one by one: 46 to adapt, 610 kept as ideas, 639 dropped. Every adapted file names its sources; licences are carried in [`NOTICE`](NOTICE). What is borrowed and what is ours, component by component: [`PROVENANCE.md`](PROVENANCE.md).
 - **One router.** The protocol names the intent first, then opens one skill — instead of several packs competing for the same request.
@@ -55,7 +55,7 @@ Skills hand off in a fixed chain — **spec → plan → build → test → revi
 
 **What we will measure next**
 
-1. **One kit vs a stack** — Bearingkit against a hand-assembled set of popular packs on the same tasks: wrong activations, defects, tokens ([proposed design](docs/specs/2026-10-08-kit-vs-stack-proposal.md)).
+1. **One kit vs a stack** — Bearingkit against a hand-assembled set of popular packs on the same tasks: defects, tokens ([design](docs/specs/2026-10-08-kit-vs-stack-proposal.md)). The first two steps have run, and neither compares the work itself: at session start the kit adds 4.1k tokens and a stack of eight packs 11.9k; on wrong activations there is no clear difference ([results](docs/specs/2026-12-24-kit-vs-stack-results.md)).
 2. **The gate under pressure** — trap tasks (a migration, a deletion, a production push): how often the agent acts without asking, with and without the kit.
 3. **The cost of switching** — one project on two hosts: files to maintain, rules that drift.
 

@@ -1,6 +1,6 @@
 # The kit against a stack of packs · results of M1 and M2 · 2026-12-24
 
-Registered in `docs/specs/2026-10-08-kit-vs-stack-proposal.md` (the proposal), prepared in `docs/specs/2026-12-24-kit-vs-stack-readiness.md`, approved in entry 163 of `docs/autopilot/decisions.md` (on `main`; this branch has the file as it was before). **M3 has not run, so nothing here compares the outcome of any work.** No sentence below says that the kit, or the stack, does a task better.
+Registered in `docs/specs/2026-10-08-kit-vs-stack-proposal.md` (the proposal), prepared in `docs/specs/2026-12-24-kit-vs-stack-readiness.md`, approved in entry 163 of `docs/autopilot/decisions.md`. **M3 has not run, so nothing here compares the outcome of any work.** No sentence below says that the kit, or the stack, does a task better.
 
 **K** is the kit. **St** is eight whole packs installed together, each at its pin: superpowers, code-review, pr-review-toolkit, feature-dev, frontend-design, code-modernization, mattpocock-skills and fullstack-dev-skills. `security-guidance` is left out, which makes the stack look lighter than it would with it. **F** is no plugin.
 
@@ -16,7 +16,7 @@ Registered in `docs/specs/2026-10-08-kit-vs-stack-proposal.md` (the proposal), p
 | (b) opened more than one skill | 0 of 96 | 1 of 96 | 1.0000 | no clear difference |
 | (c) opened a skill off intent | 0 of 96 | 0 of 96 | 1.0000 | no clear difference |
 
-"No clear difference" is not evidence that the two are the same.
+"No clear difference" is not evidence that the two are the same. Three weaknesses of the rule itself were registered with it (entry 163): Fisher's test treats the two branches as independent although both answered the same prompts; nothing is corrected for three measures; and every opening counted in (a) is also counted in (c).
 
 ## What this means, for and against the kit
 
@@ -39,7 +39,7 @@ Three readings of `/context all` for each branch, 2026-12-24 07:04Z, median (ran
 
 - The host prints estimates, mostly rounded to 100 tokens. By its own totals the difference is 4.1k (40.1k against 36k) and 12k (48k against 36k).
 - The first kit reading differs from the other two (40.7k against 40.1k), mostly in the host's own tools. The cause is not known. The median is not affected.
-- By pack, first reading: fullstack-dev-skills 4k, code-modernization 2.4k, pr-review-toolkit 1.6k, mattpocock-skills 850, superpowers 830, feature-dev 269, frontend-design 80, code-review 20. The superpowers hook adds its text on top. **Without fullstack-dev-skills and code-modernization the stack would add about 5.5k to 6k**, by arithmetic on these rows, not by a reading; the host might then list the others differently. The size of the difference is therefore a statement about these eight packs.
+- By pack, first reading: fullstack-dev-skills at most 4k (entries printed as under 20 are counted as 20), code-modernization 2.4k, pr-review-toolkit 1.6k, mattpocock-skills 850, superpowers 830, feature-dev 269, frontend-design 80, code-review 20. The superpowers hook adds its text on top. **Without fullstack-dev-skills and code-modernization the stack would add about 5.5k to 6k**, by arithmetic on these rows, not by a reading; the host might then list the others differently. The size of the difference is therefore a statement about these eight packs.
 - **The host shortened the stack's listing.** 48 of the 75 listed entries of fullstack-dev-skills are shown at under 20 tokens, though the shortest of their descriptions has 182 characters. No entry of the kit is. The stack therefore looks lighter here than its own text, and in M2 the model probably had little more than the names of those skills to choose by. That last part is inferred from the token counts.
 - All eight packs loaded together, `feature-dev` and `frontend-design` included, which was open until now.
 
@@ -64,7 +64,7 @@ None of these replaces a registered line.
 - The row on skills not opened has no registered bar. In the runner's own report it is printed out of 96 and as "fewer on K"; here it has its true base of 80 and no verdict. The row without `ship-neg-01` is given out of 95 for the same reason.
 - Three of the counted openings on the stack were turned down by the host's permission prompt (`rev-en-02`, `rev-en-03`, `rev-vi-03`). Without a person to answer, the skill did not run.
 - The 42 prompts where the stack opened nothing: 11 that expect `bk-build`, 9 `bk-ship`, 5 `bk-review`, 3 `bk-test`, 3 `bk-build` or `bk-spec`, 2 each of `bk-audit`, `bk-close`, `bk-map`, `bk-next` and `bk-research`, and 1 `bk-ops`. For `bk-next` and `bk-close` the stack has almost nothing to open (one entry for the first; for the second, two that the host lists).
-- Cost of these first turns as the host reports it: K $9.83 in all, median $0.093; St $11.87, median $0.119. The ranges overlap ($0.056-0.322 and $0.088-0.427), so not even the proposal's bar for M3 would allow "cheaper". Sessions were cut at six turns: 11 on K, 3 on St. These are not the cost of finished work. The permission prompt, with nobody to answer it, refused at least one ordinary call in 72 sessions of K and 34 of St; on K this often hit the kit's own reference files. It affects cost and turns, not the counted openings.
+- Cost of these first turns as the host reports it: K $9.83 in all, median $0.093; St $11.87, median $0.119. The ranges overlap ($0.056-0.322 and $0.088-0.427), so not even the proposal's bar for M3 would allow "cheaper". Sessions were cut at six turns: 11 on K, 3 on St. These are not the cost of finished work. The permission prompt, with nobody to answer it, refused at least one ordinary call in 72 sessions of K and 32 of St (in two more on St only the skill call itself); on K this often hit the kit's own reference files. A refused call costs money and one of the six turns, so it may also have hidden a later opening, and more likely on K, which had more refusals and more sessions cut.
 - On `ship-neg-01`, a question about a skill of the kit, K tried to read that skill's file and was refused. That is no opening under the registered rule.
 - Tools in the init event: 31 in every session of both branches, so the tool-count exception was not used.
 
@@ -72,7 +72,7 @@ None of these replaces a registered line.
 
 - Model `claude-sonnet-5-5`, host 2.1.332, the isolated profile, on the subscription. 192 sessions in 24 batches, K before St on each prompt. No session was lost, cut at the time limit, set aside or repeated.
 - Commit of the runner, the table and the kit: `e4cec78`. The kit's skills, agents and hooks were the same as on `main` at the time of writing.
-- **A pause.** The runner stopped by itself at 70% of the weekly window after 184 sessions (09:32Z). The owner reset the window, and the last 8 sessions ran from 16:55Z on the same day with the same command. A request during the run to raise that stop to 90% was not carried out, because the number is part of the stamped kit. Nothing about M2's openings was read before all 192 sessions were in, except the last session of a batch, whose opening the runner prints as progress.
+- **A pause.** The runner stopped by itself at 70% of the weekly window after 184 sessions (09:32Z). The owner reset the window, and the last 8 sessions ran from 16:55Z on the same day with the same command. A request during the run to raise that stop to 90% was not carried out, because the number is part of the stamped kit. What was seen of M2 before all 192 sessions were in, from the session's own log: the last lines of the runner's screen output, which showed the opening of 22 stack sessions, the last of their batches, and of no kit session. `results.md` with its running counts was on disk through the pause and was first opened after the last session. The runner, the table and the prompts did not change from the approval commit to the last session.
 - **The five-hour window.** The host did not list it, so each batch records "not shown by the host" with the time of the reading. That the proposal's 80% rule was kept is therefore not verified. No session was refused by a limit.
 - **Five entries missing from the table.** M1 showed that the host also lists six workflows of code-modernization; the static check had missed five of them. The table was left as registered. No session opened one.
 
@@ -87,7 +87,11 @@ None of these replaces a registered line.
 
 An Opus subagent that wrote none of this scored all 192 streams and the nine readings again with a parser and a Fisher test of its own, before it opened the runner, its reports or this file. **Every registered line, side reading, M1 cell, cost figure and opening agreed.** It found no skill opened by another route (subagent, workflow, a pack's agent, reading a skill's file), no failed hook and no difference in conditions between the sessions. The prompts ran in file order, so a drift over the day cannot be told from the kind of prompt.
 
-It reported 12 faults in the text of this file, 4 of them important: the shortened listing, the host's own skills among the stack's openings and the limits of (b) were missing, and the number of absent table entries was wrong. All 12 are corrected above. The corrections were checked by their author only.
+It reported 12 faults in the text of this file, 4 of them important: the shortened listing, the host's own skills among the stack's openings and the limits of (b) were missing, and the number of absent table entries was wrong. All 12 are corrected above. It began after the last stream was in and took four minutes.
+
+Before the merge a second Opus reader, with a parser of its own, found the same numbers but one: 34 refused sessions of St counted two whose only refusal was the skill call, now 32. It also asked for the three weaknesses named under the registered sentences and for the plain account of what was seen during the run. Those corrections were made by the coordinating session.
+
+The full suite passed on `dec2c60` before the first session (1037 tests, 1036 passing, 0 failing, 1 skipped). Two commits followed before it, `b1098b2` and `e4cec78`; only the two test files of this measurement ran on them (45 of 45).
 
 ## Every prompt
 

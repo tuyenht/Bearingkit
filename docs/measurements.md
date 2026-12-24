@@ -62,5 +62,5 @@ Every ratio below is of median cost per session (USD, as the host estimates it) 
 ## Not shown
 
 - No task yet meets the v1.0 bar: at least the sources' pass rate and fewer tokens.
-- Bearingkit has not been measured against a hand-assembled stack of packs. The design is proposed, no session has run: [`2026-10-08-kit-vs-stack-proposal.md`](specs/2026-10-08-kit-vs-stack-proposal.md).
+- The outcome and cost of work with Bearingkit have not been measured against a hand-assembled stack of packs; that step is not approved. The first two steps ran on 2026-12-24 ([results](specs/2026-12-24-kit-vs-stack-results.md)): at session start the kit adds 4.1k tokens and a stack of eight packs 11.9k; on 96 prompts written for the kit there is no clear difference in wrong, extra or off-intent activations.
 - Antigravity IDE has not passed the acceptance test. Gemini CLI, Cursor, Codex, Copilot CLI and Factory Droid are untested.

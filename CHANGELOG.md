@@ -4,6 +4,9 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Added (2026-12-24, the kit against a stack of packs, first two steps)
+- Eight packs installed together were measured beside the kit on one model and host. At session start the kit adds 4.1k tokens and the stack 11.9k. On the kit's own 96 activation prompts there is no clear difference in wrong, extra or off-intent activations. Nothing here compares the outcome or the cost of work. `docs/specs/2026-12-24-kit-vs-stack-results.md`
+
 ### Changed (2026-12-24, options that are refused)
 - `install`, `update`, `activate`, `deactivate`, `status`, `uninstall`, `antigravity install|uninstall` and `doctor` stop at an option they do not know, one without its value, one that takes a value given twice, or a word too many (`uninstall <dir>` and `uninstall --project <dir>` removed the default store; `install`, `update` and `uninstall` take no project): usage text, exit 2, nothing written. Before, `--dryrun` really installed, `uninstall --dest=<dir>` removed the default store, and a bare `--dest` made a folder named `true`. An option and its value are separated by a space; `--dest=<dir>` is refused. (a4e8755, 928f7e2, e89a23c, 887dac5)
 - The usage text no longer says that a host that is not set up is skipped; without `--host`, `activate` and `deactivate` act on both. (e89a23c)
