@@ -40,9 +40,11 @@ function client(ws, { timeoutMs = 60000 } = {}) {
 }
 
 // The app's own page is served over http(s); Antigravity 2.37 also keeps `data:` pages open (its loading screen and a
-// blank one), and the order of the list changes between reads, so the first page is not always the app.
+// blank one), and the order of the list changes between reads, so the first page is not always the app. Its address is
+// on 127.0.0.1, over https up to 2.39 and over http on 2.42.0 (2026-12-24).
+const APP_PAGE = /^(https?:\/\/127\.0\.0\.1:\d+)(?:\/|$)/;
 function pickPage(list) {
-  return list.find((t) => t.type === 'page' && /^https?:/.test(t.url || '')) || list.find((t) => t.type === 'page') || list[0];
+  return list.find((t) => t.type === 'page' && APP_PAGE.test(t.url || '')) || list.find((t) => t.type === 'page' && /^https?:/.test(t.url || '')) || list.find((t) => t.type === 'page') || list[0];
 }
 
 // While the app window is not the focused one (the owner working in another program), the composer ignores
@@ -62,7 +64,7 @@ async function connect(port = 1405, opts) {
   return emulateFocus({ page, ...client(ws, opts) });
 }
 
-module.exports = { connect, getJson, client, pickPage, emulateFocus };
+module.exports = { connect, getJson, client, pickPage, APP_PAGE, emulateFocus };
 
 if (require.main === module) {
   (async () => {

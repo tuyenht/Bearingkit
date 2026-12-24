@@ -1,6 +1,6 @@
 'use strict';
-// Antigravity activation eval driver. Installed into the live plugin as hooks/eval-driver.cjs while an eval is
-// armed, registered on PreInvocation. Self-contained: node built-ins only, because the plugin may be a copy far
+// Antigravity activation eval driver. Installed as hooks/eval-driver.cjs into the plugin copy the host loads (since
+// 2.39 the one inside the stage, in the stage's commit) while an eval is armed, registered on PreInvocation. Self-contained: node built-ins only, because the plugin may be a copy far
 // from the kit.
 //
 // On the first invocation of a conversation whose user message is exactly the opening phrase ("bk eval" by default),
@@ -52,14 +52,49 @@ function isStage(workspace) {
   return Boolean(workspace && fs.existsSync(path.join(workspace, STAGE_MARKER)));
 }
 
+// How git is called on a stage. The switches hold off what a conversation may have set in the stage's git config:
+// another working tree, hooks as files or by name (hook.<name>.command, git 2.56) for the two events that reset, clean
+// and the plumbing calls reach, a file-system monitor, attributes from a file or a tree, line-ending conversion, a sparse
+// checkout, a replaced commit.
+const STAGE_GIT = ['--no-replace-objects', '--git-dir=.git', '--work-tree=.', ...['core.hooksPath=/dev/null', 'hook.post-index-change.enabled=false',
+  'hook.reference-transaction.enabled=false', 'core.fsmonitor=false', 'core.attributesFile=/dev/null', 'attr.tree=', 'core.autocrlf=false',
+  'core.sparseCheckout=false'].flatMap((c) => ['-c', c])];
+
+// Checked, since a removal can fail without an error (fs.rmSync at a non-ASCII path on Node 25.3).
+function unlink(file) {
+  if (!fs.lstatSync(file, { throwIfNoEntry: false })) return;
+  fs.unlinkSync(file);
+  if (fs.lstatSync(file, { throwIfNoEntry: false })) throw new Error(`${file} is still there`);
+}
+
+// Two things in the working tree would steer the reset. Git goes through a junction that took the place of a tracked
+// folder: it writes behind it, and the clean then deletes what it leads to; a link is removed, never followed. An
+// attributes file makes git write other bytes than it committed.
+function clearWay(dir, top = true) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isSymbolicLink() || (e.isFile() && e.name.toLowerCase() === '.gitattributes')) unlink(p);
+    else if (e.isDirectory() && !(top && e.name === '.git')) clearWay(p, false);
+  }
+}
+
 function resetFixture(workspace) {
   if (!isStage(workspace)) return false;
   let sha = '';
   try { sha = fs.readFileSync(path.join(workspace, STAGE_MARKER), 'utf8').trim(); } catch { return false; }
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(sha)) return false;
   try {
-    execFileSync('git', ['reset', '-q', '--hard', sha], { cwd: workspace, stdio: 'ignore' });
-    execFileSync('git', ['clean', '-q', '-fdx'], { cwd: workspace, stdio: 'ignore' });
+    const gitDir = path.join(workspace, '.git');
+    // Git would refuse, so nothing is touched; and a .git that leads elsewhere is not the stage's.
+    if (!fs.lstatSync(gitDir).isDirectory() || fs.existsSync(path.join(gitDir, 'index.lock'))) return false;
+    clearWay(workspace);
+    const info = path.join(gitDir, 'info');
+    unlink(fs.lstatSync(info, { throwIfNoEntry: false })?.isSymbolicLink() ? info : path.join(info, 'attributes'));
+    // Without an index git writes every file again, also one the old index marked as unchanged or to be skipped.
+    unlink(path.join(gitDir, 'index'));
+    execFileSync('git', [...STAGE_GIT, 'reset', '-q', '--hard', sha], { cwd: workspace, stdio: 'ignore' });
+    // Forced twice: once leaves a repository the conversation made in a folder of its own.
+    execFileSync('git', [...STAGE_GIT, 'clean', '-q', '-ffdx'], { cwd: workspace, stdio: 'ignore' });
     return true;
   } catch { return false; }
 }
@@ -125,4 +160,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { firstUserInput, requestText, isTrigger, decide, isStage, resetFixture, EVAL_DIR, STAGE_MARKER, NOTE, EMPTY_NOTE };
+module.exports = { firstUserInput, requestText, isTrigger, decide, isStage, resetFixture, STAGE_GIT, EVAL_DIR, STAGE_MARKER, NOTE, EMPTY_NOTE };

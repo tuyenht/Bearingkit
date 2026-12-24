@@ -52,6 +52,7 @@ test('the page picked is the app, not a data: page listed before it', () => {
   const frame = { type: 'iframe', url: 'plugin://swarm--swarm_board-4091/' };
   assert.equal(pickPage([loading, app, frame, blank]), app);
   assert.equal(pickPage([frame, blank, app]), app);
+  for (const own of [app, { type: 'page', url: 'http://127.0.0.1:51719/' }]) assert.equal(pickPage([{ type: 'page', url: 'https://example.org/' }, own]), own, 'and not a site opened beside it');
   assert.equal(pickPage([frame, blank]), blank, 'with no http(s) page, the first page as before');
 });
 

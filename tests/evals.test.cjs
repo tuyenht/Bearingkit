@@ -349,6 +349,18 @@ test('the fixture is staged outside the repository so the repository CLAUDE.md d
   }
 });
 
+// fs.rmSync removes nothing at such a path on Node 25.3 for Windows, so the next run started from the last one's files.
+test('staging the fixture anew at a path with Vietnamese letters leaves nothing of the last copy', () => {
+  const fs = require('node:fs');
+  const { stageFixture } = require('../scripts/evals.cjs');
+  const base = path.join(tmpdir('bk-evals-'), 'dự án');
+  const first = stageFixture(path.join(__dirname, '..'), base);
+  fs.writeFileSync(path.join(first.cwd, 'junk.txt'), 'left behind');
+  const again = stageFixture(path.join(__dirname, '..'), base);
+  assert.equal(again.reused, false);
+  assert.ok(!fs.existsSync(path.join(again.cwd, 'junk.txt')));
+});
+
 // On 2026-09-20 thirteen prompts came back \"no-action\" because the measurement profile's login had expired: the
 // table said nothing about why, and the run spent every prompt on it. A session that did not authenticate is not a
 // measurement, so it is named and it stops the run.
@@ -426,17 +438,58 @@ test('--stage-only forwards --activate and --dest to the stage, and says where t
   const out = [];
   const write = process.stdout.write.bind(process.stdout);
   let seen = null;
-  ag.stage = (opts) => { seen = opts; return { cwd: 'C:\\work\\apps\\sample-app', sha: 'abcdef0123456789', reused: false, activated: 'C:\\work\\apps\\sample-app\\.agents\\plugins\\bearingkit', folderUri: 'file:///c%3A/work/apps/sample-app' }; };
+  ag.stage = (opts) => { seen = opts; return { cwd: 'C:\\work\\apps\\elsewhere', sha: 'abcdef0123456789', reused: false, activated: 'C:\\work\\apps\\elsewhere\\.agents\\plugins\\bearingkit', folderUri: 'file:///c%3A/work/apps/elsewhere' }; };
   process.stdout.write = (s) => { out.push(String(s)); return true; };
   try {
-    await evals.run(['--host', 'antigravity', '--stage-only', '--activate', '--dest', 'C:\\store', '--stage-dir', 'C:\\work\\apps\\sample-app']);
+    await evals.run(['--host', 'antigravity', '--stage-only', '--activate', '--dest', 'C:\\store', '--stage-dir', 'C:\\work\\apps\\elsewhere']);
   } finally { process.stdout.write = write; ag.stage = realStage; }
   assert.equal(seen.activate, true, 'the flag reaches stage()');
   assert.equal(seen.dest, path.resolve('C:\\store'));
-  assert.equal(seen.dir, path.resolve('C:\\work\\apps\\sample-app'));
+  assert.equal(seen.dir, path.resolve('C:\\work\\apps\\elsewhere'));
   const text = out.join('');
   assert.match(text, /plugins\\bearingkit/, 'the run says where the copy is');
-  assert.match(text, /2\.39 does not load/, 'and that --arm does not reach it on 2.39');
+  assert.match(text, /--arm --stage-dir "C:\\work\\apps\\elsewhere"/, 'and how to arm that stage, since it is not the default one');
+  assert.doesNotMatch(text, /does not load/, 'the gap --arm had on 2.39 is closed');
+});
+
+// The same contract for --arm and --disarm: they aim at the default stage unless told otherwise, and --store reaches
+// the store of a host before 2.39. Both are replaced here, so nothing outside the test is written.
+test('--arm and --disarm name the stage, the store or the folder they were given', async () => {
+  const evals = require('../scripts/evals.cjs');
+  const ag = require('../scripts/antigravity-evals.cjs');
+  const real = { arm: ag.arm, disarm: ag.disarm };
+  const seen = [];
+  const out = [];
+  const write = process.stdout.write.bind(process.stdout);
+  ag.arm = (items, opts) => { seen.push(opts); return { hooksFile: 'H', queueFile: 'Q', count: items.length, trigger: 'T', ids: [], stage: opts.store ? null : 'STAGE' }; };
+  ag.disarm = (opts) => { seen.push(opts); return { hooksFile: 'H', stage: opts.store ? null : 'STAGE', storeHook: opts.store ? null : 'C:\\the-store' }; };
+  process.stdout.write = (s) => { out.push(String(s)); return true; };
+  try {
+    await evals.run(['--host', 'antigravity', '--arm', '--id', 'q-en-02']);
+    await evals.run(['--host', 'antigravity', '--disarm', '--stage-dir', 'C:\\s']);
+    await evals.run(['--host', 'antigravity', '--disarm', '--store']);
+  } finally { process.stdout.write = write; Object.assign(ag, real); }
+  assert.equal(seen.length, 3, 'every option was accepted');
+  assert.equal(seen[0].stageDir, ag.DEFAULT_STAGE);
+  assert.equal(seen[0].store, false);
+  assert.equal(seen[1].stageDir, path.resolve('C:\\s'));
+  assert.equal(seen[2].store, true);
+  assert.match(out.find((l) => /^armed/.test(l)), /STAGE/, 'arming says the stage was committed to');
+  const said = out.filter((l) => /^disarmed/.test(l));
+  assert.match(said[0], /STAGE/, 'disarming says the stage was reset');
+  assert.match(said[0], /C:\\the-store[\s\S]*--disarm --store/, 'and that the store still has a hook, with the way to take it out');
+  assert.doesNotMatch(said[1], /--disarm --store/);
+});
+
+// `--store C:\\dir` armed the default store and said nothing of the folder; every option that takes no value had the same gap.
+test('an option that takes no value refuses one', () => {
+  const { parseArgs, preflight } = require('../scripts/evals.cjs');
+  for (const o of ['store', 'arm', 'disarm', 'score', 'activate', 'stage-only', 'probe-glob', 'raw', 'daily', 'allow-ancestor-memory']) {
+    const p = preflight(parseArgs(['--host', 'antigravity', `--${o}`, 'C:\\dir']));
+    assert.equal(p && p.exit, 2, o);
+    assert.match(p.message, new RegExp(`--${o} takes no value`));
+    assert.equal(preflight(parseArgs(['--host', 'antigravity', `--${o}`])), null, `${o} alone`);
+  }
 });
 
 // On 2026-09-18 `bearingkit evals --help` ran the prompt set: there was no help flag, the unknown option was ignored,
