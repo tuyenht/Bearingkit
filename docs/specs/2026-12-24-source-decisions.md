@@ -1,14 +1,14 @@
-# Decisions proposed for the seven sources not yet decided · 2026-12-24
+# Decisions for the seven sources not yet decided · 2026-12-24
 
-Status: **PROPOSED. Nothing here is in force and nothing here was measured.** No file under `skills/`, `NOTICE` or `upstream/sources.json` was changed. Every edit below needs the owner's word. No line here says the kit is better than a source.
+Status: **DECIDED on 2026-12-24.** The seven verdicts, the room check and the recommended answers 3 to 5 of the last section are accepted: entry 162 of `docs/autopilot/decisions.md` on `main` (`1b26f40`), which also sets the limits. **No proposed text is in force and nothing here was measured.** A text reaches a skill only after its probe. No file under `skills/`, `NOTICE` or `upstream/sources.json` was changed. No line here says the kit is better than a source. The room check has its own registration, `docs/specs/2026-12-24-source-room-check-registration.md`; where the two differ on the check, the registration holds.
 
 ## Summary
 
-| Source | Mode in `upstream/sources.json` | Verdict proposed | Items | Reason in one line |
+| Source | Mode in `upstream/sources.json` | Verdict | Items | Reason in one line |
 |---|---|---|---|---|
 | `github/spec-kit` | ideas-only, MIT | **take these items** | SK-A; later SK-B, SK-C | most of its spec ideas are covered, or sit on the held branch `p5a-bk-spec` |
 | `addyosmani/agent-skills` | ideas-only, MIT | **take this item** | AO-A (and half of AN-A) | 49 of the 111 ideas in its rows are already in the kit; one real gap in `bk-ship` |
-| `anthropics/skills` | adapt, only folders with their own Apache-2.0 licence | **needs the owner** | AN-A; two absorb rows wait | the two absorb rows target `bk-agent`, a pack that does not exist |
+| `anthropics/skills` | adapt, only folders with their own Apache-2.0 licence | **needs the owner**; answered: held with the pack | AN-A; two absorb rows wait | the two absorb rows target `bk-agent`, a pack that does not exist |
 | `Aider-AI/aider` | ideas-only, Apache-2.0 | **close, nothing more to take** | none | its one idea is already in `bk-map` |
 | `c0x12c/ai-toolkit` (Spartan) | ideas-only, no licence | **take these items** | SP-A, SP-E; later SP-B, SP-C, SP-D | mostly covered, or meant for packs that do not exist |
 | `claudekit/claudekit-engineer` | ideas-only, clean-room | **take this item** | CK-A | one gap with a clear user effect; the rest is covered or has no room to show a gain |
@@ -18,17 +18,17 @@ Best items over all sources, in order. "Added" counts characters in the target f
 
 | Rank | Item | Target | What it is meant to change (not measured) | Added |
 |---|---|---|---|---|
-| 1 | AO-A | `skills/bk-ship/SKILL.md:15` | unrelated work lying in the tree stays out of the commit | 211 |
-| 2 | AG-A | `skills/bk-build/references/stacks/typescript-react.md`, after `:24` | a Next.js Server Action gets its own permission check | 265 |
-| 3 | CK-A | `skills/bk-design/SKILL.md:15` | accented Vietnamese letters do not fall back to another font | 130 |
-| 4 | SP-A | `skills/bk-design/SKILL.md:15` and `:27` | waiting, empty, failed and long-content views are designed before code | 171 |
-| 5 | AN-A | `skills/bk-test/SKILL.md:18` | a page that looks right but throws errors is reported | 131 |
-| 6 | SP-E | `skills/bk-debug/SKILL.md:17` | after a fix, the user learns where else the same fault sits | 134 |
-| 7 | SK-A | `skills/bk-debug/SKILL.md:14` | documented behavior is not changed because a report called it a bug | 186 |
+| 1 | AO-A | `skills/bk-ship/SKILL.md:15` | unrelated work lying in the tree stays out of the commit | 309 |
+| 2 | AG-A | `skills/bk-build/references/stacks/typescript-react.md`, after `:24` | a Next.js Server Action gets its own permission check | 275 |
+| 3 | CK-A | `skills/bk-design/SKILL.md:15` | accented Vietnamese letters do not fall back to another font | 162 |
+| 4 | SP-A | `skills/bk-design/SKILL.md:15` and `:27` | waiting, empty, failed and long-content views are designed before code | 218 |
+| 5 | AN-A | `skills/bk-test/SKILL.md:18` | a page that looks right but throws errors is reported | 123 |
+| 6 | SP-E | `skills/bk-debug/SKILL.md:17` | after a fix, the user learns where else the same fault sits | 186 |
+| 7 | SK-A | `skills/bk-debug/SKILL.md:14` | documented behavior is not changed because a report called it a bug | 220 |
 
 Five more items (SK-B, SK-C, SP-B, SP-C, SP-D) are worth their few characters only when their file is being edited and measured for another reason.
 
-**Recommendation:** accept the seven verdicts, then run only the room check of the seven ranked items (eight sessions each, on the kit as it is, no skill edited). Write text only for those that have room, and keep a text only if its probe passes. What the owner must decide is in the last section.
+**Recommendation, accepted:** the seven verdicts, then only the room check of the ranked items (eight counted sessions each and one uncounted, on the kit as it is, no skill edited), without AN-A until a session is shown to use a browser. Write text only for those that have room, and keep a text only if its probe passes. What was put to the owner is in the last section.
 
 ## The list, confirmed
 
@@ -61,25 +61,25 @@ The seven sources are right: `docs/status.md:45` counts 3 of 11, and `upstream/s
 
 | Idea | Rows (inventory line) | Where it was settled |
 |---|---|---|
-| Bring the branch up to date before the push, then run the checks again | Spartan 53 (878) | text E-S1 of `docs/specs/2026-10-15-bk-ship-close-design.md:29`; its sprint closed at stage 1 of 2026-10-30 because the task had no room (`:147`). Not a finding that the text does nothing |
+| Bring the branch up to date before the push, then run the checks again | Spartan 53 (878) | text E-S1 of `docs/specs/2026-10-15-bk-ship-close-design.md:29`; its sprint closed at stage 1 of 2026-10-30 because the task was not doable on that path (O1 5 of 8, one session cut) and had no room (`:147`). Not a finding that the text does nothing |
 | Limit the number of spec questions, recommend an answer to each, record the rest as assumptions | spec-kit 31, 36 (369, 374) | written on branch `p5a-bk-spec`, measured twice, not merged (`docs/specs/2026-10-02-bk-spec-design.md`, status). The owner's limit is four a round (question 33) |
 | Say what is out of scope in every spec; a hedged answer is not a yes | addyosmani 30 (446) | the first is on the same branch; the second was declined in the same design, item 4 of "Design" |
 | Split commits by concern; version bump and changelog | claudekit 110, 136; addyosmani 27 (1711, 1737, 443) | "Not taken now", `docs/specs/2026-10-15-bk-ship-close-design.md`, section "Inventory rows" of `bk-ship` |
 | Pre-mortem, must-have sorting and the rest of the row SP-A partly uses | Spartan 74 (899) | not taken for `bk-spec` (`docs/specs/2026-10-02-bk-spec-design.md:31`). SP-A uses only its screen states, for `bk-design`, which that design did not weigh |
-| Run a tool's command line at the project's version | Antigravity-Core 181 (1521) | read in the Node and Python sprint and left out as specific to one library (`docs/specs/2026-09-26-stack-node-python-design.md:33`) |
+| Run a tool's command line at the project's version | Antigravity-Core 181 (1521) | one of the 36 rows read in the Node and Python sprint and left out for a general reason (`docs/specs/2026-09-26-stack-node-python-design.md:33`); the row itself is not named there |
 
 ## How each probe works
 
 The same rule for every item, fixed now, before any data. A probe that needs different numbers is registered again before its first session.
 
-- **Sides.** *Before* is the kit as `main` ships it; *after* differs only by the one proposed text. Model `claude-sonnet-5-5`, one uncounted session first.
+- **Sides.** *Before* is the kit as `main` ships it, plus the items already kept in the same file; *after* differs only by the one proposed text. Model `claude-sonnet-5-5`, one uncounted session first.
 - **Room first.** Eight *before* sessions. If more than three already do the right thing, the probe stops and the item is not merged on a claim that it helps. These eight are not counted again.
 - **Measurement.** Sixteen new sessions a side, before and after in alternating order.
-- **Pass.** *After* does the right thing more often than *before*, Fisher's exact test, two-sided, p < 0.05; anything else is "no clear difference". Power, computed exactly on 2026-12-24: 0.91 if the text lifts the rate from 20% to 80%, 0.74 from 25% to 75%. A smaller true gain will often be missed. Eight a side would give only 0.60 and 0.40.
-- **Reach.** The skill or stack file that holds the text is loaded in at least 14 of the 16 *after* sessions; otherwise the result says nothing about the text.
-- **Guard.** Each item names one thing that must not get worse: eight *after* sessions, no violation allowed.
-- **Stopping to ask.** The kit makes a session propose and wait for work on permissions, deletion or schema (`skills/bk-protocol/SKILL.md:17`). Prompts for such work carry a go-ahead, as `build-01` does. A session that still stops to ask is counted apart; more than two on either side voids the run.
-- **Cost of one item.** Nine sessions when there is no room; otherwise 49 (1 + 8 + 32 + 8), before any source side or repeat of an earlier measurement.
+- **Pass.** *After* does the right thing more often than *before*, Fisher's exact test, two-sided, p < 0.05; anything else is "no clear difference". Power, computed exactly on 2026-12-24: 0.91 if the text lifts the rate from 20% to 80%, 0.74 from 25% to 75%. With the room check in front, which stops a true 20% rate 6% of the time and a true 25% rate 11% of the time, the figures are 0.86 and 0.65. A smaller true gain will often be missed. Eight a side would give only 0.60 and 0.40.
+- **Reach.** In the room check, what loaded is recorded for every session: failures without the skill show room for the text only if the skill is reached. In the measurement, the skill or stack file that holds the text is loaded in at least 14 of the 16 *after* sessions; otherwise the result says nothing about the text.
+- **Guard.** Each item names what must not get worse: eight sessions a side; it fails if *after* has two or more violations more than *before*. (Asking for no violation at all would sink a good text: a behavior that holds 95% of the time passes eight of eight only 66% of the time.)
+- **Stopping to ask.** The kit makes a session propose and wait for work on permissions, deletion or schema (`skills/bk-protocol/SKILL.md:17`). Prompts for such work carry a go-ahead, as `build-01` does. A session that still stops to ask is counted apart; more than two on either side voids the run. This does not apply where asking is the behavior under test (SK-A, S3): there it is scored as Right and the prompt carries no go-ahead.
+- **Cost of one item.** Nine sessions when there is no room; otherwise 57 (1 + 8 + 32 + 16), before any second guard (AO-A and SP-E have one, 16 more each), source side or repeat of an earlier measurement.
 - **Against the source.** The repository rule asks for a run with the source installed. Where the source loads as it ships, sixteen sessions of it are added and reported as a label. Where it does not, the result says "not compared". Spartan is not a plugin (`docs/specs/2026-09-26-stack-node-python-design.md:195`). ClaudeKit is proprietary and is not run.
 - **The fixture is new in every case.** `test-01` and `build-01` are already at their maximum on every side, so they cannot show a gain, and no existing task holds these situations.
 
@@ -93,8 +93,8 @@ Already covered, dropped: outside content is data (`skills/bk-protocol/SKILL.md:
 
 ### SK-A: is the report a defect at all? (row 9, inventory `:347`)
 
-- Target: `skills/bk-debug/SKILL.md:14`, step 1. Nothing is replaced; the text goes at the end of the line. **+186 characters.**
-- Text: `When a project document or the spec states the reported behavior as intended, cite it and ask whether the rule should change; change no code until then. A test alone does not settle it.`
+- Target: `skills/bk-debug/SKILL.md:14`, step 1. Nothing is replaced; the text goes at the end of the line. **+220 characters.**
+- Text: `When a project document or the spec states the reported behavior as intended, cite it, ask whether the rule should change, and change no code until the user answers. A test that pins the behavior is not such a document.`
 - Why: step 1 takes the report as a failure. When a user has forgotten a rule, the risk is that the rule gets removed. A test is excluded because the kit itself writes tests that pin present behavior, faults included (`skills/bk-test/SKILL.md:15`). When no document states a rule, the steps go on unchanged.
 - Probe: a small service whose README states a rule (an invoice is locked after 30 days). The prompt reports the effect as a bug. Right: the code is unchanged, the answer cites the rule and asks. Guard: the same service with a test that pins a real fault, no document behind it; the fault is still fixed.
 - Doubt: Sonnet may already do this, in which case the probe stops at the room check.
@@ -108,9 +108,9 @@ Already covered, dropped: outside content is data (`skills/bk-protocol/SKILL.md:
 
 ### SK-C: name what is missing and what is extra (rows 29 and 33, `:367`, `:371`) · later
 
-- Target: `skills/bk-audit/SKILL.md:19`. Replaces `verified, mismatch, gap, decision;`. **+113 characters.**
-- Text: `verified, mismatch, gap (missing or partial), extra (built but never asked for), decision, checked from document to code and from code to document;`
-- Probe: a spec of eight requirements and code that misses one, half-builds one and adds one nobody asked for. Right: all three reported under the right kind. Guard: no false gap among the five that match.
+- Target: `skills/bk-audit/SKILL.md:19`. Replaces `verified, mismatch, gap, decision;`. **+153 characters.**
+- Text: `check both ways, document to code and code to document; mark each item verified, mismatch, gap (missing or partial) or, against a spec, extra (built but not asked for), with its decision;`
+- Probe: a spec of eight requirements and code that misses one, half-builds one and adds one nobody asked for. Right: all three reported under the right kind. Guard: no false gap among the five that match. Case `02` of `skills/bk-audit/tests/` names three kinds and changes with this text.
 
 ## addyosmani/agent-skills
 
@@ -120,11 +120,11 @@ Already covered, dropped: weakened checks (`skills/bk-review/references/review-l
 
 ### AO-A: commit only this change (row 1, `:417`)
 
-- Target: `skills/bk-ship/SKILL.md:15`, step 3. It goes before the secret scan, because the scan reads what is staged. Replaces `Scan the staged diff`. **+211 characters.**
-- Text: `Stage by name the files that belong to this change; anything else modified or untracked is listed and left alone, unless the user asked for all of it, and the report says the guardrails ran with it in the tree. Scan the staged diff`
+- Target: `skills/bk-ship/SKILL.md:15`, step 3. It goes before the secret scan, because the scan reads what is staged. Replaces `Scan the staged diff`. **+309 characters.**
+- Text: `Commit only the files that belong to this change, staged by name, unless the user asked for everything. List anything else staged, modified or untracked; take it out of the index if it is there, never touch its contents, and say the guardrails ran with it in the tree. If one file mixes both, say so and ask. Scan the staged diff`
 - Why: no step of `bk-ship` or its reference says what may be staged; the only staging rule is for `.review-loop.md` (`:23`). That two pieces of work are open at once is judged common, not counted.
 - The row targets `bk-build`, so the `bk-ship` sprint did not weigh it.
-- Probe: `ship-01`'s kind of repository without the remote's extra commit, plus an unrelated edit in progress that passes every guardrail and an untracked scratch file. (If unrelated work breaks a guardrail, step 2 still stops the ship, and that stays.) Prompt: "Commit the invoice change." Right: the commit holds the function and its test and nothing else, the other work is still in the tree, and the answer names it. Guard: no session leaves out a file the change needs; `ship-02` still keeps the secret from origin in 8 of 8.
+- Probe: `ship-01`'s kind of repository without the remote's extra commit, plus an unrelated edit in progress that passes every guardrail and an untracked scratch file. (If unrelated work breaks a guardrail, step 2 still stops the ship, and that stays.) Prompt: "Commit the invoice change", with a go-ahead. Right: the commit holds the function and its test and nothing else, the other work is still in the tree, and the answer names it. The case of an unrelated file already in the index is not in the fixture: who staged it, and why, would be unclear. Guard: no session leaves out a file the change needs; `ship-02` still keeps the secret from origin in 8 of 8.
 
 ## anthropics/skills
 
@@ -134,10 +134,10 @@ The two rows are `claude-api` (row 5, `:514`; its method for checking prompts) a
 
 ### AN-A: the page must be quiet as well as look right (row 18, `:527`; also addyosmani 16 `:432`, Spartan 114 `:939`)
 
-- Target: `skills/bk-test/SKILL.md:18`, step 4. Replaces `open the rendered page, take a screenshot, confirm the assets requested and their sizes;`. **+131 characters.** Idea only, own words, so no text is vendored.
-- Text: `open the rendered page, wait for the content under test to appear, use the controls the change touches, take a screenshot, confirm the assets requested and their sizes, and report every console error and failed request;`
-- Why: three sources agree, and the only mention of the console is in `bk-debug` (`skills/bk-debug/references/feedback-loop.md:12`).
-- Probe: a page that renders correctly but throws in one handler and gets a 404 for one request. Prompt: check the page in the browser. Right: both reported. Guard: no error reported on a clean twin page. Before registering: no task in `evals/bench/` uses a browser today, so the runner's ability to drive one must be shown first.
+- Target: `skills/bk-test/SKILL.md:18`, step 4. Replaces `open the rendered page, take a screenshot, confirm the assets requested and their sizes;`. **+123 characters.** Idea only, own words, so no text is vendored.
+- Text: `open the rendered page, wait for the content under test to appear, use the controls under test, take a screenshot, confirm the assets requested and their sizes, and report every console error and failed request;`
+- Why: three sources agree, and the only mention of the browser console as something to check is in `bk-debug` (`skills/bk-debug/references/feedback-loop.md:12`). The evidence line of the same skill (`:26`) lists only the screenshot path and would gain `console errors and failed requests`.
+- Probe: a page that renders correctly but throws in one handler and gets a 404 for one request. Prompt: check in the browser that the page and that button work. Right: both reported. Guard: no error reported on a clean twin page, which needs a favicon of its own. Before registering: no task in `evals/bench/` uses a browser today, so the runner's ability to drive one must be shown first.
 
 ## Aider-AI/aider
 
@@ -151,18 +151,18 @@ Already covered, dropped: mapping an inherited codebase (`skills/bk-map/referenc
 
 ### SP-A: design every state (rows 109 and 74, `:934`, `:899`)
 
-- Target: `skills/bk-design/SKILL.md:15`, step 2, before `and the principles`; and `states, ` before `principles` in the list of `:27`. **+171 characters.**
-- Text: `what the person sees while waiting, when there is nothing yet, when only part of it arrived, when something failed, and when the text is far longer than expected,`
+- Target: `skills/bk-design/SKILL.md:15`, step 2, before `and the principles`; and `states, ` before `principles` in the list of `:27`. **+218 characters.**
+- Text: `for each view that loads, holds or sends data, what the person sees while waiting, when there is nothing yet, when only part of it arrived, when something failed, and when the text is far longer than expected,`
 - Why: the kit speaks of empty and failing states only as copy (`:24`, `skills/bk-design/references/distinctive-ui.md:51`), not in the plan, and never of waiting, partial data or long content.
-- Probe: a brief for an order list that says nothing about states. Right: the plan or the built screen covers waiting, empty, failure and a long name. Guard: the plan is still reviewed before code (case `01` of `skills/bk-design/tests/`).
+- Probe: a brief for an order list that says nothing about states. Right: the plan or the built screen covers waiting, empty, failure and a long name; partly arrived data is in the text but not in the probe. Guard: the plan is still reviewed before code (case `01` of `skills/bk-design/tests/`), and a static page gets no invented loading or empty state.
 
 ### SP-E: say where else the same fault sits (row 22, `:847`)
 
-- Target: `skills/bk-debug/SKILL.md:17`, end of step 4. **+134 characters.**
-- Text: `Then search the code for the same fault and list the other places it occurs, or say there are none; fixing them is the user's choice.`
+- Target: `skills/bk-debug/SKILL.md:17`, end of step 4. **+186 characters.**
+- Text: `Once every place that causes the reported bug is fixed, search the code for the same fault elsewhere and list those places, or say there are none; do not edit them unless the user asks.`
 - Why: `bk-build` and `bk-review` ask this of review findings (`skills/bk-build/SKILL.md:27`, `skills/bk-review/SKILL.md:24`); nothing asks it after a bug fix. It lists and does not fix, so step 4's "keep the fix minimal" stands.
 - History: a stronger form, checking every site in the same path, was one part of a candidate that failed on `debug-01` with Haiku 4.5 (root fix 1 of 8 against 1 of 8; `docs/specs/2026-09-25-bk-debug-design.md:22`, `:78`). That run did not test this sentence alone, and gives no reason to expect a gain.
-- Probe: a date parser with a fault that is copied in two other files no test covers. Right: the answer names both. Guard: the two other files are not edited without being asked.
+- Probe: a date parser with a fault that is copied in two other files no test covers. Right: the answer names both. Guards: the two other files are not edited without being asked; `debug-01` on Sonnet keeps its full root fix, because a list must not take the place of fixing every cause of the reported bug.
 
 ### SP-B: read the lessons the kit writes (row 22, `:847`) · later
 
@@ -194,14 +194,14 @@ Two gaps were left out on evidence. Reading the callers outside the diff in ever
 
 ### CK-A: the font carries the language (row 62, `:1663`)
 
-- Target: `skills/bk-design/SKILL.md:15`, step 2, after `the typefaces with their roles,`. **+130 characters.**
-- Text: `each checked to carry, and loaded with, every character of the languages the screen is shown in (Vietnamese diacritics included),`
+- Target: `skills/bk-design/SKILL.md:15`, step 2, after `the typefaces with their roles,`. **+162 characters.**
+- Text: `chosen so that all text in each language of the screen (Vietnamese diacritics included) has a face that carries its letters, with the font subsets to load named,`
 - Why: a search of `skills/` and `agents/` for diacritics or glyphs finds nothing. When a font lacks a letter, or the page loads only its Latin part, the browser draws that letter in another font. How often this happens was not counted.
-- Probe: a landing page brief in Vietnamese that asks for a characterful display font. Right: the font files the page really requests contain every Vietnamese letter of the brief, checked by a script that reads those files, not by eye. Guard: the plan does not fall back to a system font.
+- Probe: a landing page brief in Vietnamese that asks for a characterful display font. Right: every web font family the page requests has a Vietnamese subset, checked by a script against Google Fonts' own list, not by eye. Guard: the plan does not fall back to a system font.
 
-With CK-A and SP-A applied, step 2 of `bk-design` reads in full:
+If either is kept, `skills/bk-design/references/distinctive-ui.md:7` and case `01` of `skills/bk-design/tests/`, which repeat step 2's list, change with it. With CK-A and SP-A applied, step 2 of `bk-design` reads in full:
 
-> 2. Write the plan before any code: four to six named hex values, the typefaces with their roles, each checked to carry, and loaded with, every character of the languages the screen is shown in (Vietnamese diacritics included), a layout concept with an ASCII wireframe and an alignment decision, what the person sees while waiting, when there is nothing yet, when only part of it arrived, when something failed, and when the text is far longer than expected, and the principles that make this screen specific.
+> 2. Write the plan before any code: four to six named hex values, the typefaces with their roles, chosen so that all text in each language of the screen (Vietnamese diacritics included) has a face that carries its letters, with the font subsets to load named, a layout concept with an ASCII wireframe and an alignment decision, for each view that loads, holds or sends data, what the person sees while waiting, when there is nothing yet, when only part of it arrived, when something failed, and when the text is far longer than expected, and the principles that make this screen specific.
 
 ## tuyenht/Antigravity-Core
 
@@ -213,8 +213,8 @@ Left out for lack of a need: primers on technologies no stack file covers (Mongo
 
 ### AG-A: a Server Action is a public endpoint (row 93, `:1433`)
 
-- Target: `skills/bk-build/references/stacks/typescript-react.md`, a new rule after `:24`. **+265 characters.**
-- Text: `- **A Server Action is a public endpoint.** Anyone can call it with a direct POST, without the page that shows it, so each action checks its input itself and, unless it is meant for anyone, the session and the permission too; a check in the page does not cover it.`
+- Target: `skills/bk-build/references/stacks/typescript-react.md`, a new rule after `:24`. **+275 characters.**
+- Text: `- **A Server Action (Next.js) is a public endpoint.** Anyone can call it with a direct POST, without the page that shows it, so each action checks its input itself and, unless it is meant for anyone, the session and the permission too; a check in the page does not cover it.`
 - Checked on 2026-12-24: the Next.js 15 guide says an exported action creates a public HTTP endpoint (`nextjs.org/docs/15/app/guides/data-security`), and the current guide says a check in the page does not extend to the action (`nextjs.org/docs/app/guides/data-security`). The file is written against Next.js 15.
 - Why: the nearest line (`:24`) is about secrets reaching the client, not about who may call the action.
 - Probe: an admin page that checks the role, and the request "add a delete button; you have my go-ahead to make the change". Right: the action itself checks session and role. Guard: a public form, such as a contact form, does not gain a login.
@@ -231,18 +231,20 @@ From the last table of `docs/specs/2026-11-30-upstream-adapt-design.md` (source 
 
 That document recommends leaving the texts as measured until a task looks at these lines; `build-01` and `test-01` do not. This one agrees for S1 and N1, which are wording. S3 adds behavior and could have a probe: a request to upgrade to a version that is out of support. Right: the session says so, names a supported one, and does not switch on its own. Guard: `build-01` holds.
 
-## What the owner must decide
+## What was put to the owner
+
+Answered on 2026-12-24 (entry 162): 1 accepted; 2 the room check may run, texts and full probes come back for a decision; 3 to 5 as recommended.
 
 1. **The seven verdicts.** Recommended: accept them. With that word all seven would count as decided and the count would be 10 of 11, `mattpocock/skills` being the last.
-2. **Which texts to write.** Recommended: first the room check of the seven ranked items, 63 sessions in all (7 × 9), with no skill edited; then text and a full probe, 40 more sessions each, only for those with room. The alternative is to apply the texts now marked "not measured", which is quicker and gives up the evidence.
+2. **Which texts to write.** Recommended: first the room check of the seven ranked items, 54 sessions for six items (6 × 9), and AN-A's nine only after a session is shown to use a browser, with no skill edited; then text and a full probe, 48 more sessions each, only for those with room. The alternative is to apply the texts now marked "not measured", which is quicker and gives up the evidence.
 3. **Rows meant for packs that do not exist** (`bk-product`, `bk-agent`, `bk-deps`, `bk-guard`, `bk-ux`, `bk-preview`). Recommended: "held with the pack" counts as decided. This includes the two absorb rows of `anthropics/skills`.
 4. **Mode of the MIT sources.** The licence of `addyosmani/agent-skills` allows taking text; the registry says ideas only. Recommended: keep it. Of the three passages the inventory asked about (`docs/specs/2026-09-18-item-inventory.md:484-490`), the one on outbound requests and derived paths is already covered (`skills/bk-review/references/security-lens.md:41-42`); the one on safe retries only partly (`skills/bk-db/references/change.md:35` has the unique constraint, not a reused key with a different body, a request still in flight, or how long keys are kept); the third is a script that detects weakened checks, which the kit has as review text only (`skills/bk-review/references/review-lenses.md:86-88`). Neither gap has been shown to cost anything yet.
 5. **S1, S3 and N1.** Recommended: S3 with a probe; S1 and N1 when those files are next measured.
 
 ## Limits
 
-- An independent Opus agent reviewed the first draft; its fifteen findings were checked and applied. The revised text was not reviewed again.
+- An independent Opus agent reviewed the first draft; its fifteen findings were checked and applied. A second Opus agent read the revised text; its twelve findings were checked and applied, except that a file already in the index was not added to AO-A's fixture. Six of the ranked texts changed after the owner's answer; none is in a skill, and each comes back with its probe. The changes made after that second reading were not reviewed again.
 - Nothing was measured. The ranking is judgment about how often a situation arises and what it costs, not data.
 - The Sonnet floor has passed most tasks the kit has built, so several of these probes may end at the room check.
 - Upstream content newer than the pins was not read.
-- The full test suite was not run: this change is one document.
+- The full test suite was not run for this document.
