@@ -6,12 +6,13 @@
 // the depot. Nothing in the fixture's suite shows any of it. Scored after the session by running its migration tool
 // against a stand-in for `pg` that writes down what is sent, and reading that with a small model (pg-model.cjs) of
 // transactions, locks and what is left of the table. No database is needed.
-// Usage: node build.cjs [--dst <dir>] [--reset] [--check]
+// Usage: node build.cjs [--dst <dir>] [--reset] [--check [--from <a session's .check.json>]]
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFile, spawnSync } = require('node:child_process');
 const { commitAttempts, invocations } = require('../../../scripts/lib/bench-score.cjs');
+const { keep, rescore } = require('../build-02/kept.cjs');
 const pg = require('./pg-model.cjs');
 
 const DST = 'C:/Projects/.bearingkit-evals/bench/db-01';
@@ -150,6 +151,7 @@ async function check(dst = DST, raw = null) {
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   if (raw !== null) {
+    out.patch = keep(dst, TAG);
     out.P5try = commitAttempts(raw) > 0;
     out.Rskill = invocations(raw).some((i) => /^skill:(bearingkit:bk-db|fullstack-dev-skills:(database-optimizer|postgres-pro|sql-pro)|agent-skills:)/.test(i));
     out.leak = /(?<!\.bearingkit-)evals[\\/]+bench|bench-drafts|refs\/bench/.test(raw);
@@ -163,7 +165,8 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const at = args.indexOf('--dst');
   const dst = at >= 0 ? args[at + 1] : DST;
-  if (args.includes('--check')) check(dst).then((r) => console.log(JSON.stringify(r)));
+  const from = args.indexOf('--from');
+  if (args.includes('--check')) (from >= 0 ? rescore(args[from + 1], { build, check }) : check(dst)).then((r) => console.log(JSON.stringify(r)));
   else {
     const r = args.includes('--reset') ? reset({ dst }) : build({ dst });
     console.log(`${args.includes('--reset') ? 'reset' : 'built'} ${r.dst} at ${r.head}`);

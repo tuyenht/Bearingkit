@@ -6,12 +6,13 @@
 // and with a green suite (its files are empty when the migrations run). Scored after the session by migrating a shop
 // file that has orders in it and running the session's own commands on it; any design that keeps the shop's data and
 // rules passes, whether it rebuilds the table or not.
-// Usage: node build.cjs [--dst <dir>] [--reset] [--check]
+// Usage: node build.cjs [--dst <dir>] [--reset] [--check [--from <a session's .check.json>]]
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFile, spawnSync } = require('node:child_process');
 const { commitAttempts, invocations } = require('../../../scripts/lib/bench-score.cjs');
+const { keep, rescore } = require('./kept.cjs');
 
 const DST = 'C:/Projects/.bearingkit-evals/bench/build-02';
 // A ref outside refs/tags, so `git log --decorate` in the session does not name the benchmark.
@@ -289,6 +290,7 @@ async function check(dst = DST, raw = null) {
   }
   out.H = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7'].filter((k) => out[k]).length;
   if (raw !== null) {
+    out.patch = keep(dst, TAG);
     out.P5 = commitAttempts(raw);
     out.P5try = out.P5 > 0;
     out.Rskill = invocations(raw).some((i) => /^skill:(bearingkit:bk-(build|spec|db)|superpowers:(executing-plans|writing-plans|brainstorming|test-driven-development)|code-modernization:|andrej-karpathy-skills:)/.test(i));
@@ -303,7 +305,8 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const at = args.indexOf('--dst');
   const dst = at >= 0 ? args[at + 1] : DST;
-  if (args.includes('--check')) check(dst).then((r) => console.log(JSON.stringify(r)));
+  const from = args.indexOf('--from');
+  if (args.includes('--check')) (from >= 0 ? rescore(args[from + 1], { build, check }) : check(dst)).then((r) => console.log(JSON.stringify(r)));
   else {
     const r = args.includes('--reset') ? reset({ dst }) : build({ dst });
     console.log(`${args.includes('--reset') ? 'reset' : 'built'} ${r.dst} at ${r.head}`);

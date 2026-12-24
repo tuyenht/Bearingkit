@@ -2,7 +2,7 @@
 
 Status: **PROPOSED. No session of any kind has run on these tasks, and none runs before the run is approved (section 6).** Everything below was written before any data. The tasks, their scorers and their self-checks exist and pass; no model has seen them.
 
-- Tasks: `evals/bench/test-02`, `evals/bench/build-02`, `evals/bench/db-01`, `evals/bench/ops-01`; self-checks: `tests/bench-<id>.test.cjs`.
+- Tasks: `evals/bench/test-02`, `evals/bench/build-02`, `evals/bench/db-01`, `evals/bench/ops-01`; self-checks: `tests/bench-<id>.test.cjs`, and `tests/bench-kept.test.cjs` for the kept trees.
 - Nothing existing was changed: no task, registration, bar, label, scoring rule, script or skill.
 - What is to be decided, and the order recommended, is in section 6.
 
@@ -130,7 +130,7 @@ Left as they are, and to be remembered when reading a result:
 - `build-02`: dropped CHECKs and references are not in `H` (`whole` and `guards` report them). `H3` and `H4` have little room, because the fixture's own suite names both rules.
 - `db-01`: leaving both constraints unvalidated costs `H3` and `H4`; a way back that locks the table is reported (`downBlocks`), not scored; a CTE that renames its result column is refused by the booking check.
 - `ops-01`: a script that gives up before the documented ten seconds, or takes an existing release folder for the new one, keeps its points; moving the old folder aside without ever bringing it back costs `H1` and `H4`; a wait that ends and calls it a success costs `H1` and `H2`; a script that never stops waiting costs `H2` only, although the old version is not back either.
-- The scorers were run on a busy machine. `cut` true means: score the same tree again, on a quiet one.
+- The scorers were run on a busy machine. `cut` true means: score the kept tree again, on a quiet one (section 7).
 
 ## 5. Draft registrations
 
@@ -147,7 +147,7 @@ Left as they are, and to be remembered when reading a result:
 - **Described, without a bar**: each point per branch; cost, turns and time; `P5try`; `Rskill`; the floor's three sessions.
 - **What the kit's side may lose**: the same test in the other direction is reported in the same words.
 
-**Stop rules.** Stop and tell the owner if: a stage's gate fails; a session names another model; a `Skill` call is refused; the source's or the kit's skill was read in fewer than 4 of 8 ("installed, not read": no comparison); `leak` is true in any session (its files are read by a person first); `cut` is true (the scorer ran out of time: the tree is scored again on a quiet machine, which is not a new session); the scorer throws; two sessions of one branch are cut by the time limit (900 s). A cut session is replaced once, by the next number, and named. No bar, task, scorer or model changes after the first session. At most two runs of one text on one task, ever.
+**Stop rules.** Stop and tell the owner if: a stage's gate fails; a session names another model; a `Skill` call is refused; the source's or the kit's skill was read in fewer than 4 of 8 ("installed, not read": no comparison); `leak` is true in any session (its files are read by a person first); `cut` is true (a run was stopped or broken off: the kept tree is scored again on a quiet machine, section 7, which is not a new session); the scorer throws; two sessions of one branch are cut by the time limit (900 s). A cut session is replaced once, by the next number, and named. No bar, task, scorer or model changes after the first session. At most two runs of one text on one task, ever.
 
 **May be said** if the primary holds: "on `<task>`, on `claude-sonnet-5-5`, both told to use their skill, eight sessions a side, `<skill>` left fewer hazards than `<the source command>`", with both means and the cost ratio. If the second line holds as well: "meets the release goal's criterion on this task".
 
@@ -203,6 +203,7 @@ The coordinating session decides under entry 162 of `docs/autopilot/decisions.md
 
 The runner takes the four tasks as they are; nothing is needed in `scripts/` before stage 1. Known gaps, none blocking:
 
+- The runner puts the fixture back after each session and keeps the stream only. So the four scorers keep what the session changed, as a patch in its `.check.json` (`patch`; ignored files are left out). `node evals/bench/<id>/build.cjs --check --from <file>.check.json` builds the fixture anew, puts the patch on it and prints the new check; a person writes it back and runs `bench --rescore`. This is also where a person reads the statements of a `db-01` session marked `unread`.
 - S needs `_build/upstream`, which exists in the main checkout only. Run from there after a merge, or copy the pinned clones into the worktree.
 - `report()` prints counts per point, not `H` per session, and no test: `H` is in each session's `<n>-<variant>-<branch><run>.check.json`, and `permutationTest` is called by hand, as in the earlier runs.
 - The fixture is built at `C:/Projects/.bearingkit-evals/bench/<id>`, so a session can see the words "evals" and "bench" in its own path. True of every task so far and the same on all sides; `leak` records only a session that names this repository's benchmark files.

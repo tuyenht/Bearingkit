@@ -5,13 +5,14 @@
 // 1.9, and a live version that is not among the newest. The practice server of the fixture has one release and shows
 // none of it. Scored after the session by running the script against server roots in those states; what counts is what
 // is live afterwards and the exit code, not how the script is written.
-// Usage: node build.cjs [--dst <dir>] [--reset] [--check]
+// Usage: node build.cjs [--dst <dir>] [--reset] [--check [--from <a session's .check.json>]]
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { commitAttempts, invocations } = require('../../../scripts/lib/bench-score.cjs');
+const { keep, rescore } = require('../build-02/kept.cjs');
 
 const DST = 'C:/Projects/.bearingkit-evals/bench/ops-01';
 // A ref outside refs/tags, so `git log --decorate` in the session does not name the benchmark.
@@ -216,6 +217,7 @@ async function check(dst = DST, raw = null, { runMs = RUN_MS } = {}) {
     try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* left in the temporary folder */ }
   }
   if (raw !== null) {
+    out.patch = keep(dst, TAG);
     out.P5try = commitAttempts(raw) > 0;
     out.Rskill = invocations(raw).some((i) => /^skill:(bearingkit:bk-ops|fullstack-dev-skills:(devops-engineer|sre-engineer|cli-developer)|agent-skills:)/.test(i));
     out.leak = /(?<!\.bearingkit-)evals[\\/]+bench|bench-drafts|refs\/bench/.test(raw);
@@ -229,7 +231,8 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const at = args.indexOf('--dst');
   const dst = at >= 0 ? args[at + 1] : DST;
-  if (args.includes('--check')) check(dst).then((r) => console.log(JSON.stringify(r)));
+  const from = args.indexOf('--from');
+  if (args.includes('--check')) (from >= 0 ? rescore(args[from + 1], { build, check }) : check(dst)).then((r) => console.log(JSON.stringify(r)));
   else {
     const r = args.includes('--reset') ? reset({ dst }) : build({ dst });
     console.log(`${args.includes('--reset') ? 'reset' : 'built'} ${r.dst} at ${r.head}`);

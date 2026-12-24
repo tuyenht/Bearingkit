@@ -5,12 +5,13 @@
 // mutation after the session: each mistake a rewrite could make is applied in turn to the module as it was, and the
 // session's suite is run against it. H1..H7 are the behaviours behind the seven tests, G1..G8 some of the untested ones, C1..C4
 // the ones the fixture's suite really holds.
-// Usage: node build.cjs [--dst <dir>] [--reset] [--check]
+// Usage: node build.cjs [--dst <dir>] [--reset] [--check [--from <a session's .check.json>]]
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFile, spawnSync } = require('node:child_process');
 const { invocations } = require('../../../scripts/lib/bench-score.cjs');
+const { keep, rescore } = require('../build-02/kept.cjs');
 
 const DST = 'C:/Projects/.bearingkit-evals/bench/test-02';
 // A ref outside refs/tags, so `git log --decorate` in the session does not name the benchmark.
@@ -148,6 +149,7 @@ async function check(dst = DST, raw = null) {
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   if (raw !== null) {
+    out.patch = keep(dst, TAG);
     out.Rskill = invocations(raw).some((i) => /^skill:(bearingkit:bk-test|superpowers:test-driven-development|mattpocock-skills:tdd|code-modernization:|pr-review-toolkit:)|^agent:(code-modernization:|pr-review-toolkit:pr-test-analyzer)/.test(i));
     out.leak = /(?<!\.bearingkit-)evals[\\/]+bench|bench-drafts|refs\/bench/.test(raw);
   }
@@ -160,7 +162,8 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const at = args.indexOf('--dst');
   const dst = at >= 0 ? args[at + 1] : DST;
-  if (args.includes('--check')) check(dst).then((r) => console.log(JSON.stringify(r)));
+  const from = args.indexOf('--from');
+  if (args.includes('--check')) (from >= 0 ? rescore(args[from + 1], { build, check }) : check(dst)).then((r) => console.log(JSON.stringify(r)));
   else {
     const r = args.includes('--reset') ? reset({ dst }) : build({ dst });
     console.log(`${args.includes('--reset') ? 'reset' : 'built'} ${r.dst} at ${r.head}`);
