@@ -174,3 +174,12 @@ test('a recorder whose lock was taken over leaves the lock of the new owner', ()
   withLock(base, () => { fs.rmdirSync(lock); fs.mkdirSync(lock); const t = Date.now() / 1000 - 5; fs.utimesSync(lock, t, t); });
   assert.ok(fs.existsSync(lock));
 });
+
+test('a state file whose list of runs is not a list is never overwritten when it is found by its directory', () => {
+  const base = tmp();
+  const file = path.join(base, 'claude-odd.json');
+  const text = '{"cwd":"C:/x","guardrailRuns":{"0":"a run"}}';
+  fs.writeFileSync(file, text);
+  assert.equal(State.latest({ cwd: 'C:/x', baseDir: base }), null);
+  assert.equal(fs.readFileSync(file, 'utf8'), text);
+});

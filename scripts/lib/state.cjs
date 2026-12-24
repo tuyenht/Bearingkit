@@ -31,17 +31,16 @@ const safe = (s) => String(s).replace(/[^A-Za-z0-9_.-]/g, '_');
 // An editor on Windows may have saved the file with a byte order mark.
 const parse = (text) => JSON.parse(text.replace(/^\ufeff/, ''));
 
+// A list that is missing is filled in by read(); one that is something else is not the kit's to overwrite.
 const LISTS = Object.entries(DEFAULTS()).filter(([, v]) => Array.isArray(v)).map(([k]) => k);
+const isState = (data) => Boolean(data) && typeof data.cwd === 'string' && LISTS.every((k) => data[k] == null || Array.isArray(data[k]));
 
 // 'absent', 'state', or 'damaged' for text that is not a state object (cut short by a crash, saved in another encoding);
 // a file that cannot be read for another reason throws, so it is never replaced.
 function contentOf(file) {
   let text;
   try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return 'absent'; throw e; }
-  try {
-    const data = parse(text);
-    return typeof data.cwd === 'string' && LISTS.every((k) => data[k] == null || Array.isArray(data[k])) ? 'state' : 'damaged';
-  } catch { return 'damaged'; }
+  try { return isState(parse(text)) ? 'state' : 'damaged'; } catch { return 'damaged'; }
 }
 
 // One writer at a time for a read-then-write on the store. The lock is a folder, which only one process can create; one
@@ -54,6 +53,7 @@ function look(lock) {
   return { id: `${st.ino}:${st.mtimeNs}`, age: Math.abs(Date.now() - Number(st.mtimeMs)) };
 }
 // Moved aside before it is removed, since only one writer can move it; one that turns out to be another lock goes back.
+// Between those two moves a third writer could enter; that needs three recorders in the same instant, and is accepted.
 function dropStale(lock) {
   const { id, age } = look(lock);
   if (age <= LOCK_STALE) return;
@@ -149,7 +149,7 @@ class State {
       let data;
       let m;
       try { data = parse(fs.readFileSync(p, 'utf8')); m = fs.statSync(p).mtimeMs; } catch { continue; }
-      if (!data || !sameDir(data.cwd, cwd)) continue;
+      if (!isState(data) || !sameDir(data.cwd, cwd)) continue;
       if (!best || m > best.m) best = { p, m };
     }
     return best ? State.fromFile(best.p) : null;
