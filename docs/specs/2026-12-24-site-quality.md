@@ -1,6 +1,6 @@
 # Site quality check · bearingkit.dev, English and Vietnamese · 2026-12-24
 
-Status: **fixed on branch `claude/site-quality-8fd6b6`, not merged.** A merge into `main` publishes the site, so it waits for the owner. Every section, control and the main message is where it was. Three small additions were agreed with the coordinating session: section links on phones, a Vietnamese preview image, and a test for the site.
+Status: **fixed on branch `claude/site-quality-8fd6b6`, not merged.** A merge into `main` publishes the site, so it waits for the owner. No section or control was removed or merged and the main message is unchanged; what did move or change is listed under "3. Forms and 4. Forgiving". Three small additions were agreed with the coordinating session: section links on phones, a Vietnamese preview image, and a test for the site.
 
 Checked: `site/index.html`, `site/vi/index.html`, `site/style.css`, `site/og.png`, `site/sitemap.xml`, `site/robots.txt`, against the owner's design standard (revised 2026-10-07). "Before" is commit `4f3951b`; "after" is this branch.
 
@@ -24,7 +24,7 @@ Checked: `site/index.html`, `site/vi/index.html`, `site/style.css`, `site/og.png
 | Transfer size | 167.5 KB (EN), 270.4 KB (VI) | 170.3 KB (EN), 273.8 KB (VI) |
 | Number of tests stated | 974 | 993, dated 13 December 2026 as in `docs/measurements.md` on `main` (CI also reports 993 on `4f3951b`, run 51511537182) |
 
-The cost of the clearer wording and shorter lines is length: at 1440 px wide the English page is 6,450 px tall, up from 5,081, and the Vietnamese page 6,340, up from 5,079.
+The cost of the clearer wording and shorter lines is length: at 1440 px wide the English page is 6,586 px tall, up from 5,081, and the Vietnamese page 6,477, up from 5,079.
 
 ## Each criterion of the standard
 
@@ -55,7 +55,7 @@ Status is one of: passed, fixed (failed, then fixed), open (failed, not fixed), 
 | Title in the reader's words; main action visible at 360 × 640 | fixed | VI button bottom 684 → 608 px, with the new row of links above it |
 | Main task within 3 taps | passed | "Install" is one tap from the first screen |
 | Plain language | fixed in part, **open** in part | Now explained where they first matter: skill, protocol, ACT and COUNCIL, pre-release, context, routing, recall, precision, token, migration. The site is about a tool for developers, so words such as commit, test and plugin stay. The measurement section is still dense for a newcomer (proposal 4) |
-| Start is clear | fixed | The install section now says what must be on the machine, to replace the sample folder name (pasted as it was, the last step would have switched the kit on in whatever folder the terminal was in), which commands are for Claude Code only, what to do next, and what `activate` writes |
+| Start is clear | fixed | The install section now says what must be on the machine, to replace the sample folder name (pasted as it was, the last step would have switched the kit on in whatever folder the terminal was in), which commands are for Claude Code only, what to do next, and everything `activate` writes, including its list of projects in the home folder (checked by a run in a temporary home). The paths in the commands are quoted: unquoted, a home folder with a space broke them in Git Bash; quoted, they ran there and in PowerShell 5.1. PowerShell 7 was not tried |
 | Icons carry a label | passed | No icon-only control |
 | Body ≥ 16 px, secondary ≥ 14 px, line height ≥ 1.5, relative units, zoom allowed | fixed | 13–13.5 px text raised to 14; sizes in rem; zoom was never blocked |
 | Hit area ≥ 44 × 44 px | fixed | See the table above. Links inside a sentence are exempt |
@@ -65,7 +65,7 @@ Status is one of: passed, fixed (failed, then fixed), open (failed, not fixed), 
 
 ### 3. Forms and 4. Forgiving
 
-Not applicable: no form, sign-in, input or delete. "Keep what works" (section 4) is respected: every section, link and button is where it was.
+Not applicable: no form, sign-in, input or delete. "Keep what works" (section 4) is respected: no section, link or button was removed. What changed: a skip link was added at the top; on phones the section links, hidden before, are shown in a row under the brand, and the language link sits in the top row; and two links on the Vietnamese page (the source of the numbers, and "Số liệu đo") now go to `docs/measurements.md` instead of `docs/status.md`.
 
 ### 5. Every device and browser
 
@@ -131,10 +131,11 @@ Both pages, light and dark, were re-measured after the last change. Console clea
 ## Facts corrected
 
 - The number of tests was 974; CI reports 993.
-- The Antigravity result (58/60) now says that it counts two requests run again after a fault in the test setup, and that the first count was 56 (`docs/autopilot/decisions.md` entry 155).
+- The Antigravity result (58/60) now says that it counts two requests run again after a fault in the test setup, and that the first count was 56. It also says that two wrong openings is one more than the limit set beforehand, so the check was not met, and that whether the release goes ahead anyway is still open (`docs/autopilot/decisions.md` entry 155).
+- The cost against using no skill now covers the four tasks run on Claude Sonnet models alone, 1.9 to 2.65 times (the review task, where an Opus model reviewed, stays apart at about 7); it left out the planning task, at 2.65 (`docs/specs/2026-10-03-bk-plan-design.md` line 579).
 - The Antigravity IDE is described as loading the skills in September without the full acceptance test, with today's install not checked there.
 - The Vietnamese page had a different sentence from the English one about the Opus review.
-- The English example for `bk-ship`, "Ship the invoice export.", is the one request that went to the wrong skill on 9 December (entry 146). It is replaced by "Run the checks and push.", which passed.
+- The English example for `bk-ship`, "Ship the invoice export.", is the one request that went to the wrong skill on 9 December (entry 146). It is replaced by "Run the checks and push.", which passed. The miss still counts in the 95 of 96, and `docs/measurements.md` says that the example was replaced after it.
 
 ## Independent review
 
@@ -142,24 +143,37 @@ Two rounds, each by a fresh Opus reviewer that wrote none of the change. No thir
 
 | Round | Reviewed | Findings | Outcome |
 |---|---|---|---|
-| 1 | the site diff at `9014c17` | 13: 2 must-fix, 6 should-fix, 5 nits | 10 fixed. The "still open" wording was only made unambiguous, and the 2.65 figure was left out; both are under Proposals. The files outside the site went to the coordinating session |
+| 1 | the site diff at `9014c17` | 13: 2 must-fix, 6 should-fix, 5 nits | 10 fixed. The "still open" wording was only made unambiguous, and the 2.65 figure was left out; both were settled later (see below). The files outside the site went to the coordinating session |
 | 2 | `9014c17..c82e0ae`, with the phone links, the preview image and the test | 8: 0 must-fix, 6 should-fix, 2 nits | 6 fixed. The test count needed no change once dated as on `main`. The preview image keeps Segoe UI (proposal 1) |
 
-After round 2: links no longer leave a gap under a header that has scrolled away, the Vietnamese page links to `docs/measurements.md` where the numbers are, and the test compares numbers block by block, so two swapped figures are caught.
+After round 2: links no longer leave a gap under a header that has scrolled away, the Vietnamese page links to `docs/measurements.md` where the numbers are, and the test compares numbers block by block.
+
+After that, two reviewers of the coordinating session (Sonnet for the facts, Opus as an opponent) read `28ddd44`. Their points led to the wording on the Antigravity result and the cost, the project list in the home folder, the quoted commands, the stronger test and the corrections in this report. An earlier version of this report said that two swapped figures were caught and that every link was where it was. Neither was true: figures swapped inside one block passed, because each block's numbers were sorted first. These last changes were not reviewed here; the coordinating session reads them.
 
 ## The site test
 
-`tests/site.test.cjs` checks that both pages have the same sections and blocks, as many links, and the same digits in each block, in either notation. It passes on the pages and failed on each deliberate error tried: a changed count, a changed decimal, a changed date, two swapped figures, a renamed section, a heading at another level, a removed link. It holds no count of its own. It does not see numbers written as words, wrong link targets, or whether a number is still true. It adds three tests, so the count on the site needs a recheck at merge.
+`tests/site.test.cjs` holds six tests. Between the two pages it compares:
+
+- the sections and blocks, in order;
+- the figures written in digits, block by block and in the order written, in either notation;
+- every link target, in order; only the language link and the README link may differ;
+- the install commands without their comments, inline code, and the skill names in the example.
+
+It also checks that every `#` link has its target, and that each prompt shown is in `evals/activation/phase-1.jsonl` beside the skill it is expected to open, the same request in both languages. One test checks the number reading itself.
+
+The real pages pass. Thirteen broken copies were tried and each failed the check meant for it: two figures swapped in one sentence, 58 and 56 swapped, a cost range reversed, a wrong link target, an old link target, a `#` link with no target on both pages, a wrong clone address, a command that lost its quotes, a changed code snippet, a changed skill name, the skills beside two prompts swapped on both pages, another request in one language, and a prompt that is not in the set.
+
+Limits: today every figure comes in the same order in both languages, so order can be compared. If a sentence is one day worded so that its figures change order, the test fails on correct text and the sentence has to be reordered. It does not see numbers written as words, a mistake made the same way on both pages (except in a `#` link or a prompt), or whether a number is still true. It adds six tests, so the count on the site needs a recheck at merge.
 
 ## Mismatches outside the site
 
-Not edited here. The coordinating session corrected the first four on `main` in `cf036cb`; the last one is open.
+The coordinating session corrected the first four on `main` in `cf036cb`. The last one is corrected here in both READMEs; the help text in the script is open.
 
 - `docs/status.md` line 25 at `4f3951b`: 982 tests, and a remark that the site still says 974.
 - `docs/measurements.md`: 974 tests, and "Antigravity has not been rerun", which stopped being true on 2026-12-12. The English page links to this file as the source of its numbers.
 - `README.vi.md`: fixed context of about 4,000 tokens measured on 2026-09-23, while `README.md` says about 4,100 measured on 2026-12-07.
 - Both READMEs give the 58/60 result without the two rerun requests.
-- `README.md` line 90 and the help text in `scripts/activation.cjs` line 361 say a host that is not set up is skipped. For `activate`, `plan()` has no such check, and the reviewer's dry run in an empty home folder planned changes for both hosts.
+- `README.md` line 90 and the help text in `scripts/activation.cjs` line 361 say a host that is not set up is skipped. For `activate`, `plan()` has no such check, and the reviewer's dry run in an empty home folder planned changes for both hosts; a second dry run confirmed it.
 
 ## Proposals
 
@@ -171,11 +185,6 @@ Each needs the owner's decision: a download, a changed control, or text hidden b
 4. **Fold the measurement details** under the four figures, open on tap. It is the longest and hardest section, but folding hides text that is visible today.
 5. **Remove unused CSS** left from earlier layouts, in a separate commit after this branch lands.
 
-Two wording questions, also open:
-
-- The page says it is still open whether the Antigravity result counts as a pass; the owner approved that wording (`docs/autopilot/decisions.md` entry 159). Entry 155 records that the rule fixed beforehand was not met. The reviewer suggests saying so: "Two wrong openings is one more than the limit set beforehand; whether the release goes ahead anyway is still open."
-- The cost range against no skill (1.9 to 2.5 times, three tasks) is true, but `docs/measurements.md` records a fourth task at 2.65 times that the site does not quote. The reviewer suggests "1.9 to 2.65 times on four tasks".
-
 ## Method
 
-One Python script drove the browsers already on the machine; nothing was downloaded. Every number above comes from it, except where a source is named. The scripts (`measure.py`, `run.sh`, `extra.py`, `phonekeys.py`, `cls.py`) are in the shared notes folder of these sessions, not in the repository. A browser tab crashed once in the last late-font run, at 768 px; the two widths left were run again and passed. The first version estimated line length as an average per paragraph and passed lines of up to 98 characters; it was replaced by a count on real lines. Speed figures from the first run were thrown away, because the machine was overloaded and its antivirus adds a script to every page; that script is blocked in the figures given here.
+One Python script drove the browsers already on the machine; nothing was downloaded. Every number above comes from it, except where a source is named. The scripts (`measure.py`, `run.sh`, `extra.py`, `phonekeys.py`, `cls.py`) are in the shared notes folder of these sessions, not in the repository. A browser tab crashed once in the last late-font run, at 768 px; the two widths left were run again and passed. After the last wording changes everything was measured again except speed and the late-font check, whose figures are from `154761c`; the stylesheet has not changed since. The first version estimated line length as an average per paragraph and passed lines of up to 98 characters; it was replaced by a count on real lines. Speed figures from the first run were thrown away, because the machine was overloaded and its antivirus adds a script to every page; that script is blocked in the figures given here.
