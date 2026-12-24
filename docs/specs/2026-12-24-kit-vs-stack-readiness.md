@@ -32,7 +32,7 @@ K, S and F are set up as before, and `St` is never part of the default branches.
 
 **Both runners refuse to start St, with the reason, when** a pack is missing, is another plugin, is not a clone of its own, is at another commit than `upstream/sources.json`, or holds an edited, added or ignored file; or when the proposal does not approve that step. The benchmark runner (M3) also refuses a task the proposal does not list. It ends a run that includes St when an St session did not start with the eight packs whole and the superpowers hook's text, when the login or the plan's limit refused a session (both left out of the scores), and at 70% of the weekly window. It has no option for the five-hour window, so a person reads that before M3.
 
-**The M1 and M2 runner also refuses to start when** the kit's own files, the prompts or the sample application are not as committed, the mapping table is a draft (M2), the profile is the daily one, an API key is set in the environment, the five-hour reading is missing or at 80% or more, or the machine lock is held. **Both steps end when** a branch shows a plugin that is not its own or misses one that is, the host version changed, or a session outlived its kill. **M2 also ends when** a session-start hook gave no text, the login failed, the plan's limit was reached, a session ran on paid extra usage or an API key, the weekly window reached 70%, two sessions in a row were lost, or one prompt was lost three times. M1 reads plain text, which shows none of these; a failed login or a reached limit ends it as an unusable reading.
+**The M1 and M2 runner also refuses to start when** the kit's own files, the prompts or the sample application are not as committed, the mapping table is a draft (M2), the profile is the daily one, an API key is set in the environment, the five-hour reading is missing, stale or at 80% or more, or the machine lock is held. **Both steps end when** a branch shows a plugin that is not its own or misses one that is, the host version changed, or a session outlived its kill. **M2 also ends when** a session-start hook gave no text, the login failed, the plan's limit was reached, a session ran on paid extra usage or an API key, the weekly window reached 70%, two sessions in a row were lost, or one prompt was lost three times. M1 reads plain text, which shows none of these; a failed login or a reached limit ends it as an unusable reading.
 
 ## Static check of the eight packs
 
@@ -96,7 +96,7 @@ node scripts/lib/stack.cjs
 node scripts/lib/stack-measure.cjs activation --dry-run
 ```
 
-3. M1, nine readings, one batch. Read the five-hour window in the host first and put its percentage in place of `<n>`; the sessions' own streams show only the weekly window:
+3. M1, nine readings, one batch. Read the five-hour window in the host first and put its percentage in place of `<n>`; the sessions' own streams show only the weekly window. When the host lists no five-hour window, never make a number up: give `--five-hour-used not-shown --read-at <ISO time of that look>` instead. The runner takes such a reading for 60 minutes and writes it into `readings.jsonl` of the results folder, one line for each batch:
 
 ```
 node scripts/lib/stack-measure.cjs context --config-dir C:/Projects/Bearingkit/_build/profile/claude --out C:/Projects/Bearingkit/evals/results/2026-12-24-stack-context --five-hour-used <n>

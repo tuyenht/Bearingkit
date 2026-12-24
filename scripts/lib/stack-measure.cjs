@@ -25,12 +25,12 @@ const STEP = { context: 'M1', activation: 'M2' };
 
 const USAGE = [
   'usage: node scripts/lib/stack-measure.cjs table                      print the mapping table',
-  '       node scripts/lib/stack-measure.cjs context    --config-dir <isolated profile> --five-hour-used <percent> [--out <new folder>] [--dry-run]',
-  `       node scripts/lib/stack-measure.cjs activation --config-dir <isolated profile> --five-hour-used <percent> --out <folder> [--batch <at most ${BATCH}>] [--dry-run]`,
+  '       node scripts/lib/stack-measure.cjs context    --config-dir <isolated profile> --five-hour-used <percent | not-shown --read-at <ISO time>> [--out <new folder>] [--dry-run]',
+  `       node scripts/lib/stack-measure.cjs activation --config-dir <isolated profile> --five-hour-used <percent | not-shown --read-at <ISO time>> --out <folder> [--batch <at most ${BATCH}>] [--dry-run]`,
   '         one batch of sessions; the same command goes on where the last one stopped',
   '       node scripts/lib/stack-measure.cjs rescore <results folder>    score the kept files again, no session',
 ].join('\n') + '\n';
-const OPTIONS = new Set(['config-dir', 'five-hour-used', 'model', 'out', 'batch', 'dry-run']);
+const OPTIONS = new Set(['config-dir', 'five-hour-used', 'read-at', 'model', 'out', 'batch', 'dry-run']);
 
 // ---- the mapping table ---------------------------------------------------------------------------------------------
 
@@ -278,6 +278,24 @@ function contextReport(rows, meta) {
 // ---- collecting ----------------------------------------------------------------------------------------------------
 
 // Everything that must stop a measurement before a session starts, or null.
+// The five-hour window as a person read it in the host. A host that does not list it is recorded as such, with the time
+// of the reading, never as a number.
+const NOT_SHOWN = 'not-shown';
+const READING_AGE = 60;
+function fiveHourReading(args, now = Date.now()) {
+  const given = typeof args['five-hour-used'] === 'string' ? args['five-hour-used'].trim() : '';
+  if (given === NOT_SHOWN) {
+    const at = typeof args['read-at'] === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(args['read-at']) ? Date.parse(args['read-at']) : NaN;
+    if (Number.isNaN(at)) return { problem: `--five-hour-used ${NOT_SHOWN} needs --read-at: the time the host was asked, as 2026-12-24T06:35Z` };
+    if (at > now + 60e3 || now - at > READING_AGE * 60e3) return { problem: `refusing: the reading of ${args['read-at']} is not from the last ${READING_AGE} minutes; read the host again` };
+    return { fiveHour: 'not shown by the host', readAt: new Date(at).toISOString() };
+  }
+  const used = given ? Number(given) : NaN;
+  if (!(used >= 0)) return { problem: `no --five-hour-used: read the five-hour window's use in the host and pass it in percent, or ${NOT_SHOWN} when the host does not list it\n${USAGE}` };
+  if (used >= CAPS.fiveHour * 100) return { problem: `refusing: the five-hour window is at ${used}%, and no measurement starts at or above ${CAPS.fiveHour * 100}%` };
+  return { fiveHour: used };
+}
+
 function preStop(kind, args, { root = ROOT, status, held = (step) => stackStop(['St'], { root, step, dryRun: Boolean(args['dry-run']) }), dirty = () => kitState().dirty, env = process.env, daily = path.join(os.homedir(), '.claude') } = {}) {
   const unknown = Object.keys(args).filter((k) => k !== '_' && !OPTIONS.has(k));
   if (unknown.length) return `unknown option ${unknown.map((u) => `--${u}`).join(', ')}\n${USAGE}`;
@@ -297,10 +315,7 @@ function preStop(kind, args, { root = ROOT, status, held = (step) => stackStop([
   if (path.relative(path.resolve(daily), dir) === '') return 'refusing: that is the daily profile, whose plugins and memory would decide the branches';
   if (!fs.existsSync(dir)) return `the profile ${dir} is not there`;
   // The streams of the current host carry only the weekly window, so the five-hour one is read by a person.
-  const used = typeof args['five-hour-used'] === 'string' && args['five-hour-used'].trim() ? Number(args['five-hour-used']) : NaN;
-  if (!(used >= 0)) return `no --five-hour-used: read the five-hour window's use in the host and pass it in percent (the streams do not show it)\n${USAGE}`;
-  if (used >= CAPS.fiveHour * 100) return `refusing: the five-hour window is at ${used}%, and no measurement starts at or above ${CAPS.fiveHour * 100}%`;
-  return null;
+  return fiveHourReading(args).problem || null;
 }
 
 // One heavy job at a time on the machine (docs/specs/2026-10-06-autopilot-design.md). An old lock is left to a person.
@@ -332,10 +347,12 @@ function openFolder(opts) {
   const file = path.join(opts.out, 'meta.json');
   const { commit, ...stamp } = opts.stamp;
   const now = { ...stamp, profile: opts.configDir, model: opts.model, turns: opts.turns, seconds: opts.seconds };
-  if (!fs.existsSync(file)) { fs.mkdirSync(opts.out, { recursive: true }); fs.writeFileSync(file, `${JSON.stringify({ ...now, commit }, null, 1)}\n`); return; }
+  if (!fs.existsSync(file)) { fs.mkdirSync(opts.out, { recursive: true }); fs.writeFileSync(file, `${JSON.stringify({ ...now, commit }, null, 1)}\n`); }
   const old = JSON.parse(fs.readFileSync(file, 'utf8'));
   const changed = Object.keys(now).filter((k) => JSON.stringify(now[k]) !== JSON.stringify(old[k]));
   if (changed.length) throw new Error(`${opts.out} was started with another ${changed.join(', ')}; it cannot be resumed with this one`);
+  // One line for each batch, so the record shows what was known of the five-hour window when it started.
+  if (opts.reading) fs.appendFileSync(path.join(opts.out, 'readings.jsonl'), `${JSON.stringify({ startedAt: new Date().toISOString(), ...opts.reading })}\n`);
 }
 
 const streamFile = (dir, id, branch) => path.join(dir, `${id}-${branch}.raw.jsonl`);
@@ -476,7 +493,7 @@ async function cli(argv) {
     const setups = Object.fromEntries(['K', 'St', 'F'].map((b) => [b, branchSetup({}, b)]));
     const { commit, trees } = kitState();
     const stamp = { kind, commit, kit: trees, table: tableHash(data), stack: stackRevision(), ...(kind === 'context' ? { host: hostVersion() } : {}) };
-    const opts = { out, model, batch, configDir: path.resolve(args['config-dir']), seconds: 180, turns: 6, cwd: fixture.cwd, reset: fixture.reset, setups, inventories: inventories(), stamp, log: say, hostVersion };
+    const opts = { out, model, batch, configDir: path.resolve(args['config-dir']), seconds: 180, turns: 6, cwd: fixture.cwd, reset: fixture.reset, setups, inventories: inventories(), stamp, reading: fiveHourReading(args), log: say, hostVersion };
     const done = kind === 'context' ? await collectContext(opts) : await collectActivation(prompts, opts);
     write(out);
     if (kind === 'activation') say(done.left ? `${done.left} sessions left${done.stopped ? '' : '; give the same command again'}` : 'all sessions are in');
@@ -485,5 +502,5 @@ async function cli(argv) {
   return undefined;
 }
 
-module.exports = { STEP, KIT, packsRoot, kitState, readStop, classTable, classesOf, tableHash, renderTable, openings, lostReason, scoreSession, pick, compare, activationReport, parseContext, contextProblems, contextSummary, contextReport, preStop, withLock, collectActivation, rescoreActivation, collectContext, rereadContext };
+module.exports = { STEP, KIT, packsRoot, kitState, readStop, classTable, classesOf, tableHash, renderTable, openings, lostReason, scoreSession, pick, compare, activationReport, parseContext, contextProblems, contextSummary, contextReport, fiveHourReading, preStop, withLock, collectActivation, rescoreActivation, collectContext, rereadContext };
 if (require.main === module) cli(process.argv.slice(2)).catch((e) => { process.stderr.write(`${e.message}\n`); process.exitCode = 1; });

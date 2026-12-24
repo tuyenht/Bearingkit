@@ -253,6 +253,27 @@ test('nothing is collected while the table is a draft, the five-hour reading is 
   assert.equal(stop({ 'dry-run': true, 'config-dir': undefined }, 'DRAFT'), null, 'a dry run starts nothing');
 });
 
+test('a five-hour window the host does not list is recorded as not shown, with a recent time, and never as a number', async () => {
+  const now = Date.parse('2026-12-24T07:00:00Z');
+  const read = (used, at) => M.fiveHourReading({ 'five-hour-used': used, 'read-at': at }, now);
+  assert.deepEqual(read('not-shown', '2026-12-24T13:35+07:00'), { fiveHour: 'not shown by the host', readAt: '2026-12-24T06:35:00.000Z' });
+  assert.deepEqual(read('10'), { fiveHour: 10 }, 'control: a number stays a number');
+  for (const at of [undefined, true, '', 'today', '2026-12-24', '2026-12-24T06:35']) assert.match(read('not-shown', at).problem, /needs --read-at/, String(at));
+  assert.match(read('not-shown', '2026-12-24T05:59Z').problem, /last 60 minutes/);
+  assert.match(read('not-shown', '2026-12-24T07:05Z').problem, /last 60 minutes/, 'a time to come is no reading');
+  assert.match(read('unknown', '2026-12-24T06:35Z').problem, /no --five-hour-used/);
+  // The gate uses the same reading, and each batch leaves its own line.
+  const gate = (at) => M.preStop('context', { 'config-dir': tmpdir('stack-profile-'), 'five-hour-used': 'not-shown', 'read-at': at }, { held: () => null, dirty: () => '', env: {} });
+  assert.equal(gate(new Date().toISOString()), null);
+  assert.match(gate('2026-01-01T00:00Z'), /last 60 minutes/);
+  const out = tmpdir('stack-m2-');
+  const reading = read('not-shown', '2026-12-24T06:35Z');
+  for (let i = 0; i < 2; i++) await M.collectActivation(prompts, collectOpts(out, fakeHost(() => ({ raw: session() })), { batch: 2, reading }));
+  const lines = fs.readFileSync(path.join(out, 'readings.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(lines.length, 2);
+  for (const l of lines) { assert.equal(l.fiveHour, 'not shown by the host'); assert.equal(l.readAt, '2026-12-24T06:35:00.000Z'); assert.ok(Date.parse(l.startedAt)); }
+});
+
 test('the real gate asks the packs and the proposal, not the caller', needsPacks, () => {
   const args = { 'config-dir': tmpdir('stack-profile-'), 'five-hour-used': '10' };
   assert.match(M.preStop('context', args, { root: tmpdir('stack-empty-'), status: 'REGISTERED' }), /stack not as pinned/);
