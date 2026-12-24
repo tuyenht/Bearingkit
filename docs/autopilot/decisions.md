@@ -1456,3 +1456,10 @@ One entry for every decision a session takes that the owner used to take, newest
    - **Tests on the old code:** with `main`'s scripts of before, the tests of the second round fail (4). One new test passes there on purpose: a settings file that is read-only, linked or held open is treated as it was before.
    - **Advisor (Fable):** asked once before the push, since the installed kit follows `main` and the site publishes; nothing blocked, on condition that GitHub passed.
    - **Site:** the count of tests on both pages is now this one, with its date.
+
+168. **Finished sessions closed on the owner's word (2026-12-24, this session, switch at `PAUSE`).** The owner: "Nhánh nào đã xong thì đóng cho tôi nhé; hiện tại thấy danh sách đang có nhiều phiên quá."
+   - **Closed:** 24 sessions of this repository. Before that, each worktree was read: every branch is in `origin/main`, no tracked file changed. Files git ignores that the main checkout did not hold (six, of four worktrees) were copied to `_build/closed-worktrees-2026-12-24/` and compared byte for byte.
+   - **Kept as they were:** all branches. The app left the closed worktrees detached from their branches; it may remove the folders by itself. Nothing was deleted by this session, and a closed session can be opened again.
+   - **Left open:** `stack-bench`, `source-decisions` and `bench-drafts`, which are not done; the session of `skill-traceability-audit-1c26a5`, whose folder holds an uncommitted draft (the same text is in `e8a4768`); sessions of the owner's other projects.
+   - **Fault of this session:** a test that builds 33 benchmark fixtures at once ran from about 18:02:52 to 18:03:28 without reading the machine lock, during sessions 2 to 4 of the `probe-same-fault` batch of `source-decisions`. It is the second overlap of the day (the first: 17:32 to 17:37, screen states). That session was told, to record both and score the kept trees again.
+   - **Found by that test:** point 6 of `docs/specs/2026-12-24-code-audit-findings.md`; the fix waits for the three open branches.
