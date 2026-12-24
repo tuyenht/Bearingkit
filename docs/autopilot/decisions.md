@@ -1396,3 +1396,12 @@ One entry for every decision a session takes that the owner used to take, newest
      - Full suite 993/993 on the change.
      - CI `test` and `site` green at `2e9f171`.
      - The live `bearingkit.dev` and `/vi/` carry the new sentence and no longer carry the store step or "not rerun". Read with `curl`; the pages were not viewed in a browser.
+
+160. **Four parallel sessions started on the owner's word (2026-12-24, this session, switch at `PAUSE`): "Xem kỹ xem cần làm gì tiếp thì xử lý làm luôn cho tôi đi; … Cần thiết tạo nhiều phiên chạy/ xử lý song song nhau."**
+   - **Started, each in its own worktree and branch, on separate files:**
+     - `arm-copy`: `--arm` and `--disarm` work on the kit copy inside the stage, as 2.39 and later do not load the store.
+     - `rule-trace`: the uncommitted draft of 2026-11-01 (68 untraced rules of 200) copied into git and turned into one recommendation per rule.
+     - `source-decisions`: a verdict and proposed text for each content source not decided yet.
+     - `release-prep`: a read-only privacy scan of the tree and history, the marketplace and npm gaps, a history-squash proposal, the two Dependabot pull requests, a v0.4 plan.
+   - **How the words were read:** they start work and parallel sessions. They name none of the owner's open items, so these stay as they were: no merge, no edit under `skills/`, no threshold or label change, no branch or worktree removed, no measured session, no `RUN`. The three proposal sessions write documents only.
+   - **Read at the start:** weekly limit 39%, Fable 15% (`get_usage`); `main` at `43057a7`, clean, equal to `origin/main`.
