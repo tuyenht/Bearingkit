@@ -78,3 +78,12 @@ test('latest matches cwd without regard to case on Windows only', () => {
   if (process.platform === 'win32') assert.equal(found && found.file, s.file);
   else assert.equal(found, null);
 });
+
+test('prune removes an old file from a store whose path holds non-ASCII characters', () => {
+  const base = path.join(tmp(), 'người dùng');
+  const old = new State({ host: 'claude', sessionId: 'old', cwd: 'C:/x', baseDir: base });
+  const t = Date.now() / 1000 - 8 * 86400;
+  fs.utimesSync(old.file, t, t);
+  new State({ host: 'claude', sessionId: 'new', cwd: 'C:/x', baseDir: base }).prune();
+  assert.ok(!fs.existsSync(old.file));
+});

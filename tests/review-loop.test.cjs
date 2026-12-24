@@ -255,3 +255,12 @@ test('a loop file with Windows line endings keeps one header', () => {
   assert.equal(text.match(/^Findings posted in this loop/gm).length, 1);
   assert.match(text, /wrong constant/);
 });
+
+test('the temporary index is removed when the temp folder has non-ASCII characters', () => {
+  const dir = repo();
+  const temp = path.join(tmpdir('bk-rl-temp-'), 'tạm');
+  fs.mkdirSync(temp);
+  const r = spawnSync(process.execPath, [script, 'start'], { cwd: dir, encoding: 'utf8', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(fs.readdirSync(temp).filter((f) => f.startsWith('bk-review-loop-')), []);
+});

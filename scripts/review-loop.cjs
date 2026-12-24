@@ -36,7 +36,9 @@ function snapshot(top, head) {
     if (git(top, ['rm', '--cached', '-q', '--ignore-unmatch', '--', FILE], env) === null) return null;
     return git(top, ['write-tree'], env);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    // Not rmSync: on Node 25.3 for Windows it leaves a path with non-ASCII characters in place, silently.
+    for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));
+    fs.rmdirSync(dir);
   }
 }
 

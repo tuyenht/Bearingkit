@@ -61,7 +61,8 @@ class State {
       if (!f.endsWith('.json')) continue;
       const p = path.join(this.dir, f);
       if (p === this.file) continue; // the session's own file stays, however long it sat idle
-      try { if (fs.statSync(p).mtimeMs < cutoff) fs.rmSync(p); } catch { /* another process may have removed it */ }
+      // unlinkSync: on Node 25.3 for Windows rmSync leaves a file whose path holds non-ASCII characters, silently.
+      try { if (fs.statSync(p).mtimeMs < cutoff) fs.unlinkSync(p); } catch { /* another process may have removed it */ }
     }
   }
 
