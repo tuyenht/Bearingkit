@@ -137,7 +137,7 @@
     <div class="story">
       <p>Phần đã đo là routing, tức là một yêu cầu có mở đúng skill hay không. Bộ lõi 60 câu gồm sáu loại yêu cầu: câu hỏi, sửa nhỏ, tính năng, lỗi, review, ship. Ngày 16–17/09/2026, cả hai agent đều đạt từ 0,9 trên thang 1 ở hai chỉ số: recall (khi cần skill thì có mở đúng skill không) và precision (khi mở skill thì skill đó có đúng không). Riêng Claude Code đạt 0,958 và 1,000.</p>
       <p>Lần đo đó có trước <code>bk-db</code>, <code>bk-ops</code>, <code>bk-map</code>, <code>bk-research</code> và <code>bk-perf</code>; mỗi skill này đã được kiểm trên các câu liên quan khi thêm vào. Ngày 09/12/2026, cả bộ 96 câu chạy trọn trên Claude Code: 95 câu cho kết quả đúng như mong đợi, không câu nào mở skill khi không cần.</p>
-      <p>Ngày 12/12/2026, app Antigravity 2.0 (phiên bản 2.39) chạy 96 câu này với model khác, vì model cũ không còn: bộ lõi đúng 58/60, và 2 câu mở skill khi không cần, so với 1 câu trước đó. Con số 58 tính cả hai câu phải chạy lại vì lỗi của bộ chạy thử; lần chạy đầu là 56. Kết quả này có tính là đạt hay không vẫn chưa chốt.</p>
+      <p>Ngày 12/12/2026, app Antigravity 2.0 (phiên bản 2.39) chạy 96 câu này với model khác, vì model cũ không còn: bộ lõi đúng 58/60, và 2 câu mở skill khi không cần, so với 1 câu trước đó. Con số 58 tính cả hai câu phải chạy lại vì lỗi của bộ chạy thử; lần chạy đầu là 56. Hai câu mở nhầm là nhiều hơn mức cho phép đặt ra từ trước một câu, nên phần kiểm này không đạt. Có vẫn phát hành hay không thì chưa chốt.</p>
       <p>Mở đúng skill chưa nói lên điều gì về chất lượng code làm ra sau đó. Vài câu trong phần đã đo:</p>
     </div>
     <ul class="prompts">
@@ -148,7 +148,7 @@
     </ul>
     <div class="story">
       <p>Tôi cũng so từng skill với chính gói nguồn của nó: cùng bài, cùng code ban đầu, cùng model và agent, mẫu còn nhỏ. Phần lớn không thấy khác biệt rõ; một bài lập kế hoạch với một model nghiêng về Bearingkit.</p>
-      <p>Chi phí ở đây là mức giữa (trung vị) của số tiền ước tính cho mỗi phiên. So với gói nguồn, chi phí tùy bài: gần như ngang nhau ở một bài sửa lỗi, bằng khoảng 1,3 lần ở bài lập kế hoạch, và bằng 2,9 đến 3,9 lần ở một bài review. So với không dùng skill nào, chi phí bằng khoảng 1,9 đến 2,5 lần trên ba bài với model Claude Sonnet (số 2,5 đo trên bản cũ của skill sửa lỗi), và bằng khoảng 7 lần trên một bài review do model lớn hơn là Claude Opus đứng ra review.</p>
+      <p>Chi phí ở đây là mức giữa (trung vị) của số tiền ước tính cho mỗi phiên. So với gói nguồn, chi phí tùy bài: gần như ngang nhau ở một bài sửa lỗi, bằng khoảng 1,3 lần ở bài lập kế hoạch, và bằng 2,9 đến 3,9 lần ở một bài review. So với không dùng skill nào, chi phí bằng 1,9 đến 2,65 lần trên bốn bài với các model Claude Sonnet (2,65 ở bài lập kế hoạch; bài sửa lỗi, 2,5 lần, đo trên bản cũ của skill đó), và bằng khoảng 7 lần trên một bài review do model lớn hơn là Claude Opus đứng ra review.</p>
     </div>
     <div class="callout">
       <h3>Chưa chứng minh được</h3>
@@ -163,17 +163,17 @@
     <h2>Cài đặt</h2>
     <p class="sub">Cần có Git, Node.js 20 trở lên, và Claude Code hoặc app Antigravity 2.0. Chạy các lệnh này trong cửa sổ dòng lệnh (bash hoặc PowerShell), lần lượt từng bước: hai bước đầu làm một lần trên mỗi máy, bước cuối làm trong từng dự án cần dùng. Ở bước cuối, thay <code>path/to/your-project</code> bằng đường dẫn tới thư mục dự án của bạn.</p>
 <pre tabindex="0" role="region" aria-label="Lệnh cài đặt"><span class="c"># Một lần trên mỗi máy: tải kho mã về (chưa có gói npm)</span>
-git clone https://github.com/tuyenht/Bearingkit.git $HOME/bearingkit
+git clone https://github.com/tuyenht/Bearingkit.git "$HOME/bearingkit"
 
 <span class="c"># Chỉ với Claude Code: thêm marketplace và cài plugin</span>
 claude plugin marketplace add https://github.com/tuyenht/Bearingkit
 claude plugin install bearingkit@bearingkit
 
 <span class="c"># Trong từng dự án cần dùng</span>
-cd path/to/your-project
-node $HOME/bearingkit/bin/bearingkit.cjs activate
-node $HOME/bearingkit/bin/bearingkit.cjs status</pre>
-    <p class="note">Sau đó mở phiên mới trong dự án và nói điều cần làm bằng lời bình thường, không phải nhớ lệnh nào. <code>activate</code> thêm một dòng cấu hình cho Claude Code (<code>.claude/settings.local.json</code>), còn với Antigravity thì chép bộ này vào dự án (<code>.agents/plugins/bearingkit</code>). Nếu dự án dùng git, lệnh này cũng báo git bỏ qua hai thứ đó, chỉ trên máy của bạn. Chi tiết từng agent và cách gỡ: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">docs/hosts.md</a> (tiếng Anh).</p>
+cd "path/to/your-project"
+node "$HOME/bearingkit/bin/bearingkit.cjs" activate
+node "$HOME/bearingkit/bin/bearingkit.cjs" status</pre>
+    <p class="note">Sau đó mở phiên mới trong dự án và nói điều cần làm bằng lời bình thường, không phải nhớ lệnh nào. <code>activate</code> thêm một dòng cấu hình cho Claude Code (<code>.claude/settings.local.json</code>), còn với Antigravity thì chép bộ này vào dự án (<code>.agents/plugins/bearingkit</code>). Lệnh này cũng ghi đường dẫn dự án vào một danh sách trong thư mục cá nhân của bạn (<code>~/.bearingkit/state/activation/projects.json</code>), để các lần cập nhật sau tới được bản chép đó. Nếu dự án dùng git, lệnh báo git bỏ qua file cấu hình và bản chép, chỉ trên máy của bạn. Chi tiết từng agent và cách gỡ: <a href="https://github.com/tuyenht/Bearingkit/blob/main/docs/hosts.md">docs/hosts.md</a> (tiếng Anh).</p>
   </div>
 </section>
 
