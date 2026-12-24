@@ -15,4 +15,14 @@ function copyTree(src, dst) {
   }
 }
 
-module.exports = { copyTree };
+// Removes a file or a folder; a link is removed, never followed. It stands in for fs.rmSync, which on the same Node
+// removes nothing, and reports nothing, when the path holds non-ASCII characters (measured 2026-12-24).
+function removeTree(target) {
+  let st;
+  try { st = fs.lstatSync(target); } catch (e) { if (e.code === 'ENOENT') return; throw e; }
+  if (!st.isDirectory()) { fs.unlinkSync(target); return; }
+  for (const name of fs.readdirSync(target)) removeTree(path.join(target, name));
+  fs.rmdirSync(target);
+}
+
+module.exports = { copyTree, removeTree };

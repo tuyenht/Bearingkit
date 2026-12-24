@@ -6,7 +6,7 @@
 //
 // Manifest → fields (priority order when several manifests share a root):
 //   composer.json            → php      laravel, livewire, inertia, pest, phpunit, symfony    vendor/bin/pest|phpunit, pint --test, phpstan analyse
-//   build.gradle(.kts)       → kotlin/java  android, compose, spring                         ./gradlew test | gradlew.bat test | gradle test, ktlintCheck, detekt
+//   build.gradle(.kts)       → kotlin/java  android, compose, spring                         ./gradlew test | ./gradlew.bat test | gradle test, ktlintCheck, detekt
 //   *.sln / *.csproj         → csharp   dotnet                                               dotnet test
 //   go.mod                   → go                                                            go test ./..., go vet ./..., golangci-lint run
 //   Cargo.toml               → rust                                                          cargo test, cargo fmt --check
@@ -25,7 +25,14 @@ const HOT_DEFAULT = [
 ];
 
 const exists = (dir, f) => fs.existsSync(path.join(dir, f));
-const readText = (dir, f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch { return null; } };
+// A byte order mark, UTF-16 (what `>` writes in Windows PowerShell 5.1) and Windows line endings are read away here, so
+// no pattern below has to allow for them.
+function readText(dir, f) {
+  let raw;
+  try { raw = fs.readFileSync(path.join(dir, f)); } catch { return null; }
+  const text = raw[0] === 0xff && raw[1] === 0xfe ? raw.toString('utf16le') : raw.toString('utf8');
+  return text.replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
+}
 const readJson = (dir, f) => { try { return JSON.parse(readText(dir, f)); } catch { return null; } };
 const major = (v) => { const m = String(v || '').match(/(\d+)/); return m ? Number(m[1]) : null; };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -33,14 +40,17 @@ const card = (items) => items.filter((f) => f.major !== null && f.major !== unde
 const uniq = (a) => [...new Set(a)];
 
 // ---------- node ----------
-function lockMajorNode(dir, name) {
+// A lockfile may hold several versions of a package; the one of the major the project declares is its own. Each pattern
+// starts at the line, so `@vitejs/plugin-react@4` is never read as react 4.
+function lockMajorNode(dir, name, declared) {
+  const pick = (text, re) => { const found = [...text.matchAll(re)].map((m) => Number(m[1])); return found.includes(declared) ? declared : found[0]; };
   const esc = name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
   const pnpm = readText(dir, 'pnpm-lock.yaml');
-  if (pnpm) { const m = pnpm.match(new RegExp(`['"]?${esc}@(\\d+)`)); if (m) return Number(m[1]); }
+  if (pnpm) { const m = pick(pnpm, new RegExp(`^[ \\t]*['"]?/?${esc}[@/](\\d+)`, 'gm')); if (m !== undefined) return m; }
   const npm = readText(dir, 'package-lock.json');
   if (npm) { const m = npm.match(new RegExp(`"node_modules/${esc}":\\s*{[^}]*"version":\\s*"(\\d+)`)); if (m) return Number(m[1]); }
   const yarn = readText(dir, 'yarn.lock');
-  if (yarn) { const m = yarn.match(new RegExp(`^"?${esc}@[^\\n]*:\\n\\s+version:? "?(\\d+)`, 'm')); if (m) return Number(m[1]); }
+  if (yarn) { const m = pick(yarn, new RegExp(`^"?${esc}@[^\\n]*:\\n\\s+version:? "?(\\d+)`, 'gm')); if (m !== undefined) return m; }
   return null;
 }
 
@@ -62,7 +72,7 @@ function node(dir) {
   const frameworks = [];
   for (const [dep, name, label] of NODE_KNOWN) {
     if (!deps[dep] || frameworks.some((f) => f.name === name)) continue;
-    frameworks.push({ name, label, major: lockMajorNode(dir, dep) ?? major(deps[dep]) });
+    frameworks.push({ name, label, major: lockMajorNode(dir, dep, major(deps[dep])) ?? major(deps[dep]) });
   }
   const run = (s) => (pm === 'npm' ? (s === 'test' ? 'npm test' : `npm run ${s}`) : pm === 'bun' ? `bun run ${s}` : `${pm} ${s}`);
   const scripts = pkg.scripts || {};
@@ -136,7 +146,7 @@ function python(dir) {
   if (!py && !reqs && !exists(dir, 'setup.py')) return null;
   const text = `${py || ''}\n${reqs || ''}`;
   const has = (name) => new RegExp(`(^|["'\\s\\[,])${name}([\\s\\[<>=!~;"',]|$)`, 'im').test(text);
-  const majorOf = (name) => { const m = text.match(new RegExp(`${name}\\s*[><=~!]=?\\s*v?(\\d+)`, 'i')); return m ? Number(m[1]) : null; };
+  const majorOf = (name) => { const m = text.match(new RegExp(`(?:^|[^\\w.-])${name}\\s*[><=~!]=?\\s*v?(\\d+)`, 'im')); return m ? Number(m[1]) : null; };
   const known = [['django', 'Django'], ['fastapi', 'FastAPI'], ['flask', 'Flask'], ['sqlalchemy', 'SQLAlchemy'], ['pytest', 'pytest'], ['ruff', 'ruff']];
   const frameworks = known.filter(([n]) => has(n)).map(([name, label]) => ({ name, label, major: majorOf(name) }));
   const pm = exists(dir, 'uv.lock') ? 'uv' : exists(dir, 'poetry.lock') ? 'poetry' : exists(dir, 'Pipfile') ? 'pipenv' : 'pip';
@@ -159,19 +169,48 @@ function python(dir) {
 }
 
 // ---------- gradle (kotlin / java) ----------
+// A Kotlin DSL script says nothing about the language it builds: `gradle init` writes one for Java too. It reads as
+// Kotlin, as it always has, unless it applies or configures the java plugin, names neither Kotlin nor Android, and has
+// no Kotlin sources, its own or a module's.
+const JAVA_PLUGIN = /(?:^[ \t]*|[{;][ \t]*)`?java(?:-library)?`?\s*(?:$|[{};])|\b(?:id\(|apply\(\s*plugin\s*=)\s*"java(?:-library)?"\s*\)/m;
+const uncomment = (text) => text.replace(/^[ \t]*\/\*[^]*?\*\/|\/\*[^"\n]*?\*\/|\/\/.*$/gm, ''); // a comment names no plugin
+
+// A Kotlin file or source folder anywhere below the root, or a module whose own build script names Kotlin or Android;
+// a script may include its modules in a loop, so the tree is read, not the script. Build output and the build's own
+// code, which is often Kotlin in a Java project, are left out. Nearest folders first, up to `entries` names.
+const GRADLE_SKIP = new Set(['node_modules', 'build', 'buildSrc', 'build-logic']);
+function holdsKotlin(root, entries = 20000) {
+  let seen = 0;
+  const queue = [root];
+  for (const dir of queue) {
+    let list;
+    try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const e of list) {
+      if (++seen > entries) return false;
+      if (e.isDirectory()) {
+        if (e.name === 'kotlin' && path.basename(path.dirname(dir)) === 'src') return true;
+        if (!e.name.startsWith('.') && !GRADLE_SKIP.has(e.name)) queue.push(path.join(dir, e.name));
+      } else if (e.name.endsWith('.kt') || (dir !== root && /^build\.gradle(\.kts)?$/.test(e.name) && /kotlin|android/i.test(uncomment(readText(dir, e.name) || '')))) return true;
+    }
+  }
+  return false;
+}
+
 function gradle(dir) {
   const files = ['build.gradle.kts', 'build.gradle', 'settings.gradle.kts', 'settings.gradle'].filter((f) => exists(dir, f));
   if (!files.length) return null;
   const text = files.map((f) => readText(dir, f)).join('\n');
-  const kotlin = files.some((f) => f.endsWith('.kts')) || /kotlin\(|org\.jetbrains\.kotlin/.test(text);
+  const code = uncomment(text);
+  const kotlin = files.some((f) => f.endsWith('.kts')) ? /kotlin|android/i.test(code) || !JAVA_PLUGIN.test(code) || holdsKotlin(dir) : /kotlin\(|org\.jetbrains\.kotlin/.test(text);
   const frameworks = [];
   if (/com\.android/.test(text)) frameworks.push({ name: 'android', label: 'Android', major: null });
-  if (/compose/.test(text)) frameworks.push({ name: 'compose', label: 'Compose', major: null });
+  if (/(?<!docker-)compose/.test(text)) frameworks.push({ name: 'compose', label: 'Compose', major: null });
   if (/springframework/.test(text)) frameworks.push({ name: 'spring', label: 'Spring', major: null });
-  const kv = text.match(/kotlin\([^)]*\)\s*version\s*"(\d+)/) || text.match(/org\.jetbrains\.kotlin[^"']*["'](\d+)/);
+  const kv = text.match(/kotlin\([^)]*\)\s*version\s*"(\d+)/) || text.match(/org\.jetbrains\.kotlin[\w.]*["']\s*\)?\s*version\s*["'](\d+)/);
   if (kotlin) frameworks.push({ name: 'kotlin', label: 'Kotlin', major: kv ? Number(kv[1]) : null });
   const wrapper = exists(dir, 'gradlew');
-  const task = (name) => (wrapper ? (process.platform === 'win32' ? `gradlew.bat ${name}` : `./gradlew ${name}`) : `gradle ${name}`);
+  // With the leading ./ the wrapper runs from PowerShell and from Git Bash; a bare name runs from neither.
+  const task = (name) => (wrapper ? (process.platform === 'win32' ? `./gradlew.bat ${name}` : `./gradlew ${name}`) : `gradle ${name}`);
   // ktlint and detekt arrive as Gradle plugins in practice, so their tasks are what the gate runs.
   const commands = { test: task('test'), build: task('build') };
   if (/ktlint/.test(text)) commands.lint = task('ktlintCheck');
@@ -281,7 +320,7 @@ function missingBinaries(commands, dir, envPath) {
   const exts = process.platform === 'win32' ? (process.env.PATHEXT || '.EXE;.CMD;.BAT').split(';').concat(['']) : [''];
   const onPath = (bin) => dirs.some((d) => exts.some((e) => fs.existsSync(path.join(d, bin + e))));
   const local = (bin) => fs.existsSync(path.join(dir, bin));
-  const bins = uniq(Object.values(commands).map((c) => c.split(' ')[0]).filter((b) => !b.includes('/') && !b.includes('\\')));
+  const bins = uniq(commands.map((c) => c.split(' ')[0]).filter((b) => !b.includes('/') && !b.includes('\\')));
   return bins.filter((b) => !local(b) && !onPath(b));
 }
 
@@ -380,7 +419,7 @@ function detect(dir = process.cwd(), opts = {}) {
     notes: uniq(parts.flatMap((p) => p.notes || [])),
   };
   profile.stackFiles = stackFilesFor(profile.languages, profile.frameworks, opts.stacksDir, topicsIn(dir, opts.scan));
-  profile.parity = { missingBinaries: missingBinaries(commands, dir, opts.path) };
+  profile.parity = { missingBinaries: missingBinaries([...Object.values(commands), ...profile.guardrails], dir, opts.path) };
   return profile;
 }
 
