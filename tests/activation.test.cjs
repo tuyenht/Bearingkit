@@ -580,3 +580,19 @@ test('an unknown option or one without its value stops every command before anyt
     assert.equal(r.status, 0, `${cmd}: ${r.stderr}`);
   }
 });
+
+test('when the list of projects cannot be written, the command says what it had already changed', () => {
+  const project = tmp('projL');
+  const home = tmp('homeL');
+  const real = fs.renameSync;
+  const held = (from, to) => { if (path.basename(to) === 'projects.json') throw Object.assign(new Error('EPERM: read-only'), { code: 'EPERM' }); return real(from, to); };
+  fs.renameSync = held;
+  try { assert.throws(() => activate({ project, home, host: 'antigravity' }), (e) => /EPERM/.test(e.message) && e.message.includes(`the kit copied into ${copyOf(project)}`)); } finally { fs.renameSync = real; }
+  assert.deepEqual(fs.readdirSync(path.dirname(registryFile(home))), [], 'no half-written list');
+  activate({ project, home, host: 'antigravity' });
+  activate({ project: tmp('projL2'), home, host: 'antigravity' });
+  fs.renameSync = held;
+  try { assert.throws(() => deactivate({ project, home, host: 'antigravity' }), (e) => e.message.includes(`the kit copy out of ${copyOf(project)}`)); } finally { fs.renameSync = real; }
+  deactivate({ project, home, host: 'antigravity' });
+  assert.equal(readJson(registryFile(home)).projects.length, 1);
+});

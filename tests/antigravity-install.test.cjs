@@ -128,3 +128,78 @@ test('the command line refuses an option it does not know or that lacks its valu
     assert.ok(fs.existsSync(path.join(copy, MARKER)), `${args.join(' ')} left the default copy alone`);
   }
 });
+
+// A process that is killed runs no clean-up of its own, so what is on disk after any single removal has to be enough
+// for the next command to know the copy as the kit's.
+test('a removal killed after any number of files leaves a copy the next command still owns', () => {
+  const { spawnSync } = require('node:child_process');
+  const { activate, deactivate, PROJECT_COPY } = require('../scripts/activation.cjs');
+  const killedAfter = (n, call) => {
+    const code = `const fs = require('fs'); let n = ${n};
+      for (const k of ['unlinkSync', 'rmdirSync']) { const real = fs[k]; fs[k] = (...a) => { real(...a); if (--n === 0) process.exit(9); }; }
+      ${call}`;
+    const r = spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), encoding: 'utf8' });
+    assert.ok(r.status === 0 || r.status === 9, r.stderr);
+    return r.status === 9;
+  };
+  const root = fakeKit();
+  const dest = path.join(tmpdir('bk-dest-'), 'bearingkit');
+  let n = 0;
+  do {
+    install({ root, dest });
+    n++;
+    if (!killedAfter(n, `require('./scripts/antigravity.cjs').uninstall({ dest: ${JSON.stringify(dest)} })`)) break;
+    if (n % 2) install({ root, dest });
+    uninstall({ dest });
+    assert.ok(!fs.existsSync(dest), `the store, killed after ${n}`);
+  } while (n < 200);
+  assert.ok(n > 5 && n < 200);
+  const project = tmpdir('bk-proj-');
+  const home = tmpdir('bk-home-');
+  const opts = { project, home, root, host: 'antigravity' };
+  const copy = path.join(project, ...PROJECT_COPY);
+  for (n = 1; n < 200; n++) {
+    activate(opts);
+    if (!killedAfter(n, `require('./scripts/activation.cjs').deactivate(${JSON.stringify(opts)})`)) break;
+    if (n % 2) { activate(opts); assert.ok(fs.existsSync(path.join(copy, 'plugin.json')), `activate, killed after ${n}`); }
+    deactivate(opts);
+    assert.ok(!fs.existsSync(copy), `deactivate, killed after ${n}`);
+  }
+  assert.ok(n > 5 && n < 200);
+});
+
+// The copy's own list of files went before the files: with it gone, a skill the new version dropped counted as a file
+// of someone else's.
+test('a refresh stopped by a file held open can be finished later, a skill the new version dropped included', () => {
+  const { activate, refreshProjects, status, PROJECT_COPY } = require('../scripts/activation.cjs');
+  const older = fakeKit();
+  fs.mkdirSync(path.join(older, 'skills', 'bk-zz-dropped'));
+  fs.writeFileSync(path.join(older, 'skills', 'bk-zz-dropped', 'SKILL.md'), 'dropped\n');
+  const root = fakeKit();
+  const project = tmpdir('bk-proj-');
+  const home = tmpdir('bk-home-');
+  activate({ project, home, root: older, host: 'antigravity' });
+  const real = fs.unlinkSync;
+  fs.unlinkSync = (p, ...a) => { if (String(p).includes('bk-zz-dropped')) throw Object.assign(new Error('EBUSY: held open'), { code: 'EBUSY' }); return real(p, ...a); };
+  const lines = [];
+  try { refreshProjects({ root, home, log: (l) => lines.push(l) }); } finally { fs.unlinkSync = real; }
+  assert.equal(lines.length, 1, 'a refresh that failed is not also reported as done');
+  assert.match(lines[0], /^! .*EBUSY/);
+  lines.length = 0;
+  refreshProjects({ root, home, log: (l) => lines.push(l) });
+  assert.match(lines.join('\n'), /^\+ .*copy refreshed$/);
+  assert.equal(status({ project, home, root }).hosts.antigravity.current, true);
+  assert.ok(!fs.existsSync(path.join(project, ...PROJECT_COPY, 'skills', 'bk-zz-dropped')));
+});
+
+test('uninstall reports the removal once it is made', () => {
+  const dest = path.join(tmpdir('bk-dest-'), 'bearingkit');
+  install({ root: fakeKit(), dest });
+  const seen = [];
+  const real = fs.rmdirSync;
+  fs.rmdirSync = () => { throw Object.assign(new Error('EBUSY: held'), { code: 'EBUSY' }); };
+  try { assert.throws(() => uninstall({ dest, log: (l) => seen.push(l) }), /EBUSY/); } finally { fs.rmdirSync = real; }
+  assert.deepEqual(seen, []);
+  uninstall({ dest, log: (l) => seen.push(l) });
+  assert.deepEqual(seen, [`- remove ${dest}`]);
+});
