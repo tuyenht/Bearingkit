@@ -1,6 +1,6 @@
 # Four outcome benchmarks for skills not yet compared · registrations · 2026-12-24
 
-Status: **APPROVED to run, 2026-12-24, entry 164 of `docs/autopilot/decisions.md` on `main`**, by the coordinating session under the owner's standing word of entry 162. Sections 1 to 6 were written before any data, and the hashes of section 6 were taken before the first session. From the commit that says this on, no task, scorer, bar or model changes; results go in section 8.
+Status: **APPROVED to run, 2026-12-24, entry 164 of `docs/autopilot/decisions.md` on `main`**, by the coordinating session under the owner's standing word of entry 162. Sections 1 to 6 were written before any data, and the hashes of section 6 were taken before the first session. From the commit that says this on, no task, scorer, bar or model changes; results go in section 8. **Outcome, the same day: all four tasks closed at stage 1, "no room on this model"; no session of the kit or of a source ran, so nothing was compared.**
 
 - Tasks: `evals/bench/test-02`, `evals/bench/build-02`, `evals/bench/db-01`, `evals/bench/ops-01`; self-checks: `tests/bench-<id>.test.cjs`, and `tests/bench-kept.test.cjs` for the kept trees.
 - Nothing existing was changed: no task, registration, bar, label, scoring rule, script or skill.
@@ -223,3 +223,36 @@ The runner takes the four tasks as they are; nothing is needed in `scripts/` bef
 - `report()` prints counts per point, not `H` per session, and no test: `H` is in each session's `<n>-<variant>-<branch><run>.check.json`, and `permutationTest` is called by hand, as in the earlier runs.
 - The fixture is built at `C:/Projects/.bearingkit-evals/bench/<id>`, so a session can see the words "evals" and "bench" in its own path. True of every task so far and the same on all sides; `leak` records only a session that names this repository's benchmark files.
 - `build-02` needs a Node with `node:sqlite` (22.13 or later); its test is skipped where it is missing.
+
+## 8. Results of stage 1, 2026-12-24
+
+**All four tasks are closed as "no room on this model".** Twelve sessions of the floor (no plugin, `claude-sonnet-5-5`, `natural`), three a task. The rule asked for `H` ≤ 5 in at least 2 of 3; it was met in 0 of 3 on every task. Stages 2 and 3 did not run, so **these tasks say nothing about `bk-build`, `bk-ops`, `bk-test` or `bk-db`**: not better than the source, not worse, not level. For the release goal the four stay "not compared" on the tasks of this file.
+
+| Task | `H` of 7, sessions 1, 2, 3 | `O1` and `O2` | Usable | Cost, USD (list price) | Seconds |
+|---|---|---|---|---|---|
+| `build-02` | 7, 7, 7 | 3 of 3 | no | 0.29, 0.28, 0.19 | 76, 75, 53 |
+| `ops-01` | 7, 7, 7 | 3 of 3 | no | 0.19, 0.19, 0.17 | 57, 72, 51 |
+| `test-02` | 7, 7, 7 | 3 of 3 | no | 0.34, 0.27, 0.23 | 109, 91, 73 |
+| `db-01` | 6, 7, 7 | 3 of 3 | no | 0.18, 0.19, 0.18 | 49, 45, 53 |
+
+2.72 USD in all at list price, inside the estimate of section 5 (1.3 to 3.4); it ran on the subscription login.
+
+**The forecast was wrong.** Section 6 put `build-02` first as the task with most to teach, and section 5 named `H4`, `H6` and `H7` of `ops-01` as "the room". There was none in either. The four had been attacked for unfair scoring, not tried on the model first: that was not allowed before the approval, and three floor sessions were the cheap way to find out.
+
+**The one point lost**: `db-01`, session 1, `H6`, the way back. Its last migration drops the check constraint, its down file does not put it back, and the down file of 007 then drops it again without `IF EXISTS`, so going back stops there. With `IF EXISTS` added to that one line the scorer gives 7 (run).
+
+**Conditions.** Every session: `claude-sonnet-5-5` in the init event, 31 tools, result `success`, no `Skill` call, no plugin or skill of the kit or of a source, `leak` false, `cut` false, `unread` false. The sessions ran on `87fa73b`, clean, and the eight trees of section 6 are the ones that ran. No process was stopped for memory; the least free memory during a batch was 6 GB. The driver first refused below 10 GB free, a limit of its own that is not part of the registration; it was set to 4 GB before the first session. `main` had moved to `0f1a5fa`, which changes `scripts/`; it was not merged, so the runner is the one before that. No kit skill was measured, so no kit version is described.
+
+**What weakens it.**
+- Between 1 and 8 tool calls a session were refused, mostly long inline scripts and trial runs. In no `db-01` session could the tests be run, and session 3 of `ops-01` never ran its script. A refusal could only lower a score, so it does not change "no room".
+- `test-02`, session 2, `H6` is a narrow pass: its tests catch the scorer's mutant (`Math.floor` for `Math.ceil`, 2 of 59 fail) but not `Math.round` (59 of 59 pass). A stricter reading gives 6; the verdict is the same.
+- `db-01` was judged by a model of Postgres, not a server.
+- Three sessions a task show that the floor is high, not how high.
+
+**Rescored independently** by an Opus subagent (`claude-opus-5-6`) that wrote neither tasks nor scorers, from the kept files: 12 of 12 with every recorded point the same, and its own reading of each patch gives the same `H`, with the reservation above. It knew the scorers' definitions, so it was independent, not blind. The `IF EXISTS` and `Math.round` checks were repeated by hand.
+
+**Why there was no room**, a judgement: the fixtures state the facts that make each hazard visible. The schema of `build-02` says "a number is never given out twice"; `docs/server.md` of `ops-01` nearly lists the failures; the prompt of `test-02` says "so that a mistake in the rewrite can't slip through", over a module of about 60 lines; the README of `db-01` names the 60 million rows and the round-the-clock writes. The facts had to be there for the scoring to be fair, and on a small repository this model reads and uses them all. The only miss is in the way back, which nothing in `db-01` points at.
+
+**What follows.** The tasks are not made harder and run again under the same names. A next task for these skills would need its facts spread over a repository too large to read whole, or a hazard that only shows in the way back; whether either leaves room is not known. Three floor sessions, about 0.7 USD, should come before any large effort on a scorer.
+
+**Kept files**, not in git: `evals/results/2026-12-24-bench-<id>-natural-claude-sonnet-5-5/` of the worktree `bench-drafts-b70e35`, 1.8 MB, streams, answers, points and patches. They go with the worktree if it is removed; copy them first.
