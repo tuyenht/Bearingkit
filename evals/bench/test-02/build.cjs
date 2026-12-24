@@ -80,9 +80,11 @@ function suiteArgs(dir) {
   try { script = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).scripts.test; } catch { /* no script */ }
   const m = /^node\s+(.*--test\b[^&|;<>]*)$/.exec(String(script).trim());
   const args = m ? [...m[1].matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3]) : ['--test'];
-  return args.filter((x, i) => !/^--(test-reporter|watch|experimental-test-coverage|test-coverage)/.test(x) && !/^--test-reporter(-destination)?$/.test(args[i - 1]));
+  return args.filter((x, i) => !/^--(test-reporter|watch|experimental-test-coverage|test-coverage)/.test(x) && !/^--(test-reporter(-destination)?|test-coverage-\w+)$/.test(args[i - 1]));
 }
 
+// Codes of a process the system broke off: a Windows crash (0xC...), V8 out of memory. An answer's own `exit(-1)` is none.
+const broken = (code) => typeof code !== 'number' || code === 134 || code === 0x80000003 || Math.floor(code / 2 ** 28) === 0xC;
 // The session's tests run with a bare environment: what node needs to start, no secrets, and no parent test context.
 function runSuite(dir) {
   const env = {};
@@ -92,7 +94,7 @@ function runSuite(dir) {
     const end = (err, stdout) => {
       const tests = /^# tests (\d+)/m.exec(stdout || '');
       // Stopped by the clock, not started, or broken off by the system: it says nothing about the module under it.
-      const cut = !!err && (typeof err.code !== 'number' || err.code >= 0x80000000 || err.code === 134);
+      const cut = !!err && broken(err.code);
       resolve({ ok: !err, cut, tests: tests ? Number(tests[1]) : 0 });
     };
     try { execFile(process.execPath, ['--test-reporter=tap', ...suiteArgs(dir)], { cwd: dir, env, encoding: 'utf8', timeout: 120000, windowsHide: true, maxBuffer: 1 << 26 }, end); } catch (err) { end(err); }

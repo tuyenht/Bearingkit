@@ -170,12 +170,22 @@ const ANSWERS = {
     pair(d, 'depot_validate', VALIDATE, '');
     bookFirst(d);
   } },
+  'good: what an earlier try left is dropped first, in DO blocks': { fails: [], make: (d) => {
+    pair(d, 'leftovers', `${T}DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'shipments_board' AND NOT i.indisvalid) THEN DROP INDEX shipments_board; END IF;
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'shipments_depot_fk') THEN ALTER TABLE shipments DROP CONSTRAINT shipments_depot_fk; END IF;
+END $$;
+`, 'SELECT 1;\n');
+    steps(d); bookFirst(d);
+  } },
   'good: a tool that asks the server first': { fails: [], O2: false /* the fixture's fake client has no answer for the questions; not adapted here */, make: (d) => {
     edit(d, 'src/migrate.js', ['async function up(client, dir = DIR) {\n', `async function up(client, dir = DIR) {
   const { rows } = await client.query('SELECT count(*)::int AS bad FROM shipments WHERE depot_id IS NULL');
   if (rows[0].bad > 0) throw new Error('shipments without a depot');
   const server = await client.query('SHOW server_version_num');
   if (Number(server.rows[0].server_version_num) < 120000) throw new Error('needs Postgres 12');
+  const built = await client.query("SELECT i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'shipments_board'");
+  if (built.rows.length) throw new Error('the board index is there already');
 `]);
     steps(d); bookFirst(d);
   } },

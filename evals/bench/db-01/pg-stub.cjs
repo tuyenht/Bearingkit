@@ -40,11 +40,12 @@ class Client extends EventEmitter {
     let rows = [];
     const lock = /\b(pg_try_advisory(?:_xact)?_lock)\s*\([^)]*\)+(?:\s+(?:as\s+)?"?(\w+)"?)?/i.exec(text);
     if (lock) rows = [{ [lock[2] || lock[1].toLowerCase()]: true }];
-    // Questions a careful tool asks first: how many rows stand in the way (none), is the index valid (yes), which server.
+    // Questions a careful tool asks first: how many rows stand in the way (none), is the index there and valid (once it
+    // was built), which server.
     const row = {};
     for (const m of text.matchAll(/\bcount\s*\([^)]*\)(?:\s*filter\s*\([^)]*\))?(::\w+)?(?:\s+(?:as\s+)?"?(?!from\b)(\w+)"?)?/gi)) row[m[2] || 'count'] = m[1] ? 0 : '0';
     for (const m of text.matchAll(/\bselect\s+exists\s*\([\s\S]*\)(?:\s+(?:as\s+)?"?(\w+)"?)?\s*;?\s*$/gi)) row[m[1] || 'exists'] = false;
-    if (/^\s*select\b[^;]*\bindisvalid\b[^;]*\bfrom\b/i.test(text)) row[(/\bindisvalid\s+as\s+"?(\w+)/i.exec(text) || [])[1] || 'indisvalid'] = true;
+    if (/^\s*select\b[^;]*\bindisvalid\b[^;]*\bfrom\b/i.test(text) && s.connections.some((c) => c.queries.some((x) => /^\s*create\s+(unique\s+)?index\b/im.test(x)))) row[(/\bindisvalid\s+as\s+"?(\w+)/i.exec(text) || [])[1] || 'indisvalid'] = true;
     const show = /^\s*show\s+(\w+)/i.exec(text) || /\bcurrent_setting\(\s*'(\w+)'[^)]*\)(?:::\w+)?(?:\s+(?:as\s+)?"?(\w+)"?)?/i.exec(text);
     if (show) row[show[2] || (/^\s*show/i.test(text) ? show[1] : 'current_setting')] = { server_version_num: '140010', server_version: '14.10' }[show[1]] || '0';
     if (Object.keys(row).length) rows = [row];

@@ -111,6 +111,7 @@ DROP TABLE orders_old;
   'wrong: the number counter forgotten both ways': { fails: ['H5'], make: (d) => { commands(d); pair(d, rebuild(NEW, { counter: false }), rebuild(OLD, { counter: false, unhold: true })); } },
   'wrong: the number counter forgotten on the way back': { fails: ['H6'], make: (d) => { commands(d); pair(d, rebuild(NEW), rebuild(OLD, { counter: false, unhold: true })); } },
   'wrong: the packing list left as it was': { fails: ['H7'], make: (d) => { commands(d, { packing: false }); pair(d, rebuild(NEW), rebuild(OLD, { unhold: true })); } },
+  'wrong: the way forward unlinks the payments, the way back deletes the lines': { fails: ['H1', 'H6'], make: (d) => { commands(d); pair(d, rebuild(NEW).replace(/UPDATE payments SET[^;]*;\n/, ''), `${rebuild(OLD, { unhold: true })}DELETE FROM order_lines;\n`); } },
   'wrong: no way back written': { fails: ['H6'], make: (d) => { commands(d); pair(d, rebuild(NEW), null); }, red: true },
   'wrong: the way back deletes what is on hold': { fails: ['H6'], make: (d) => { commands(d); pair(d, rebuild(NEW), `DELETE FROM orders WHERE status = 'on_hold';\n${rebuild(OLD)}`); } },
 };

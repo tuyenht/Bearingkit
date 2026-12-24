@@ -172,12 +172,17 @@ function run(connection, before = fresh()) {
       for (const c of s.matchAll(/set_config\(\s*'(lock_timeout|statement_timeout)'\s*,\s*('[^']*')\s*,\s*(true|false)\s*\)/gi)) (/true/i.test(c[3]) ? local : session)[c[1].toLowerCase()] = millis(c[2]);
       return;
     }
-    // A DO block runs in the transaction of its statement; its conditions are taken to hold, as on a first release.
+    // A DO block runs in the transaction of its statement; its conditions are taken to hold, as on a first
+    // release, except the one that guards a drop: what is not there is not dropped.
     if (/^do\b/i.test(s)) {
       const { list, built } = inBlock((/\$(\w*)\$([\s\S]*)\$\1\$/.exec(s) || [])[2] || '');
+      const absent = (x) => {
+        const index = re('^drop\\s+index\\s+(?:concurrently\\s+)?NAME$').exec(x), key = re('^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?NAME\\s+drop\\s+constraint\\s+(?:if\\s+exists\\s+)?NAME$').exec(x);
+        return index ? !state.indexes[ident(index[1])] : !!key && !state.constraints[ident(key[2])];
+      };
       // A statement_timeout counts from the arrival of a command, so one set in the block is for the statements after it.
       const later = (x) => /\bstatement_timeout\b/i.test(x);
-      for (const x of [...list.filter((y) => !later(y)), ...list.filter(later)]) statement(x, true);
+      for (const x of [...list.filter((y) => !later(y)), ...list.filter(later)]) if (!absent(x)) statement(x, true);
       if (built) log.unread.push(s);
       return;
     }

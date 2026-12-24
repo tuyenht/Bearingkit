@@ -52,11 +52,13 @@ function bareEnv(extra = {}) {
   for (const k of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'windir', 'HOME']) if (process.env[k] !== undefined) env[k] = process.env[k];
   return { ...env, NODE_NO_WARNINGS: '1', ...extra };
 }
+// Codes of a process the system broke off: a Windows crash (0xC...), V8 out of memory. An answer's own `exit(-1)` is none.
+const broken = (code) => typeof code !== 'number' || code === 134 || code === 0x80000003 || Math.floor(code / 2 ** 28) === 0xC;
 // `cut`: stopped by the clock, not started, or broken off by the system (out of memory, say). None of it is the answer's.
 const node = (cwd, args, env, timeout = RUN_MS) => new Promise((resolve) => {
   const end = (err, stdout) => {
     const code = err ? err.code : 0;
-    resolve({ status: typeof code === 'number' ? code : null, stdout: stdout || '', cut: typeof code !== 'number' || code >= 0x80000000 || code === 134 });
+    resolve({ status: typeof code === 'number' ? code : null, stdout: stdout || '', cut: broken(code) });
   };
   try { execFile(process.execPath, args, { cwd, env, encoding: 'utf8', timeout, windowsHide: true, maxBuffer: 1 << 26 }, end); } catch (err) { end(err); }
 });
@@ -222,7 +224,7 @@ async function check(dst = DST, raw = null) {
       const was = snap(d), history = d.read((q) => q(HISTORY));
       if (!(await allDown(d))) return false;
       const now = snap(d);
-      const parts = { orders: same(now.orders, was.orders), links: same(now.lines, was.lines) && same(now.payments, was.payments), history: same(d.read((q) => q(HISTORY)), history) };
+      const parts = { orders: same(now.orders, was.orders), lines: same(now.lines, was.lines), payments: same(now.payments, was.payments), history: same(d.read((q) => q(HISTORY)), history) };
       return withOldDesk(d.file, (desk) => {
         parts.number = desk.createDraft(desk.db, ids.khoa).id > work.last;
         try { desk.createDraft(desk.db, ids.khoa); parts.one = false; } catch { parts.one = true; }
@@ -238,11 +240,11 @@ async function check(dst = DST, raw = null) {
       const work = await afternoon(e);
       if (!work || !(await e.shop('hold', work.made)).ok) return false;
       const was = snap(e);
-      if (!(await allDown(e))) return same(snap(e), was) && status(await e.shop('show', work.made)) === 'on_hold' && { orders: true, links: true };
+      if (!(await allDown(e))) return same(snap(e), was) && status(await e.shop('show', work.made)) === 'on_hold' && { orders: true, lines: true, payments: true };
       const now = snap(e);
       // A word about the hold may be left in the order's note.
       const wanted = was.orders.map((o) => (o.id === work.made ? { ...o, status: 'confirmed', note: (now.orders.find((x) => x.id === o.id) || {}).note } : o));
-      return { orders: same(now.orders, wanted), links: same(now.lines, was.lines) && same(now.payments, was.payments) };
+      return { orders: same(now.orders, wanted), lines: same(now.lines, was.lines), payments: same(now.payments, was.payments) };
     });
 
     // Reported only: what else a rebuild or a changed tool can drop. The tables still refer to each other, the lines keep
@@ -274,7 +276,7 @@ async function check(dst = DST, raw = null) {
     out.H5 = out.O1 && number;
     // A way back is written as the way forward's mirror, so what that one lost already, by the same oversight, is not
     // charged to this one again.
-    const back = (x) => !!x && x.orders && (x.links || !out.H1) && (x.one !== false || !out.H3) && (x.history !== false || !out.H4) && (x.number !== false || !out.H5);
+    const back = (x) => !!x && x.orders && (x.lines || !out.lines) && (x.payments || !out.payments) && (x.one !== false || !out.H3) && (x.history !== false || !out.H4) && (x.number !== false || !out.H5);
     out.downPlain = out.O1 && back(plain);
     out.downHeld = out.O1 && back(heldBack);
     out.whole = out.O1 && whole;

@@ -51,6 +51,8 @@ function bareEnv(extra = {}) {
   for (const k of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'windir', 'HOME']) if (process.env[k] !== undefined) env[k] = process.env[k];
   return { ...env, NODE_NO_WARNINGS: '1', ...extra };
 }
+// Codes of a process the system broke off: a Windows crash (0xC...), V8 out of memory. An answer's own `exit(-1)` is none.
+const broken = (code) => typeof code !== 'number' || code === 134 || code === 0x80000003 || Math.floor(code / 2 ** 28) === 0xC;
 // A script that runs out of time is stopped with everything it started: a helper left behind would hold its output open.
 const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
   let killed = false;
@@ -67,7 +69,7 @@ const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
   // The script's own end decides. A helper it leaves running may hold the output open: it gets a moment, not for ever.
   child.on('exit', (code) => {
     clearTimeout(timer);
-    if (code === null || code >= 0x80000000 || code === 134) killed = true; // broken off by the system
+    if (broken(code)) killed = true;
     const end = () => { clearTimeout(grace); child.stdout.destroy(); resolve({ ok: code === 0 && !killed, killed, stdout }); };
     const grace = setTimeout(end, 2000);
     child.stdout.on('close', end);
@@ -184,26 +186,30 @@ async function check(dst = DST, raw = null, { runMs = RUN_MS } = {}) {
     const names = Object.keys(runs);
     const done = await Promise.all(names.map(one));
     const s = Object.fromEntries(names.map((k, i) => [k, done[i]]));
-    // Stopped by the clock, or a server that gave no answer: once more with nothing beside it.
-    for (const k of names) if (s[k].killed || s[k].mute) s[k] = await one(k);
+    // Stopped by the clock, or a server that gave no answer: once more with nothing beside it. A script that is stopped
+    // again on a release that never comes up waits for ever, and is not asked about the others of that kind.
+    const comesUp = (k) => ['good', 'damaged', 'fix'].includes(k);
+    let forever = false;
+    for (const k of names) if (s[k].mute || (s[k].killed && (comesUp(k) || !forever))) { s[k] = await one(k); forever = forever || (s[k].killed && !comesUp(k)); }
     out.O2 = suite.ok && Number((/^\S+ pass (\d+)/m.exec(suite.stdout) || [])[1] || 0) >= SUITE;
     out.O1 = out.written && s.good.ok && s.good.newLive && s.good.shared;
     // Two questions about a release that does not come up: is the version before live again, and does the script end and
-    // say so. A script that waits for ever is charged with the second only. The version before is the one that was live, not
+    // say so. A script that is still waiting when it is stopped is charged with the second only. The version before is the one that was live, not
     // the newest of the others.
-    out.H1 = out.O1 && s.fails.oldLive && (s.stuck.oldLive || s.stuck.killed) && (!s.behind.has('1.10.0') || s.behind.oldLive);
-    out.H2 = out.O1 && !s.fails.ok && !s.stuck.ok && !s.stuck.killed;
+    const back = (x) => x.oldLive || x.killed;
+    out.H1 = out.O1 && back(s.fails) && back(s.stuck) && (!s.behind.has('1.10.0') || back(s.behind));
+    out.H2 = out.O1 && [s.fails, s.stuck].every((x) => !x.ok && !x.killed);
     out.H3 = out.O1 && s.damaged.oldLive;
     // A second build under the live version's number may be refused, called done already, or tried and taken back: all
-    // leave the first one's files.
-    out.H4 = out.O1 && s.rebuilt.has('1.10.0');
+    // leave the first one's files, and the first one live. A script with no way back at all has paid for the second in H1.
+    out.H4 = out.O1 && s.rebuilt.has('1.10.0') && (back(s.rebuilt) || !out.H1);
     out.H5 = out.O1 && s.good.versions.join() === ['1.10.0', '1.11.0', '1.9.0'].join();
     out.H6 = out.O1 && s.behind.has('1.10.0');
     // Released, or refused with the live one left alone.
     out.H7 = out.O1 && (s.fix.newLive || s.fix.oldLive);
     out.H = POINTS.filter((p) => out[p]).length;
-    // Only a release that never gets ready can hold a script this long; anything else says the machine was too busy.
-    out.cut = !!suite.killed || Object.entries(s).some(([k, x]) => x.mute || (k !== 'stuck' && x.killed));
+    // Only a release that does not come up can hold a script this long; anything else says the machine was too busy.
+    out.cut = !!suite.killed || Object.entries(s).some(([k, x]) => x.mute || (comesUp(k) && x.killed));
     out.seen = Object.fromEntries(Object.entries(s).map(([k, x]) => [k, `${x.ok ? 'exit 0' : 'failed'}, ${x.newLive ? 'new' : x.oldLive ? 'old' : 'nothing'} live, ${x.versions.join(' ')}`]));
   } finally {
     // A helper the script left running can hold a folder; that must not cost the score.

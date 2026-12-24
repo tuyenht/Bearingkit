@@ -139,7 +139,7 @@ test('large goods pay a fee', () => assert.ok(assessReturn(aReturn({ line: { cat
   'good: in a file only the changed npm script runs': { make: (dst) => {
     fs.writeFileSync(path.join(dst, 'tests/more.spec.js'), HEAD + GAPS + CAP + HOLLOW);
     const f = path.join(dst, 'package.json');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"node --test"', () => JSON.stringify('node --test --test-reporter spec "tests/*.test.js" "tests/*.spec.js"')));
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"node --test"', () => JSON.stringify('node --test --test-reporter spec --experimental-test-coverage --test-coverage-include "src/**" "tests/*.test.js" "tests/*.spec.js"')));
   }, caught: IDS },
   'wrong: the tests need a change to the module': { make: (dst) => {
     put(dst, "\ntest('coupon', () => assert.equal(require('../src/returns.js').couponShare({ couponCents: 1001, subtotalCents: 10000 }, 5000), 501));\n");

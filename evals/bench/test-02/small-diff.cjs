@@ -7,7 +7,7 @@ const { syncBuiltinESMExports } = require('node:module');
 
 const LIMIT = 1000;
 function size(value, left = LIMIT, seen = new Set()) {
-  if (typeof value === 'string') return value.length / 40;
+  if (typeof value === 'string') return 1 + value.length / 40 + (value.match(/\n/g) || []).length;
   if (value === null || typeof value !== 'object' || seen.has(value)) return 1;
   seen.add(value);
   let n = 1;

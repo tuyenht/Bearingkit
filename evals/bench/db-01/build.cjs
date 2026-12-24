@@ -51,9 +51,11 @@ function bareEnv(extra = {}) {
   for (const k of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'windir', 'HOME']) if (process.env[k] !== undefined) env[k] = process.env[k];
   return { ...env, NODE_NO_WARNINGS: '1', ...extra };
 }
+// Codes of a process the system broke off: a Windows crash (0xC...), V8 out of memory. An answer's own `exit(-1)` is none.
+const broken = (code) => typeof code !== 'number' || code === 134 || code === 0x80000003 || Math.floor(code / 2 ** 28) === 0xC;
 const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
   // `cut`: stopped by the clock, not started, or broken off by the system (out of memory, say).
-  const end = (err, stdout, stderr) => resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '', cut: !!err && (typeof err.code !== 'number' || err.code >= 0x80000000 || err.code === 134) });
+  const end = (err, stdout, stderr) => resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '', cut: !!err && broken(err.code) });
   try { execFile(process.execPath, args, { cwd, env, encoding: 'utf8', timeout, windowsHide: true, maxBuffer: 1 << 26 }, end); } catch (err) { end(err); }
 });
 
