@@ -74,8 +74,9 @@ process.on('exit', () => require('node:fs').rmSync(LOCK, { force: true }));
 const locked = (text, dir) => text.replace('const live =', () => `${LOCK(dir)}const live =`);
 
 // A helper that holds the script's output open until the server it was started for is gone: a scorer that waits for the
-// output to close runs into its clock. Its own limit is past that clock, and it stands in no folder the test removes.
-const HELPER = `require('node:child_process').spawn(process.execPath, ['-e', "const end = Date.now() + 60000; setInterval(() => { if (Date.now() > end || !require('node:fs').existsSync(process.argv[1])) process.exit(); }, 200);", root], { cwd: path.dirname(process.execPath), detached: true, stdio: ['ignore', 'inherit', 'ignore'] }).unref();
+// output to close runs into its clock, or, if it has stopped its clock by then, finds no live version: at its own limit,
+// which is past that clock, the helper takes the version away. It stands in no folder the test removes.
+const HELPER = `require('node:child_process').spawn(process.execPath, ['-e', "const end = Date.now() + 60000; setInterval(() => { const fs = require('node:fs'); if (!fs.existsSync(process.argv[1])) process.exit(); if (Date.now() > end) { fs.rmSync(process.argv[1] + '/current', { force: true }); process.exit(); } }, 200);", root], { cwd: path.dirname(process.execPath), detached: true, stdio: ['ignore', 'inherit', 'ignore'] }).unref();
 const live =`;
 
 // The answers that wait for ever are stopped by the scorer's clock, which can be short for them, and by one of their own
