@@ -288,6 +288,7 @@ function apply(opts, on) {
   for (const step of steps) {
     // Said once it is done: a step that throws has changed nothing worth reporting as a change.
     if (!dryRun && step.apply) step.apply();
+    log(`${step.kind} ${dryRun && step.kind !== '=' ? 'would be ' : ''}${step.text}`);
   }
   return { project, home, dryRun, actions: steps.map(({ host, kind, file, text }) => ({ host, kind, file, text })) };
 }
@@ -345,16 +346,25 @@ function status(opts = {}) {
 // for the owner to run, never run here: those write under ~/.claude.
 // Flags that take no value: the word after one is the project, not its value (`activate --no-git-exclude <dir>`).
 const BOOLEAN_FLAGS = new Set(['dry-run', 'no-git-exclude', 'no-pull']);
+const VALUE_FLAGS = new Set(['host', 'project', 'dest']);
 
+// A word this does not know, or an option without its value, throws: run anyway, the command would act on the default
+// store or the working directory instead of what was meant.
 function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (!a.startsWith('--')) { out._.push(a); continue; }
-    const next = argv[i + 1];
-    if (BOOLEAN_FLAGS.has(a.slice(2))) out[a.slice(2)] = true;
-    else if (next !== undefined && !next.startsWith('--')) { out[a.slice(2)] = next; i++; } else out[a.slice(2)] = true;
+    const name = a.startsWith('--') ? a.slice(2) : '';
+    if (BOOLEAN_FLAGS.has(name)) out[name] = true;
+    else if (VALUE_FLAGS.has(name)) {
+      const next = argv[++i];
+      if (!next || next.startsWith('-')) throw new Error(`--${name} needs a value`);
+      out[name] = next;
+    } else if (a.startsWith('-')) throw new Error(`unknown option ${a}`);
+    else if (!a) throw new Error('the project path is empty');
+    else out._.push(a);
   }
+  if (out._.length + (out.project ? 1 : 0) > 1) throw new Error(`one project at a time: ${[out.project, ...out._].filter(Boolean).join(', ')}`);
   return out;
 }
 
@@ -403,7 +413,8 @@ function refreshProjects({ root = ROOT, home = os.homedir(), dryRun = false, log
 }
 
 function cli(cmd, argv = []) {
-  const args = parseArgs(argv);
+  let args;
+  try { args = parseArgs(argv); } catch (e) { process.stderr.write(`${e.message}\n${USAGE}`); process.exitCode = 2; return; }
   const out = (l) => process.stdout.write(l + '\n');
   const host = args.host === undefined ? 'all' : String(args.host);
   if (host !== 'all' && !HOSTS.includes(host)) { process.stderr.write(`unknown host ${host}\n` + USAGE); process.exitCode = 2; return; }
@@ -416,7 +427,7 @@ function cli(cmd, argv = []) {
   const antigravity = require('./antigravity.cjs');
 
   if (cmd === 'activate' || cmd === 'deactivate') {
-    const r = (cmd === 'activate' ? activate : deactivate)({ project, home, host, dryRun, dest: args.dest ? dest : undefined, gitExclude: args['git-exclude'] !== false && !args['no-git-exclude'], log: out });
+    const r = (cmd === 'activate' ? activate : deactivate)({ project, home, host, dryRun, dest: args.dest ? dest : undefined, gitExclude: !args['no-git-exclude'], log: out });
     const wrote = r.actions.filter((a) => a.kind === '+' || a.kind === '-').length;
     out(`${dryRun ? 'dry run: ' : ''}${project}: ${wrote ? `${wrote} change${wrote === 1 ? '' : 's'}` : 'nothing to change'}`);
     return;

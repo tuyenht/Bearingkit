@@ -548,3 +548,33 @@ test('a change that could not be made is not reported', () => {
   assert.throws(() => activate({ project, home: tmp('homeF'), host: 'claude', log: (l) => lines.push(l) }));
   assert.deepEqual(lines, []);
 });
+
+// A mistyped option was dropped and the command acted without it: `install --dryrun` installed, `uninstall --dest=<x>`
+// removed the default store, and a bare `--dest` named a folder "true".
+test('an unknown option or one without its value stops every command before anything is written', () => {
+  const bin = path.join(ROOT, 'bin', 'bearingkit.cjs');
+  const home = tmp('homeO');
+  const project = tmp('projO');
+  const run = (...args) => spawnSync(process.execPath, [bin, ...args], { cwd: project, encoding: 'utf8', env: { ...process.env, USERPROFILE: home, HOME: home } });
+  const seen = () => [home, project].map((d) => fs.readdirSync(d, { recursive: true }).map(String).sort());
+  const refused = (...args) => {
+    const before = seen();
+    const r = run(...args);
+    assert.equal(r.status, 2, `${JSON.stringify(args)} ran: ${r.stdout}`);
+    assert.match(r.stderr, /usage: bearingkit/);
+    assert.deepEqual(seen(), before, JSON.stringify(args));
+  };
+  refused('install', '--host', 'antigravity', '--dryrun');
+  refused('install', '--host', 'antigravity', '--dest');
+  refused('activate', '--host', 'claude', '--project');
+  assert.equal(run('install', '--host', 'antigravity').status, 0);
+  assert.equal(run('activate', '--host', 'claude').status, 0);
+  const elsewhere = path.join(home, 'elsewhere');
+  for (const args of [['uninstall', '--host', 'antigravity', `--dest=${elsewhere}`], ['uninstall', '--dest', '--dry-run'], ['uninstall', '--dest', ''], ['uninstall', '-n'], ['uninstall', '--help'],
+    ['deactivate', ''], ['deactivate', project, elsewhere], ['deactivate', '--project', project, elsewhere], ['update', '--no-pul'], ['status', '--hots', 'claude']]) refused(...args);
+  // Every option of the usage text is still taken by every command.
+  for (const cmd of ['install', 'update', 'activate', 'deactivate', 'status', 'uninstall']) {
+    const r = run(cmd, '--host', 'all', '--project', project, '--dest', elsewhere, '--dry-run', '--no-git-exclude', '--no-pull');
+    assert.equal(r.status, 0, `${cmd}: ${r.stderr}`);
+  }
+});
