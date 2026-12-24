@@ -1,6 +1,6 @@
 # The kit against a stack of packs · readiness for M1 and M2 · 2026-12-24
 
-Status: **READY, NOT ACTIVATED.** This file prepares `docs/specs/2026-10-08-kit-vs-stack-proposal.md` (the proposal). It changes none of its bars, tests or rules, and no session was started to write it. The runners open no session until the proposal's Status line names the step, as in `Status: **APPROVED (M1, M2)`; M2 also waits until the mapping table below is `REGISTERED`.
+Status: **M1 and M2 approved on 2026-12-24, entry 163 of `docs/autopilot/decisions.md`; the mapping table is `REGISTERED`.** The text below was written before the approval. It prepares `docs/specs/2026-10-08-kit-vs-stack-proposal.md` (the proposal). It changes none of its bars, tests or rules, and no session was started to write it. The runners open no session until the proposal's Status line names the step, as in `Status: **APPROVED (M1, M2)`; M2 also waits until the mapping table below is `REGISTERED`.
 
 Words used here: **K** is the kit, **St** is the stack of eight packs, **F** is the floor (no plugin). A **pack** is one plugin of the stack.
 
@@ -174,7 +174,7 @@ None was changed. They are for the owner to know before approving, because no ru
 
 ## The mapping table (question 2)
 
-Status of the data file: `DRAFT`. 132 entries of the packs and 28 skills of the host itself.
+Status of the data file: `REGISTERED` since 2026-12-24 (`DRAFT` before). 132 entries of the packs and 28 skills of the host itself.
 
 How it was made, so that it can be checked:
 

@@ -1,6 +1,6 @@
 # The kit against a stack of packs · design and planned registration · 2026-10-08
 
-Status: **PROPOSED. No session, counted or uncounted, may run until the owner approves this file and answers the questions at the end.** The bars are registered here before any data, and none may change after data. A cloud session wrote this file on the owner's instruction. It changes nothing under `skills/`, `scripts/`, `evals/` or `tests/`.
+Status: **APPROVED (M1, M2)** on 2026-12-24, entry 163 of `docs/autopilot/decisions.md`, which also answers the questions at the end. M3 and M4 are not approved, and no session of theirs, counted or uncounted, may run. The bars are registered here before any data, and none may change after data. A cloud session wrote this file on the owner's instruction. It changes nothing under `skills/`, `scripts/`, `evals/` or `tests/`.
 
 ## Why this measurement
 

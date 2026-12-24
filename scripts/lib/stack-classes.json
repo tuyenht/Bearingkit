@@ -1,5 +1,5 @@
 {
- "status": "DRAFT",
+ "status": "REGISTERED",
  "note": "Which intent class of the kit each entry of the stack belongs to. The first class is the primary one. 'other': no class of the kit fits, so an opening is off-intent on every prompt. 'meta': a router, left out of (c) when the prompt expects a skill; on a prompt that expects none it counts like any other opening. The table of docs/specs/2026-12-24-kit-vs-stack-readiness.md is printed from this file; the status becomes REGISTERED only when the owner approves that table, before any M2 session.",
  "packs": [
   {"id":"superpowers:brainstorming","classes":["bk-spec","bk-build","bk-design","bk-plan","bk-audit"],"ambiguous":true,"why":"\"before any creative work\": features, components and behavior changes, so it opens before small changes, designs and options too"},
