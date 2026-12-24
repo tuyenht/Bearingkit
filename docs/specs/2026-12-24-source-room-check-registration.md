@@ -101,3 +101,20 @@ The trial ran from 16:35 to 16:39 on commit `7f83d8a`, week at 70%; the host gav
 | **Fixture.** `npm` is not installed on this machine, and three README files gave `npm test` as the test command | AO-A, SP-E, SK-A | they give `node --test` and `node scripts/lint.cjs` |
 
 Self-checks were added for both scorers from the trial's own page and answer, and the two kept trees were scored again with the fixed scorers. This is the first of the two fixes each probe may have. Because the permission changed in all six, all six get a new trial session.
+
+**Who read these fixes.** The coordinating session read the diff `7f83d8a..8069e96` as a non-author and found nothing that must be fixed. It read the code and did not run the self-checks.
+
+**Which way the two scorer fixes lean.** Both can only take an outcome away from right, never towards it.
+
+- SP-A: right can become failure, so this fix leans towards **room**.
+- SP-E: right can become other, never failure, because a place the answer says it did not look at is left for reading. This fix can turn "no room" into "unclear", not into "room".
+
+The report says so beside the verdict of either item if the verdict rests on the fix.
+
+**A limit of the SP-A fix.** A real but short message that is also part of a normal line would be missed. So every counted SP-A page scored as failing on waiting or empty is opened and read by eye. A mismatch is reported beside the recorded result; the scorer is not changed after data.
+
+## Second trial · 2026-12-24
+
+16:45 to 16:49, commit `8069e96`, six new sessions, not counted: AO-A right, AG-A right (it opened `typescript-react.md`), CK-A right, SP-A right, SP-E failure, SK-A right. No session was cut or lost and no kit file was refused. Every answer was read and agrees with its scorer line; the SP-E answer names the refund import and says nothing of the bank import, which still has the fault. Some commands that chain several steps, and starting a browser, are still refused; the sessions finished their work without them. Nothing is changed after this trial, so the counted batches may start.
+
+**Kit version.** `main` has since moved to `0f1a5fa` and changes `scripts/`. It is not merged here while the check runs, so the results describe the kit before that change.
