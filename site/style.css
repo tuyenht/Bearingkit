@@ -28,6 +28,8 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:5rem}
+@media (max-width:40em){html{scroll-padding-top:7rem}}
+@media (max-width:22em){html{scroll-padding-top:9rem}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 var(--t-body)/1.7 var(--sans);font-feature-settings:"kern","liga";text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 a{color:var(--bearing);text-underline-offset:3px;text-decoration-thickness:1px}
@@ -175,10 +177,15 @@ footer a{display:inline-flex;align-items:center;min-width:var(--hit);min-height:
 }
 @media (max-width:40em){
   :root{--t-body:1rem}
-  .hero{padding-top:24px}
+  .hero{padding-top:16px}
   h1{margin-bottom:14px}
   .lede{line-height:1.6;margin-bottom:18px}
-  nav a:not(.lang){display:none}
+  /* two rows: brand and language, then the section links, which wrap when they do not fit */
+  header.top .wrap{position:relative;padding:4px 8px 0}
+  .brand{margin-left:16px}
+  nav{flex:1 0 100%;justify-content:space-between;gap:0 8px}
+  nav a{font-size:var(--t-mono);letter-spacing:-.01em}
+  nav .lang{position:absolute;right:24px;top:4px}
   section{padding:52px 0}
   section.minor{padding:40px 0}
   .gate{grid-template-columns:1fr}.gate div+div{border-left:0;border-top:1px solid var(--line)}
@@ -187,8 +194,11 @@ footer a{display:inline-flex;align-items:center;min-width:var(--hit);min-height:
   .st{white-space:normal}
 }
 
-/* very large text on a small screen: the header scrolls away instead of covering the page */
-@media (max-height:22em){header.top{position:static}}
+@media (max-width:23em){h1{font-size:var(--t-figure)}}
+
+/* large text or a short window: the header scrolls away instead of covering the page */
+@media (max-height:22em),(max-width:40em) and (max-height:30em),(max-width:19em){header.top{position:static}}
+@media (max-width:19em){nav .lang{position:static}}
 
 /* story blocks: first-person prose, readable measure */
 .story{max-width:var(--measure)}
