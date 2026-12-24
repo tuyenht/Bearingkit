@@ -24,7 +24,7 @@ Checked: `site/index.html`, `site/vi/index.html`, `site/style.css`, `site/og.png
 | Transfer size | 167.5 KB (EN), 270.4 KB (VI) | 170.3 KB (EN), 273.8 KB (VI) |
 | Number of tests stated | 974 | 993, dated 13 December 2026 as in `docs/measurements.md` on `main` (CI also reports 993 on `4f3951b`, run 51511537182) |
 
-The cost of the clearer wording and shorter lines is length: at 1440 px wide the English page is 6,586 px tall, up from 5,081, and the Vietnamese page 6,477, up from 5,079.
+The cost of the clearer wording and shorter lines is length: at 1440 px wide the English page is 6,642 px tall, up from 5,081, and the Vietnamese page 6,533, up from 5,079.
 
 ## Each criterion of the standard
 
@@ -55,7 +55,7 @@ Status is one of: passed, fixed (failed, then fixed), open (failed, not fixed), 
 | Title in the reader's words; main action visible at 360 × 640 | fixed | VI button bottom 684 → 608 px, with the new row of links above it |
 | Main task within 3 taps | passed | "Install" is one tap from the first screen |
 | Plain language | fixed in part, **open** in part | Now explained where they first matter: skill, protocol, ACT and COUNCIL, pre-release, context, routing, recall, precision, token, migration. The site is about a tool for developers, so words such as commit, test and plugin stay. The measurement section is still dense for a newcomer (proposal 4) |
-| Start is clear | fixed | The install section now says what must be on the machine, to replace the sample folder name (pasted as it was, the last step would have switched the kit on in whatever folder the terminal was in), which commands are for Claude Code only, what to do next, and everything `activate` writes, including its list of projects in the home folder (checked by a run in a temporary home). The paths in the commands are quoted: unquoted, a home folder with a space broke them in Git Bash; quoted, they ran there and in PowerShell 5.1. PowerShell 7 was not tried |
+| Start is clear | fixed | The install section now says what must be on the machine, to replace the sample folder name (pasted as it was, the last step would have switched the kit on in whatever folder the terminal was in), which commands are for Claude Code only, what to do next, and everything `activate` writes, including its list of projects in the home folder (checked by a run in a temporary home), and that it sets up both agents unless `--host` names one. The paths in the commands are quoted: unquoted, a home folder with a space broke them in Git Bash; quoted, they ran there and in PowerShell 5.1. PowerShell 7 was not tried |
 | Icons carry a label | passed | No icon-only control |
 | Body ≥ 16 px, secondary ≥ 14 px, line height ≥ 1.5, relative units, zoom allowed | fixed | 13–13.5 px text raised to 14; sizes in rem; zoom was never blocked |
 | Hit area ≥ 44 × 44 px | fixed | See the table above. Links inside a sentence are exempt |
@@ -132,7 +132,7 @@ Both pages, light and dark, were re-measured after the last change. Console clea
 
 - The number of tests was 974; CI reports 993.
 - The Antigravity result (58/60) now says that it counts two requests run again after a fault in the test setup, and that the first count was 56. It also says that two wrong openings is one more than the limit set beforehand, so the check was not met, and that whether the release goes ahead anyway is still open (`docs/autopilot/decisions.md` entry 155).
-- The cost against using no skill now covers the four tasks run on Claude Sonnet models alone, 1.9 to 2.65 times (the review task, where an Opus model reviewed, stays apart at about 7); it left out the planning task, at 2.65 (`docs/specs/2026-10-03-bk-plan-design.md` line 579).
+- The cost against using no skill now covers the four tasks run on Claude Sonnet models alone, 1.9 to 2.65 times (the 1.9 is the building task, whose run without skills had fewer permissions, and the page says so; the review task, where an Opus model reviewed, stays apart at about 7); it left out the planning task, at 2.65 (`docs/specs/2026-10-03-bk-plan-design.md` line 579).
 - The Antigravity IDE is described as loading the skills in September without the full acceptance test, with today's install not checked there.
 - The Vietnamese page had a different sentence from the English one about the Opus review.
 - The English example for `bk-ship`, "Ship the invoice export.", is the one request that went to the wrong skill on 9 December (entry 146). It is replaced by "Run the checks and push.", which passed. The miss still counts in the 95 of 96, and `docs/measurements.md` says that the example was replaced after it.
@@ -152,18 +152,18 @@ After that, two reviewers of the coordinating session (Sonnet for the facts, Opu
 
 ## The site test
 
-`tests/site.test.cjs` holds six tests. Between the two pages it compares:
+`tests/site.test.cjs` holds eight tests. Between the two pages it compares:
 
 - the sections and blocks, in order;
 - the figures written in digits, block by block and in the order written, in either notation;
 - every link target, in order; only the language link and the README link may differ;
 - the install commands without their comments, inline code, and the skill names in the example.
 
-It also checks that every `#` link has its target, and that each prompt shown is in `evals/activation/phase-1.jsonl` beside the skill it is expected to open, the same request in both languages. One test checks the number reading itself.
+It also checks that every `#` link has its target, and that each prompt shown is in `evals/activation/phase-1.jsonl` beside the skill it is expected to open, the same request in both languages; that the install commands are exactly those in both READMEs; and that each page has the right `lang`, one closing `</footer>` and no element inside an HTML comment. One test checks the number reading itself.
 
-The real pages pass. Thirteen broken copies were tried and each failed the check meant for it: two figures swapped in one sentence, 58 and 56 swapped, a cost range reversed, a wrong link target, an old link target, a `#` link with no target on both pages, a wrong clone address, a command that lost its quotes, a changed code snippet, a changed skill name, the skills beside two prompts swapped on both pages, another request in one language, and a prompt that is not in the set.
+The real pages pass. Thirteen broken copies were tried and each failed the check meant for it: two figures swapped in one sentence, 58 and 56 swapped, a cost range reversed, a wrong link target, an old link target, a `#` link with no target on both pages, a wrong clone address, a command that lost its quotes, a changed code snippet, a changed skill name, the skills beside two prompts swapped on both pages, another request in one language, and a prompt that is not in the set. Seven more, for the last two checks: on both pages at once a wrong clone address, a wrong script path and a lost closing quote; and on one page a wrong `lang`, a missing `</footer>`, a section inside a comment and a comment never closed.
 
-Limits: today every figure comes in the same order in both languages, so order can be compared. If a sentence is one day worded so that its figures change order, the test fails on correct text and the sentence has to be reordered. It does not see numbers written as words, a mistake made the same way on both pages (except in a `#` link or a prompt), or whether a number is still true. It adds six tests, so the count on the site needs a recheck at merge.
+Limits: today every figure comes in the same order in both languages, so order can be compared. If a sentence is one day worded so that its figures change order, the test fails on correct text and the sentence has to be reordered. It does not judge meaning: a sentence that says something else in one language passes. Nor does it see numbers written as words, a mistake made the same way on both pages (except in a `#` link, a prompt or an install command), or whether a number is still true. It adds eight tests, so the count on the site needs a recheck at merge.
 
 ## Mismatches outside the site
 
@@ -187,4 +187,4 @@ Each needs the owner's decision: a download, a changed control, or text hidden b
 
 ## Method
 
-One Python script drove the browsers already on the machine; nothing was downloaded. Every number above comes from it, except where a source is named. The scripts (`measure.py`, `run.sh`, `extra.py`, `phonekeys.py`, `cls.py`) are in the shared notes folder of these sessions, not in the repository. A browser tab crashed once in the last late-font run, at 768 px; the two widths left were run again and passed. After the last wording changes everything was measured again except speed and the late-font check, whose figures are from `154761c`; the stylesheet has not changed since. The first version estimated line length as an average per paragraph and passed lines of up to 98 characters; it was replaced by a count on real lines. Speed figures from the first run were thrown away, because the machine was overloaded and its antivirus adds a script to every page; that script is blocked in the figures given here.
+One Python script drove the browsers already on the machine; nothing was downloaded. Every number above comes from it, except where a source is named. The scripts (`measure.py`, `run.sh`, `extra.py`, `phonekeys.py`, `cls.py`) are in the shared notes folder of these sessions, not in the repository. A browser tab crashed once in the last late-font run, at 768 px; the two widths left were run again and passed. Speed and the late-font check were last run at `154761c`, before the last two rounds of wording changes; the stylesheet has not changed since. The last round was measured in Chrome only (every width, both themes, keyboard). The first version estimated line length as an average per paragraph and passed lines of up to 98 characters; it was replaced by a count on real lines. Speed figures from the first run were thrown away, because the machine was overloaded and its antivirus adds a script to every page; that script is blocked in the figures given here.

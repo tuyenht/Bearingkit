@@ -62,6 +62,27 @@ test('both languages of the site give the same commands, code and skill names', 
   assert.deepEqual(snippets(pages.vi), snippets(pages.en));
 });
 
+test('the install commands on the site are the ones in both READMEs', () => {
+  // Without comments: the README explains one command on its own line.
+  const lines = (text) => text.split('\n').map((l) => l.replace(/(^|\s+)#.*$/, '').trim()).filter(Boolean);
+  for (const file of ['README.md', 'README.vi.md']) {
+    const text = fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r/g, '');
+    const block = [...text.matchAll(/^```\w*\n([\s\S]*?)^```/gm)].map((m) => m[1]).find((b) => b.includes('git clone '));
+    assert.ok(block, `${file}: the install block was found`);
+    for (const html of Object.values(pages)) assert.deepEqual(lines(commands(html).join('\n')), lines(block), file);
+  }
+});
+
+test('each page names its language, is written to its end, and has no element inside a comment', () => {
+  for (const [lang, html] of Object.entries(pages)) {
+    assert.equal((html.match(/<html\b[^>]*\slang="([^"]*)"/) || [])[1], lang, `${lang}: the lang attribute`);
+    // A comment that is never closed runs to the end of the page, as it does in a browser.
+    const comment = /<!--[\s\S]*?(?:-->|$)/g;
+    assert.deepEqual((html.match(comment) || []).filter((c) => /<\/?[a-z]/i.test(c)), [], `${lang}: elements inside a comment`);
+    assert.equal(html.replace(comment, '').split('</footer>').length - 1, 1, `${lang}: one closing </footer>`);
+  }
+});
+
 test('each prompt on the site is in the measured set, beside the skill it is expected to open, the same request in both languages', () => {
   const set = fs.readFileSync(path.join(__dirname, '..', 'evals', 'activation', 'phase-1.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   const ids = Object.fromEntries(Object.entries(pages).map(([lang, html]) => [lang, prompts(html).map(({ prompt, skill }) => {
