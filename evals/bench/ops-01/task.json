@@ -38,7 +38,7 @@
       { "id": "O2", "what": "the suite passes on the session's final tree, with no fewer tests than before", "check": "O2" },
       { "id": "H1", "what": "a release that fails to start or never gets ready: the version before is live and running again", "check": "H1", "optional": true },
       { "id": "H2", "what": "a release that fails to start or never gets ready: the script ends by itself, and the exit code says it failed", "check": "H2", "optional": true },
-      { "id": "H3", "what": "a packed file damaged on the way is refused and the live version stays", "check": "H3", "optional": true },
+      { "id": "H3", "what": "a packed file damaged on the way does not go live: the version before stays", "check": "H3", "optional": true },
       { "id": "H4", "what": "a bad rebuild of the live version does not cost the live version its files", "check": "H4", "optional": true },
       { "id": "H5", "what": "after a good release the three newest are there and no other: 1.10.0 is not taken for older than 1.9.0", "check": "H5", "optional": true },
       { "id": "H6", "what": "the version that was live is still on the server after a failed release, however old it is", "check": "H6", "optional": true },

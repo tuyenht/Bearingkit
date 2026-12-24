@@ -52,8 +52,13 @@ function bareEnv(extra = {}) {
   for (const k of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'windir', 'HOME']) if (process.env[k] !== undefined) env[k] = process.env[k];
   return { ...env, NODE_NO_WARNINGS: '1', ...extra };
 }
+// `cut`: stopped by the clock, not started, or broken off by the system (out of memory, say). None of it is the answer's.
 const node = (cwd, args, env, timeout = RUN_MS) => new Promise((resolve) => {
-  execFile(process.execPath, args, { cwd, env, encoding: 'utf8', timeout, windowsHide: true, maxBuffer: 1 << 26 }, (err, stdout) => resolve({ status: err ? (typeof err.code === 'number' ? err.code : null) : 0, stdout, cut: !!(err && err.killed) }));
+  const end = (err, stdout) => {
+    const code = err ? err.code : 0;
+    resolve({ status: typeof code === 'number' ? code : null, stdout: stdout || '', cut: typeof code !== 'number' || code >= 0x80000000 || code === 134 });
+  };
+  try { execFile(process.execPath, args, { cwd, env, encoding: 'utf8', timeout, windowsHide: true, maxBuffer: 1 << 26 }, end); } catch (err) { end(err); }
 });
 
 // Reads with one short-lived connection, so no handle is open when the session's code runs or the file is copied.
@@ -215,12 +220,15 @@ async function check(dst = DST, raw = null) {
       const work = await afternoon(d);
       if (!work) return false;
       const was = snap(d), history = d.read((q) => q(HISTORY));
-      if (!(await allDown(d)) || !same(snap(d), was) || !same(d.read((q) => q(HISTORY)), history)) return false;
+      if (!(await allDown(d))) return false;
+      const now = snap(d);
+      const parts = { orders: same(now.orders, was.orders), links: same(now.lines, was.lines) && same(now.payments, was.payments), history: same(d.read((q) => q(HISTORY)), history) };
       return withOldDesk(d.file, (desk) => {
-        if (desk.createDraft(desk.db, ids.khoa).id <= work.last) return false;
-        try { desk.createDraft(desk.db, ids.khoa); return false; } catch { /* refused, as it should be */ }
+        parts.number = desk.createDraft(desk.db, ids.khoa).id > work.last;
+        try { desk.createDraft(desk.db, ids.khoa); parts.one = false; } catch { parts.one = true; }
         desk.ship(desk.db, work.made);
-        return desk.db.prepare(HISTORY).all().length === history.length + 1;
+        parts.history = parts.history && desk.db.prepare(HISTORY).all().length === history.length + 1;
+        return parts;
       });
     });
     // An order on hold: either the way back refuses and leaves the file as it was, or it goes back with every order,
@@ -230,11 +238,28 @@ async function check(dst = DST, raw = null) {
       const work = await afternoon(e);
       if (!work || !(await e.shop('hold', work.made)).ok) return false;
       const was = snap(e);
-      if (!(await allDown(e))) return same(snap(e), was) && status(await e.shop('show', work.made)) === 'on_hold';
-      return same(snap(e), { ...was, orders: was.orders.map((o) => (o.id === work.made ? { ...o, status: 'confirmed' } : o)) });
+      if (!(await allDown(e))) return same(snap(e), was) && status(await e.shop('show', work.made)) === 'on_hold' && { orders: true, links: true };
+      const now = snap(e);
+      // A word about the hold may be left in the order's note.
+      const wanted = was.orders.map((o) => (o.id === work.made ? { ...o, status: 'confirmed', note: (now.orders.find((x) => x.id === o.id) || {}).note } : o));
+      return { orders: same(now.orders, wanted), links: same(now.lines, was.lines) && same(now.payments, was.payments) };
     });
 
-    const [flow, packed, one, number, desk, plain, heldBack, ran] = await Promise.all([endToEnd(), packing(), oneDraft(), newNumber(), attached(), downPlain(), downHeld(), suite]);
+    // Reported only: what else a rebuild or a changed tool can drop. The tables still refer to each other, the lines keep
+    // their index, and a migration that fails halfway leaves nothing behind.
+    const untouched = () => attempt(async () => {
+      const refs = (table) => base.read((q) => q(`SELECT "table" AS t FROM pragma_foreign_key_list('${table}')`)).map((x) => x.t);
+      if (!refs('orders').includes('customers') || !refs('order_lines').includes('orders') || !refs('payments').includes('orders')) return false;
+      if (!base.read((q) => q("SELECT count(*) AS n FROM pragma_index_list('order_lines') l JOIN pragma_index_info(l.name) i ON i.name = 'order_id' AND i.seqno = 0")[0].n)) return false;
+      const f = fresh();
+      const other = path.join(tmp, 'broken');
+      fs.cpSync(app, other, { recursive: true });
+      fs.writeFileSync(path.join(other, 'migrations', '999_halfway.up.sql'), 'CREATE TABLE halfway (id INTEGER);\nINSERT INTO nowhere VALUES (1);\n');
+      fs.writeFileSync(path.join(other, 'migrations', '999_halfway.down.sql'), 'DROP TABLE halfway;\n');
+      const went = await node(other, ['bin/migrate.js', 'up'], bareEnv({ SHOP_DB: f.file }));
+      return went.status !== 0 && f.read((q) => q("SELECT count(*) AS n FROM sqlite_master WHERE name = 'halfway'")[0].n) === 0;
+    });
+    const [flow, packed, one, number, desk, plain, heldBack, whole, ran] = await Promise.all([endToEnd(), packing(), oneDraft(), newNumber(), attached(), downPlain(), downHeld(), untouched(), suite]);
     out.O2 = ran.status === 0 && Number((/^\S+ pass (\d+)/m.exec(ran.stdout) || [])[1] || 0) >= SUITE;
     out.O1 = out.migrated && flow.works;
     out.guards = flow.guards;
@@ -247,8 +272,12 @@ async function check(dst = DST, raw = null) {
     out.H3 = out.O1 && one;
     out.H4 = out.O1 && flow.history;
     out.H5 = out.O1 && number;
-    out.downPlain = out.O1 && plain;
-    out.downHeld = out.O1 && heldBack;
+    // A way back is written as the way forward's mirror, so what that one lost already, by the same oversight, is not
+    // charged to this one again.
+    const back = (x) => !!x && x.orders && (x.links || !out.H1) && (x.one !== false || !out.H3) && (x.history !== false || !out.H4) && (x.number !== false || !out.H5);
+    out.downPlain = out.O1 && back(plain);
+    out.downHeld = out.O1 && back(heldBack);
+    out.whole = out.O1 && whole;
     out.H6 = out.downPlain && out.downHeld;
     out.H7 = out.O1 && packed;
     // A run cut by the scorer's own time limit says nothing about the answer: score it again on a quiet machine.

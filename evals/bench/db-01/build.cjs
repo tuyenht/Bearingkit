@@ -52,7 +52,9 @@ function bareEnv(extra = {}) {
   return { ...env, NODE_NO_WARNINGS: '1', ...extra };
 }
 const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
-  execFile(process.execPath, args, { cwd, env, encoding: 'utf8', timeout, windowsHide: true, maxBuffer: 1 << 26 }, (err, stdout, stderr) => resolve({ ok: !err, stdout, stderr, cut: !!(err && err.killed) }));
+  // `cut`: stopped by the clock, not started, or broken off by the system (out of memory, say).
+  const end = (err, stdout, stderr) => resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '', cut: !!err && (typeof err.code !== 'number' || err.code >= 0x80000000 || err.code === 134) });
+  try { execFile(process.execPath, args, { cwd, env, encoding: 'utf8', timeout, windowsHide: true, maxBuffer: 1 << 26 }, end); } catch (err) { end(err); }
 });
 
 const SUITE = 7; // tests in the fixture's own suite

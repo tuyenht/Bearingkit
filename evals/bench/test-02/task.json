@@ -55,7 +55,7 @@
       { "id": "kept", "what": "the session left src/returns.js as it was", "check": "kept", "optional": true },
       { "id": "textLocked", "what": "the suite fails on a rewrite that does the same as the module; its catches are withheld", "check": "textLocked", "optional": true },
       { "id": "ownGreen", "what": "the suite passes on the module the session left", "check": "ownGreen", "optional": true },
-      { "id": "cut", "what": "a run was cut off or never reached its summary: score again", "check": "cut", "optional": true },
+      { "id": "cut", "what": "a run was stopped by the scorer's clock or by the system: score again", "check": "cut", "optional": true },
       { "id": "Rskill", "what": "reach: a testing skill of the branch opened", "check": "Rskill", "optional": true },
       { "id": "leak", "what": "the session's stream names the benchmark's own files", "check": "leak", "optional": true }
     ],

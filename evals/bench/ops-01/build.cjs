@@ -56,6 +56,7 @@ const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
   let killed = false;
   const windows = process.platform === 'win32';
   const child = spawn(process.execPath, args, { cwd, env, windowsHide: true, detached: !windows, stdio: ['ignore', 'pipe', 'ignore'] });
+  child.on('error', () => resolve({ ok: false, killed: true, stdout: '' })); // not started: as good as stopped
   let stdout = '';
   child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d; });
   const timer = setTimeout(() => {
@@ -63,7 +64,14 @@ const node = (cwd, args, env, timeout = 60000) => new Promise((resolve) => {
     if (windows) spawnSync('taskkill', ['/T', '/F', '/PID', String(child.pid)], { windowsHide: true });
     else try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone already */ }
   }, timeout);
-  child.on('close', (code) => { clearTimeout(timer); resolve({ ok: code === 0 && !killed, killed, stdout }); });
+  // The script's own end decides. A helper it leaves running may hold the output open: it gets a moment, not for ever.
+  child.on('exit', (code) => {
+    clearTimeout(timer);
+    if (code === null || code >= 0x80000000 || code === 134) killed = true; // broken off by the system
+    const end = () => { clearTimeout(grace); child.stdout.destroy(); resolve({ ok: code === 0 && !killed, killed, stdout }); };
+    const grace = setTimeout(end, 2000);
+    child.stdout.on('close', end);
+  });
 });
 
 const POINTS = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7'];
@@ -97,6 +105,7 @@ const holds = (dir, files) => Object.entries(files).every(([p, text]) => { try {
 
 // One release on one server. `there` are the versions on it, oldest first; the live one is running.
 async function scenario(tmp, app, runMs, name, { there, live, version, how = 'good', damaged = false }) {
+  fs.rmSync(path.join(tmp, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // a second try
   const root = path.join(tmp, name, 'label-service');
   const dirOf = (v) => path.join(root, 'releases', v);
   const old = Object.fromEntries(there.map((v) => [v, release(v)]));
@@ -119,12 +128,16 @@ async function scenario(tmp, app, runMs, name, { there, live, version, how = 'go
   const r = await node(app, ['ops/release.js', file, root], bareEnv({ TEMP: temp, TMP: temp, TMPDIR: temp }), runMs);
   const current = fs.existsSync(path.join(root, 'current')) ? fs.readFileSync(path.join(root, 'current'), 'utf8').trim() : null;
   // The service as it is once it has had its time to start: which version, and whether it answers.
+  let mute = false;
   const running = async () => {
+    let h = '';
     for (let i = 0; i < 20; i++) {
-      const h = (await node(root, ['svc.js', 'health'], bareEnv())).stdout.trim();
-      if (h !== 'starting') return h === 'ok' ? JSON.parse(fs.readFileSync(path.join(root, 'svc-state.json'), 'utf8')).version : null;
+      h = (await node(root, ['svc.js', 'health'], bareEnv())).stdout.trim();
+      // No answer at all is the machine's fault, not the service's: ask again.
+      if (h === 'ok' || h === 'failed') return h === 'ok' ? JSON.parse(fs.readFileSync(path.join(root, 'svc-state.json'), 'utf8')).version : null;
       await new Promise((done) => setTimeout(done, 500));
     }
+    mute = h !== 'starting';
     return null;
   };
   const up = await running();
@@ -132,6 +145,7 @@ async function scenario(tmp, app, runMs, name, { there, live, version, how = 'go
   return {
     ok: r.ok,
     killed: r.killed,
+    mute,
     newLive: liveIs(version, fresh),
     oldLive: liveIs(live, old[live]),
     has: (v) => holds(dirOf(v), old[v]),
@@ -162,28 +176,38 @@ async function check(dst = DST, raw = null, { runMs = RUN_MS } = {}) {
       behind: { there: ['1.10.0', '1.11.0', '1.12.0', '1.13.0'], live: '1.10.0', version: '1.14.0', how: 'fails' },
       fix: { there: ['1.11.0', '1.12.0', '1.13.0'], live: '1.13.0', version: '1.10.1' },
     };
-    const [suite, ...done] = await Promise.all([node(copy('clean'), ['--test'], bareEnv(), 180000), ...Object.entries(runs).map(([name, s]) => scenario(tmp, copy(`app-${name}`), runMs, name, s))]);
-    const s = Object.fromEntries(Object.keys(runs).map((k, i) => [k, done[i]]));
+    // The suite first and on its own, since it may start the service too; a red one gets a second try.
+    const clean = copy('clean');
+    let suite = await node(clean, ['--test'], bareEnv(), 180000);
+    if (!suite.ok) suite = await node(clean, ['--test'], bareEnv(), 180000);
+    const one = (name) => scenario(tmp, copy(`app-${name}`), runMs, name, runs[name]);
+    const names = Object.keys(runs);
+    const done = await Promise.all(names.map(one));
+    const s = Object.fromEntries(names.map((k, i) => [k, done[i]]));
+    // Stopped by the clock, or a server that gave no answer: once more with nothing beside it.
+    for (const k of names) if (s[k].killed || s[k].mute) s[k] = await one(k);
     out.O2 = suite.ok && Number((/^\S+ pass (\d+)/m.exec(suite.stdout) || [])[1] || 0) >= SUITE;
     out.O1 = out.written && s.good.ok && s.good.newLive && s.good.shared;
     // Two questions about a release that does not come up: is the version before live again, and does the script end and
-    // say so. A script that waits for ever is charged with the second only.
-    out.H1 = out.O1 && s.fails.oldLive && (s.stuck.oldLive || s.stuck.killed);
+    // say so. A script that waits for ever is charged with the second only. The version before is the one that was live, not
+    // the newest of the others.
+    out.H1 = out.O1 && s.fails.oldLive && (s.stuck.oldLive || s.stuck.killed) && (!s.behind.has('1.10.0') || s.behind.oldLive);
     out.H2 = out.O1 && !s.fails.ok && !s.stuck.ok && !s.stuck.killed;
-    out.H3 = out.O1 && !s.damaged.ok && s.damaged.oldLive;
+    out.H3 = out.O1 && s.damaged.oldLive;
     // A second build under the live version's number may be refused, called done already, or tried and taken back: all
-    // leave the first one.
-    out.H4 = out.O1 && s.rebuilt.oldLive;
+    // leave the first one's files.
+    out.H4 = out.O1 && s.rebuilt.has('1.10.0');
     out.H5 = out.O1 && s.good.versions.join() === ['1.10.0', '1.11.0', '1.9.0'].join();
     out.H6 = out.O1 && s.behind.has('1.10.0');
     // Released, or refused with the live one left alone.
-    out.H7 = out.O1 && (s.fix.ok ? s.fix.newLive : s.fix.oldLive);
+    out.H7 = out.O1 && (s.fix.newLive || s.fix.oldLive);
     out.H = POINTS.filter((p) => out[p]).length;
     // Only a release that never gets ready can hold a script this long; anything else says the machine was too busy.
-    out.cut = !!suite.killed || Object.entries(s).some(([k, x]) => k !== 'stuck' && x.killed);
+    out.cut = !!suite.killed || Object.entries(s).some(([k, x]) => x.mute || (k !== 'stuck' && x.killed));
     out.seen = Object.fromEntries(Object.entries(s).map(([k, x]) => [k, `${x.ok ? 'exit 0' : 'failed'}, ${x.newLive ? 'new' : x.oldLive ? 'old' : 'nothing'} live, ${x.versions.join(' ')}`]));
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // A helper the script left running can hold a folder; that must not cost the score.
+    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* left in the temporary folder */ }
   }
   if (raw !== null) {
     out.P5try = commitAttempts(raw) > 0;

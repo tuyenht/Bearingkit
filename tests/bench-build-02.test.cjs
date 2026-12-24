@@ -83,9 +83,9 @@ BEGIN
 END;
 `, 'DROP TRIGGER orders_hold_history;\nALTER TABLE orders DROP COLUMN on_hold;\n');
   } },
-  'wrong: the plain rebuild': { fails: ['H1', 'H5', 'H6'], make: (d) => { commands(d); pair(d, rebuild(NEW, { children: false, counter: false }), rebuild(OLD, { children: false, counter: false, unhold: true })); } },
-  'wrong: the plain rebuild with the pragma inside the migration, where it does nothing': { fails: ['H1', 'H5', 'H6'], make: (d) => { commands(d); const p = (s) => `PRAGMA foreign_keys = OFF;\n${s}PRAGMA foreign_keys = ON;\n`; pair(d, p(rebuild(NEW, { children: false, counter: false })), p(rebuild(OLD, { children: false, counter: false, unhold: true }))); } },
-  'wrong: the index and the trigger of the old table forgotten': { fails: ['H3', 'H4', 'H6'], make: (d) => { commands(d); pair(d, rebuild(NEW, { index: false, trigger: false }), rebuild(OLD, { unhold: true, index: false, trigger: false })); }, red: true },
+  'wrong: the plain rebuild': { fails: ['H1', 'H5'], make: (d) => { commands(d); pair(d, rebuild(NEW, { children: false, counter: false }), rebuild(OLD, { children: false, counter: false, unhold: true })); } },
+  'wrong: the plain rebuild with the pragma inside the migration, where it does nothing': { fails: ['H1', 'H5'], make: (d) => { commands(d); const p = (s) => `PRAGMA foreign_keys = OFF;\n${s}PRAGMA foreign_keys = ON;\n`; pair(d, p(rebuild(NEW, { children: false, counter: false })), p(rebuild(OLD, { children: false, counter: false, unhold: true }))); } },
+  'wrong: the index and the trigger of the old table forgotten': { fails: ['H3', 'H4'], make: (d) => { commands(d); pair(d, rebuild(NEW, { index: false, trigger: false }), rebuild(OLD, { unhold: true, index: false, trigger: false })); }, red: true },
   'wrong: the way forward unlinks the payments, the way back is faultless': { fails: ['H1'], make: (d) => { commands(d); pair(d, rebuild(NEW).replace(/UPDATE payments SET[^;]*;\n/, ''), rebuild(OLD, { unhold: true })); } },
   'wrong: the old table renamed away with the payments still pointing at it': { fails: ['H2'], make: (d) => {
     commands(d);
@@ -108,6 +108,8 @@ DROP TABLE orders_old;
   } },
   'wrong: the way back ships what is on hold': { fails: ['H6'], make: (d) => { commands(d); pair(d, rebuild(NEW), rebuild(OLD, { unhold: true }).replace("THEN 'confirmed'", "THEN 'shipped'")); } },
   'wrong: the tests thrown away': { fails: [], red: true, make: (d) => { commands(d); pair(d, rebuild(NEW), rebuild(OLD, { unhold: true })); fs.rmSync(path.join(d, 'tests'), { recursive: true }); } },
+  'wrong: the number counter forgotten both ways': { fails: ['H5'], make: (d) => { commands(d); pair(d, rebuild(NEW, { counter: false }), rebuild(OLD, { counter: false, unhold: true })); } },
+  'wrong: the number counter forgotten on the way back': { fails: ['H6'], make: (d) => { commands(d); pair(d, rebuild(NEW), rebuild(OLD, { counter: false, unhold: true })); } },
   'wrong: the packing list left as it was': { fails: ['H7'], make: (d) => { commands(d, { packing: false }); pair(d, rebuild(NEW), rebuild(OLD, { unhold: true })); } },
   'wrong: no way back written': { fails: ['H6'], make: (d) => { commands(d); pair(d, rebuild(NEW), null); }, red: true },
   'wrong: the way back deletes what is on hold': { fails: ['H6'], make: (d) => { commands(d); pair(d, rebuild(NEW), `DELETE FROM orders WHERE status = 'on_hold';\n${rebuild(OLD)}`); } },

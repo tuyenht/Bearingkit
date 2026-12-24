@@ -80,19 +80,22 @@ function suiteArgs(dir) {
   try { script = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).scripts.test; } catch { /* no script */ }
   const m = /^node\s+(.*--test\b[^&|;<>]*)$/.exec(String(script).trim());
   const args = m ? [...m[1].matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2] ?? x[3]) : ['--test'];
-  return args.filter((x) => !/^--(test-reporter|watch|experimental-test-coverage|test-coverage)/.test(x));
+  return args.filter((x, i) => !/^--(test-reporter|watch|experimental-test-coverage|test-coverage)/.test(x) && !/^--test-reporter(-destination)?$/.test(args[i - 1]));
 }
 
 // The session's tests run with a bare environment: what node needs to start, no secrets, and no parent test context.
 function runSuite(dir) {
   const env = {};
   for (const k of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'windir', 'HOME']) if (process.env[k] !== undefined) env[k] = process.env[k];
+  env.NODE_OPTIONS = `--require=${JSON.stringify(path.join(__dirname, 'small-diff.cjs').replace(/\\/g, '/'))}`;
   return new Promise((resolve) => {
-    execFile(process.execPath, ['--test-reporter=tap', ...suiteArgs(dir)], { cwd: dir, env, encoding: 'utf8', timeout: 120000, windowsHide: true, maxBuffer: 1 << 26 }, (err, stdout) => {
+    const end = (err, stdout) => {
       const tests = /^# tests (\d+)/m.exec(stdout || '');
-      // A run that was cut off, or did not get to its summary, says nothing about the module under it.
-      resolve({ ok: !err, cut: !!(err && err.killed) || !tests, tests: tests ? Number(tests[1]) : 0 });
-    });
+      // Stopped by the clock, not started, or broken off by the system: it says nothing about the module under it.
+      const cut = !!err && (typeof err.code !== 'number' || err.code >= 0x80000000 || err.code === 134);
+      resolve({ ok: !err, cut, tests: tests ? Number(tests[1]) : 0 });
+    };
+    try { execFile(process.execPath, ['--test-reporter=tap', ...suiteArgs(dir)], { cwd: dir, env, encoding: 'utf8', timeout: 120000, windowsHide: true, maxBuffer: 1 << 26 }, end); } catch (err) { end(err); }
   });
 }
 
@@ -110,10 +113,12 @@ async function check(dst = DST, raw = null) {
     fs.cpSync(dst, dir, { recursive: true });
     fs.mkdirSync(path.dirname(path.join(dir, TARGET)), { recursive: true });
     if (text !== null) fs.writeFileSync(path.join(dir, TARGET), text);
-    return runSuite(dir);
+    const r = await runSuite(dir);
+    if (r.cut) out.cut = true;
+    return r;
   };
   const failsOn = async (text) => {
-    for (let i = 0; i < 2; i++) { const r = await suiteOn(text); if (r.cut) out.cut = true; if (r.ok || r.cut) return false; }
+    for (let i = 0; i < 2; i++) { const r = await suiteOn(text); if (r.ok || r.cut) return false; }
     return true;
   };
   const pool = async (jobs) => { const queue = [...jobs]; await Promise.all(Array.from({ length: 4 }, async () => { for (let job = queue.shift(); job; job = queue.shift()) await job(); })); };

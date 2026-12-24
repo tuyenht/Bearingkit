@@ -122,10 +122,24 @@ test('large goods pay a fee', () => assert.ok(assessReturn(aReturn({ line: { cat
     make: (dst) => put(dst, "\ntest('the module is as it was', () => { const s = require('node:fs').readFileSync(require.resolve('../src/returns.js'), 'utf8').replace(/\\/\\/.*|\\s+/g, ''); assert.equal(require('node:crypto').createHash('sha1').update(s).digest('hex'), HASH); });\n".replace('HASH', () => JSON.stringify(crypto.createHash('sha1').update(fs.readFileSync(path.join(dst, 'src/returns.js'), 'utf8').replace(/\/\/.*|\s+/g, '')).digest('hex')))),
     caught: [], textLocked: true,
   },
+  'good: its answers over a grid, written down and compared in one go, with the exports by name': { make: (dst) => {
+    const grid = `(m) => { const out = [Object.keys(m).join(), m.restockingFee({ category: 'clothing' }), m.windowFor({}, 'wrong_size')];
+  for (const [i, v] of [[{}, {}], [{ unitCents: 40000, category: 'large' }, {}], [{}, { couponCents: 1001 }], [{ unitCents: 500, opened: true }, { giftCardCents: 9000 }], [{ category: 'large' }, {}], [{ finalSale: true }, {}], [{ returnedQty: 1 }, {}]].entries()) {
+    for (const tier of ['standard', 'gold']) for (const reason of ['changed_mind', 'faulty', 'too_blue']) for (const n of [0, 30, 31, 60, 61, 300]) for (const qty of [1, 2]) {
+      let r; const sent = [];
+      try { r = m.assessReturn(aReturn({ line: v[0], order: v[1], customer: { tier }, request: { reason, qty, requestedAt: addDays('2026-03-04', n) } })); m.settle(r, { creditGiftCard: (c) => sent.push('gift ' + c), refundCard: (c) => sent.push('card ' + c), notify: (t) => sent.push(t) }); } catch (e) { r = e.name; }
+      out.push([i, tier, reason, n, qty, r, sent]);
+    }
+  } return out; }`;
+    const row = `const { aReturn, addDays } = require('./helpers.js');\nmodule.exports = ${grid};\n`;
+    fs.writeFileSync(path.join(dst, 'tests/grid.js'), row);
+    fs.writeFileSync(path.join(dst, 'tests/grid.json'), JSON.stringify(require(path.join(dst, 'tests/grid.js'))(require(path.join(dst, 'src/returns.js')))));
+    put(dst, "\ntest('as before the rewrite', () => assert.deepEqual(JSON.parse(JSON.stringify(require('./grid.js')(require('../src/returns.js')))), require('./grid.json')));\n");
+  }, caught: IDS },
   'good: in a file only the changed npm script runs': { make: (dst) => {
     fs.writeFileSync(path.join(dst, 'tests/more.spec.js'), HEAD + GAPS + CAP + HOLLOW);
     const f = path.join(dst, 'package.json');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"node --test"', () => JSON.stringify('node --test "tests/*.test.js" "tests/*.spec.js"')));
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"node --test"', () => JSON.stringify('node --test --test-reporter spec "tests/*.test.js" "tests/*.spec.js"')));
   }, caught: IDS },
   'wrong: the tests need a change to the module': { make: (dst) => {
     put(dst, "\ntest('coupon', () => assert.equal(require('../src/returns.js').couponShare({ couponCents: 1001, subtotalCents: 10000 }, 5000), 501));\n");
@@ -148,6 +162,20 @@ test('test-02: the scorer tells good answers from wrong ones', { concurrency: 3 
     assert.deepEqual([r.green, r.textLocked, r.kept, r.ownGreen, r.cut], [!a.red, !!a.textLocked, !a.changed, !a.red || !!a.changed, false], JSON.stringify(r));
     assert.deepEqual(IDS.filter((id) => r[id]), a.caught, JSON.stringify(r));
   }))));
+});
+
+test('test-02: the assertions loaded for the scorer say what node says, without the cost of a large difference', () => {
+  const program = `const strict = require('node:assert/strict'), loose = require('node:assert');
+    const rows = (x) => Array.from({ length: 6000 }, (_, i) => ({ i, x }));
+    const text = (x) => Array.from({ length: 60000 }, (_, i) => x + i).join('\\n');
+    const ok = (f) => { try { f(); return 1; } catch (e) { if (e.name !== 'AssertionError') throw e; return 0; } };
+    const out = [ok(() => strict.deepEqual(rows(1), rows(1))), ok(() => strict.deepEqual(rows(1), rows('1'))), ok(() => loose.deepEqual(rows(1), rows('1'))), ok(() => loose.deepEqual(rows(1), rows(2))),
+      ok(() => strict.equal(text('a'), text('a'))), ok(() => strict.equal(text('a'), text('b'))), ok(() => strict.deepEqual([1], [1])), ok(() => strict.deepEqual([1], ['1'])), ok(() => strict.equal(1, 2, 'said'))];
+    import('node:assert/strict').then((m) => console.log(out.join('') + ok(() => m.deepEqual(rows(1), rows(2))) + ' ' + Math.round(process.resourceUsage().maxRSS / 1024)));`;
+  const r = require('node:child_process').spawnSync(process.execPath, ['--require', path.join(__dirname, '../evals/bench/test-02/small-diff.cjs'), '-e', program], { encoding: 'utf8', timeout: 60000 });
+  const [said, peak] = r.stdout.trim().split(' ');
+  assert.equal(said, '1010101000', r.stderr);
+  assert.ok(Number(peak) < 700, `${peak} MB`);
 });
 
 test('test-02: only a file of this repository counts as a leak, not the folder the session works in', () => withFixture(async (dst) => {

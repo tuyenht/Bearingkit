@@ -7,9 +7,10 @@ const windowFor = (customer, why) => (why === 'faulty' ? LONGEST : customer.tier
 
 function restockingFee(line, cents, why) {
   if (why === 'faulty') return 0;
-  const share = line.category === 'large' ? 15 : line.opened ? 10 : 0;
-  const fee = Math.round((cents * share) / 100);
-  return line.category === 'large' && fee < 1500 ? 1500 : fee;
+  const large = line.category === 'large';
+  if (!large && !line.opened) return 0;
+  const fee = Math.round((cents * (large ? 15 : 10)) / 100);
+  return large && fee < 1500 ? 1500 : fee;
 }
 
 const no = (reason) => ({ accepted: false, reason, refundCents: 0, giftCardCents: 0, cardCents: 0 });
@@ -37,4 +38,4 @@ function settle(d, desk) {
   desk.notify(d.accepted ? 'refund_sent' : 'return_refused:' + d.reason);
 }
 
-module.exports = { windowFor, restockingFee, assessReturn, settle };
+module.exports = { assessReturn, settle, restockingFee, windowFor };
