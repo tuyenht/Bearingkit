@@ -2,7 +2,6 @@
 name: bk-review
 description: "Review a diff or proposal before push, hunting bugs, hot-path risk and untested claims; judges whether a change is safe to merge. Use when: review, PR, safe to merge, soi diff, rà code, merge được chưa. Not for: committing or pushing, use bk-ship."
 context: fork
-effort: high
 background: false
 ---
 
