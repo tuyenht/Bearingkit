@@ -62,8 +62,8 @@ Skills hand off in a fixed chain — **spec → plan → build → test → revi
 ## Roadmap
 
 - **v0.3** (in progress): the remaining lifecycle skills distilled and measured (`bk-spec`, `bk-ship`, `bk-close`), the v0.3 gate.
-- **v0.4**: optional packs, push and deploy hooks, acceptance on Gemini CLI, Cursor and Codex.
-- **v1.0**: a 12-task outcome benchmark against the sources, `upstream-watch` to report changes in each source; publication: marketplace listings, README in English and Vietnamese, CI, and a squashed public history.
+- **v0.4**: optional packs, an optional push gate (a deploy gate later), acceptance on Gemini CLI, Cursor and Codex.
+- **v1.0**: a 12-task outcome benchmark against the sources, `upstream-watch` to report changes in each source; publication: marketplace listings, README in English and Vietnamese, CI, and a lean package published from a `release` branch, with the git history kept.
 
 Detailed plan: [`docs/plans/2026-09-26-v03-roadmap.md`](docs/plans/2026-09-26-v03-roadmap.md). MIT today and tomorrow; help adopting it in a team: [hello@bearingkit.dev](mailto:hello@bearingkit.dev).
 
@@ -123,4 +123,4 @@ Design: `docs/specs/2026-09-11-bearingkit-v2-design.md`. Session state for contr
 
 ## License
 
-MIT — see [LICENSE](LICENSE) (`Copyright (c) 2026 tuyenht`); third-party notices in [NOTICE](NOTICE).
+MIT — see [LICENSE](LICENSE) (`Copyright (c) 2026 tuyenht`), except the web fonts in `site/fonts/`, which are under the SIL Open Font License 1.1 (licences beside them); other third-party notices in [NOTICE](NOTICE).

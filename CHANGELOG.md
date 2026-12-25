@@ -4,6 +4,16 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Added (2026-12-25, push gate, off until the user turns it on)
+- `bearingkit gate` copies a `pre-push` gate to `~/.bearingkit/gate/` and prints the one command that turns it on; it changes no Git setting itself. When Claude Code pushes, Git 2.54 or later runs the gate, which refuses a push that carries a secret, code with no passing check recorded on that content, a sensitive file without an independent review, or a `TEMPORARY` comment with no date or a past one. A push the user types is not checked. It is a reminder, not a security barrier. `docs/hosts.md` (fa9c1eb)
+- `record-guardrail` records the content a check ran on, and independent reviews as a list; `doctor` reports a gate copy that is out of date. (fa9c1eb)
+
+### Added (2026-12-25, counting the use of the agents)
+- `node scripts/agent-use.cjs --root <dir> --skip <regex|none> --kit-repo <regex> [--since YYYY-MM-DD] [--json]` counts how often the kit's four agents were called and its skills opened outside the kit repo, from Claude Code session history. It only reads, and prints numbers, dates and the kit's own names, never a project, a path or any text of a session. (15a1cfb)
+
+### Changed (2026-12-25, fonts on the site)
+- The site serves its two web fonts itself, in `site/fonts/` with their licences (SIL Open Font License 1.1), so a visitor's browser no longer asks Google for them. (ce91a91)
+
 ### Changed (2026-12-25, lighter start for three agents)
 - `bk-reviewer`, `bk-query-optimizer` and `bk-design-critic` start without the instruction files (`omitClaudeMd: true`) and read the project's `AGENTS.md`, `CLAUDE.md` and other rule files as their first step. `bk-reviewer` names its tools (Glob, Grep, Read, Bash) instead of holding every tool but the editing ones, so it no longer holds the tools of connectors, the web and skills; all four agents find the kit's own files by the path the host fills in. `bk-researcher` keeps its start: it needs the web. Model and effort are unchanged.
 - All four agents say that they never read or print secrets, force-push, run `git reset --hard`, or weaken a test.

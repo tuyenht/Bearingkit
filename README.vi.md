@@ -62,8 +62,8 @@ Các skill chuyển giao cho nhau theo chuỗi cố định — **spec → plan 
 ## Lộ trình
 
 - **v0.3** (đang làm): chắt lọc và đo các skill vòng đời còn lại (`bk-spec`, `bk-ship`, `bk-close`), cổng v0.3.
-- **v0.4**: gói tuỳ chọn, hook cho push và deploy, nghiệm thu trên Gemini CLI, Cursor và Codex.
-- **v1.0**: benchmark kết quả 12 task so với nguồn, `upstream-watch` báo thay đổi của từng nguồn; phát hành: có mặt trên các marketplace, README tiếng Anh và tiếng Việt, CI, và lịch sử công khai đã gộp gọn.
+- **v0.4**: gói tuỳ chọn, cổng gác push tuỳ chọn (deploy để đợt sau), nghiệm thu trên Gemini CLI, Cursor và Codex.
+- **v1.0**: benchmark kết quả 12 task so với nguồn, `upstream-watch` báo thay đổi của từng nguồn; phát hành: có mặt trên các marketplace, README tiếng Anh và tiếng Việt, CI, và gói gọn đăng từ nhánh `release`, giữ nguyên lịch sử git.
 
 Kế hoạch chi tiết: [`docs/plans/2026-09-26-v03-roadmap.md`](docs/plans/2026-09-26-v03-roadmap.md).
 
@@ -89,4 +89,4 @@ Với Claude Code, `activate` ghi một dòng vào `.claude/settings.local.json`
 
 ## Giấy phép và hỗ trợ
 
-MIT hôm nay và cả ngày mai — xem [LICENSE](LICENSE), ghi chú bên thứ ba ở [NOTICE](NOTICE). Muốn đưa Bearingkit vào đội của bạn (thiết lập quy trình agent, chỉnh cổng an toàn theo stack, đào tạo): [hello@bearingkit.dev](mailto:hello@bearingkit.dev).
+MIT hôm nay và cả ngày mai — xem [LICENSE](LICENSE), trừ phông chữ trong `site/fonts/` theo SIL Open Font License 1.1 (giấy phép đặt cạnh tệp); các ghi chú bên thứ ba khác ở [NOTICE](NOTICE). Muốn đưa Bearingkit vào đội của bạn (thiết lập quy trình agent, chỉnh cổng an toàn theo stack, đào tạo): [hello@bearingkit.dev](mailto:hello@bearingkit.dev).
