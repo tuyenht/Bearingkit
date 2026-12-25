@@ -41,6 +41,13 @@ These come from documentation; no run has checked them here.
    - Registered measurements keep a full version. A new version there is a new measurement, never mixed with old rows.
 8. **Newer is the default, not a proof.** For 5.6 against 5.5 at medium, Anthropic reports 56% against 31% (Opus) and 47% against 15% (Sonnet) on FrontierCode 2.0; the Opus cost per task similar or lower, the Sonnet cost higher there (0.59 against 0.37 USD), token prices the same (https://www.anthropic.com/news/claude-opus-5-6). Not measured here. When a version arrives: use it, then compare `usage` and rework over the first week; go back only for a measured loss, by pinning the old version until the next one.
 
+9. **Choosing between versions (owner's question, 2026-12-25: weigh by job, never go deep).** The kind of work picks the family, its difficulty picks the effort, and the version is the newest. The version is not a cost lever:
+   - Token prices are the same, so an older version saves only if it does the job in fewer tokens. On FrontierCode 2.0, cost per attempt divided by share solved: Sonnet 5.5 medium 0.37/0.15 = 2.47 USD per solved task, 5.6 medium 0.59/0.47 = 1.26, 5.6 low 0.48/0.42 = 1.14. Published coding scores, our division; easy reading jobs, which both versions may solve, are not covered.
+   - The ceiling of the gain is small: Sonnet helpers were 56 of 1,217 USD in 30 days, and 10% more (Anthropic's figure for Sonnet 5.6 in Claude Code at default levels) is under 0.5% of the total.
+   - So for a light, high-volume job the first thing to try is `low` effort on the newest version, after a measurement; not an older version.
+   - **Fallback, at most one release back (5.6 to 5.5, never 5.0)**, only when the newest is unavailable or measured worse on that kind of job: same tasks, at least three sessions a side, cost per passed task, bar fixed first. The older version is then written as a full model ID in that one helper's file (documented: https://code.claude.com/docs/en/sub-agents.md; a single Agent call takes only a family name), with the reason and date. The next release ends the exception: it is measured again or removed.
+   - The main conversation never changes version midway: it would reload the whole conversation.
+
 ## What must change with it
 
 `tests/skills.test.cjs` allows no `effort` key today; the change adds it with a test that only forked skills carry it. Antigravity copies the skill folders whole, so one skill is checked there first.
