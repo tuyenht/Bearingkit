@@ -92,7 +92,7 @@ Chữ đầy đủ ở `docs/status-history.md`, §7, theo nhãn. Luồng của 
 ## 6. Việc của các mốc sau
 
 - **v0.3**: 8 file stack; `bk-spec` (bước 1 đã vào `main` 2026-10-15), `bk-ship`/`bk-close` (`--verify` chờ task khác, nhãn owner 2026-10-31; câu 34); lượt chấp nhận Antigravity ngắn: đạt 2026-12-12 (mục 155).
-- **v0.4**: pack tuỳ chọn kiểm kê chứng minh được; hook push/deploy; acceptance thật cho Gemini CLI, Cursor, Codex, Copilot CLI trên máy khác (câu 8).
+- **v0.4**: pack tuỳ chọn kiểm kê chứng minh được; cổng gác push (deploy để sau); acceptance thật cho Gemini CLI, Cursor, Codex, Copilot CLI trên máy khác (câu 8).
 - **v1.0**: outcome benchmark 12 task; `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26); listing marketplace; đăng từ gói gọn sau khi grep tên project riêng.
 
 ## 7. Cách cập nhật file này

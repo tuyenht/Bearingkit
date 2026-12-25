@@ -1,6 +1,6 @@
 # Chuẩn bị phát hành: quét riêng tư, yêu cầu đăng, lịch sử git, hai PR Dependabot · 2026-12-24
 
-Trạng thái: **hướng đã chốt 2026-12-25 (mục 179): giữ lịch sử, gói gọn trên nhánh `release`, commit mới dùng địa chỉ `noreply`; chưa đăng gì.** Dòng 4 và 5 của mục 5 đã xong (mục 178). Tệp này chỉ đọc và đề xuất: không đăng gói nào, không tạo tài khoản, không viết lại lịch sử, không đụng PR. Mỗi việc ở mục "Owner cần quyết" chờ lời của owner.
+Trạng thái: **hướng đã chốt 2026-12-25 (mục 179): giữ lịch sử, gói gọn trên nhánh `release`, commit mới dùng địa chỉ `noreply`; chưa đăng gì.** Dòng 4 và 5 của mục 5 đã xong (mục 178). Tệp này chỉ đọc và đề xuất: không đăng gói nào, không tạo tài khoản, không viết lại lịch sử, không đụng PR. Các dòng 2, 7, 8, 9 của mục 5 còn chờ owner.
 
 ## Tóm tắt một trang
 
@@ -10,7 +10,7 @@ Trạng thái: **hướng đã chốt 2026-12-25 (mục 179): giữ lịch sử,
 | Thông tin cá nhân thì sao? | Một địa chỉ thư thật nằm trong danh tính của 775 commit đã công khai, và một tên tài khoản Windows ở 8 tệp (7 tệp hiện tại, 1 chỉ còn trong lịch sử). Kết quả quét tên riêng và đường dẫn dự án khác **chỉ nằm trong báo cáo gửi owner**, không ghi ở đây |
 | Đăng lên thư mục plugin của Anthropic được chưa? | Chưa thấy điều kiện chặn nào bị vi phạm trong các mục đã so. Nhưng bản hiện tại sẽ bị **giữ lại cho người duyệt**: 1.161 tệp (mức 512), hai tệp trên 256 KiB, một hook chạy tệp `.cjs`. Nên đăng từ một gói gọn |
 | Đăng npm được chưa? | Tên `bearingkit` chưa ai đăng ký. Còn thiếu tài khoản có 2FA và quyết định có chở `evals` không (khoảng 79% dung lượng); lệnh `upstream-watch` sẽ hỏng khi cài từ npm |
-| Có nên gộp lịch sử thành một commit? | **Khuyến nghị: giữ lịch sử hiện tại.** Gộp không rút lại được thứ đã công khai, lại làm các mã commit mà tài liệu trích dẫn (504 mã khác nhau) mất chỗ trỏ. Spec v2 §13 đang ghi "publication from a squashed history", nên đổi câu đó là quyết định của owner |
+| Có nên gộp lịch sử thành một commit? | **Khuyến nghị: giữ lịch sử hiện tại.** Gộp không rút lại được thứ đã công khai, lại làm các mã commit mà tài liệu trích dẫn (504 mã khác nhau) mất chỗ trỏ. Spec v2 §13 lúc đó ghi "publication from a squashed history", nên đổi câu đó là quyết định của owner (đã đổi, mục 179) |
 | Hai PR Dependabot? | **Khuyến nghị: đóng cả hai.** PR 1 làm thay đổi chính bài đo; PR 2 làm fixture khác bản đã hiệu chỉnh |
 
 **Owner cần quyết** (chi tiết ở mục 5): giữ hay gộp lịch sử; đăng từ gói gọn hay cả repo, và gói gọn nằm ở đâu; có ghi `version` cho thư mục plugin không; `evals` có vào gói npm không; đóng hai PR và tắt cập nhật bảo mật tự động của Dependabot; bật quét khoá bí mật; dùng địa chỉ `noreply` cho commit từ nay.
@@ -183,12 +183,12 @@ Kết quả đã ghi không mất hiệu lực; chỉ các lượt chạy sau kh
 
 | # | Việc | Khuyến nghị |
 |---|---|---|
-| 1 | Giữ hay gộp lịch sử (đổi câu trong spec v2 §13 nếu giữ) | Giữ |
+| 1 | Giữ hay gộp lịch sử (đổi câu trong spec v2 §13 nếu giữ) | Giữ (đã chốt, mục 179) |
 | 2 | Xử lý các phát hiện trong báo cáo riêng | Sửa các tệp đang sống, qua phiên điều phối |
-| 3 | Địa chỉ thư cho commit mới | Dùng địa chỉ `noreply` của GitHub |
+| 3 | Địa chỉ thư cho commit mới | Dùng địa chỉ `noreply` của GitHub (đã chốt, mục 179) |
 | 4 | Quét khoá bí mật và chặn push có khoá | Bật cả hai |
 | 5 | PR 1 và 2; cập nhật bảo mật tự động của Dependabot | Đóng cả hai; tắt |
-| 6 | Đăng từ gói gọn hay cả repo; gói gọn nằm ở đâu | Gói gọn, trên nhánh `release` do script ghi |
+| 6 | Đăng từ gói gọn hay cả repo; gói gọn nằm ở đâu | Gói gọn, trên nhánh `release` do script ghi (đã chốt, mục 179) |
 | 7 | `version` | Không ghi ở repo; ghi trong gói gọn |
 | 8 | `evals` trong gói npm | Không chở |
 | 9 | Tài khoản npm có 2FA; đọc và chấp nhận Directory Terms | Chỉ owner làm được, khi tới lúc đăng |

@@ -25,5 +25,5 @@ Lần đếm 2026-12-08 (mục 140) cho 0 lần ở dự án khác, nhưng `bk-r
 ## Phần của owner
 
 - Đã cho 2026-12-25: quyền đọc `~/.claude/projects` cho đúng lệnh này, mọi lần đếm của việc này, chỉ lấy số đếm.
-- Đã chốt 2026-12-25: ngưỡng ở trên.
+- Đã chốt 2026-12-25: ngưỡng ở trên; lệnh được đọc lịch sử phiên ở mỗi lần đếm của việc này, chỉ lấy số đếm, bỏ qua dự án ngoài phạm vi, và chỉ sau khi lệnh qua rà.
 - Còn lại: cài bản có nối, khi tới bước 4.
