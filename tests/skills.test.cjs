@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const dir = path.join(__dirname, '..', 'skills');
-const ALLOWED_KEYS = new Set(['name', 'description', 'context', 'background', 'user-invocable', 'disable-model-invocation', 'allowed-tools']);
+const ALLOWED_KEYS = new Set(['name', 'description', 'context', 'background', 'effort', 'user-invocable', 'disable-model-invocation', 'allowed-tools']);
 
 function frontmatter(file) {
   const lines = fs.readFileSync(file, 'utf8').split('\n');
@@ -36,6 +36,22 @@ test('every skill frontmatter is strict-YAML safe: values with ": " are quoted, 
       if (quoted && value.startsWith('"')) assert.doesNotMatch(value.slice(1, -1), /(^|[^\\])"/, name + ': unescaped quote inside ' + key);
     }
   }
+});
+
+// A skill's effort lasts until the end of the turn and reaches helpers with no effort of their own; in a forked skill
+// it ends with the fork. So only a forked skill may set one, and never below the model's default.
+test('only a forked skill sets an effort, and only above the default', () => {
+  const set = [];
+  for (const name of fs.readdirSync(dir)) {
+    const file = path.join(dir, name, 'SKILL.md');
+    if (!fs.existsSync(file)) continue;
+    const keys = new Map(frontmatter(file).entries);
+    if (!keys.has('effort')) continue;
+    assert.equal(keys.get('context'), 'fork', name + ': effort without context: fork leaks into the rest of the turn');
+    assert.match(keys.get('effort'), /^(high|xhigh)$/, name + ': effort');
+    set.push(name);
+  }
+  assert.deepEqual(set.sort(), ['bk-audit', 'bk-review']);
 });
 
 test('every skill has a name matching its folder and a description within the budget', () => {
