@@ -59,9 +59,10 @@ function git(args, { input = '', each, codes = [0] } = {}) {
 // ---------- what is about to leave ----------
 // The commits the destination lacks. The remote-tracking refs of that very remote say what it has, so a commit that is
 // already on another, private remote is still looked at on its way to a public one. Not so for a remote with a push
-// address of its own: its refs speak for both addresses, and what the fetch address has is not looked at. A push to an
-// address uses the remotes with the same address. What Git was just told the destination's refs hold counts too, when
-// the commit is here.
+// address of its own: its refs speak for both addresses, and what the fetch address has is not looked at. Nor for one
+// pointed at another address since: its refs speak for the old one until a fetch with --prune. A push to an address uses
+// the remotes with the same address. What Git was just told the destination's refs hold counts too, when the commit is
+// here.
 const isAddress = (name, url) => name === url || /[:\\]/.test(name);
 const sameAddress = (a, b) => { const [x, y] = [a, b].map((u) => u.replace(/^(\w+:\/\/)[^@/]*@/, '$1').replace(/\\/g, '/').replace(/\/+$/, '').replace(/\.git$/, '')); return x === y; };
 

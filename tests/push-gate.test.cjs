@@ -539,6 +539,29 @@ test('a key already found holds the push when another part fails', () => {
   held(push(w, dir), /aws-access-key at notes\.md:1/, /it failed \(.*\)\. Not looked at: whether the code was checked/);
 });
 
+test('a key the search reaches only after another part failed still holds the push', () => {
+  const w = world();
+  const dir = repo(w);
+  commit(w, dir, { 'notes.md': `${FAKE_KEY}\n` });
+  commit(w, dir, { 'app.js': 'exports.a = 2;\n', 'big.txt': 'nothing to see on this line\n'.repeat(600000) });
+  const state = path.join(w.copy, 'scripts', 'lib', 'state.cjs');
+  fs.writeFileSync(state, fs.readFileSync(state, 'utf8').replace('static all(', 'static gone('));
+  held(push(w, dir), /aws-access-key at notes\.md:1/, /it failed \(/);
+});
+
+test('a push to an address no remote has skips what Git was told is already there', () => {
+  const w = world();
+  const dir = repo(w);
+  const bare = path.join(w.dir, 'elsewhere.git');
+  w.git(w.dir, 'init', '-q', '--bare', '-b', 'main', bare);
+  commit(w, dir, { 'notes.md': `${FAKE_KEY}\n` });
+  held(push(w, dir, [bare, 'main']), /aws-access-key at notes\.md:1/);
+  const old = spawnSync('git', ['push', '-q', bare, 'main'], { cwd: dir, env: { ...w.env, CLAUDECODE: '' }, encoding: 'utf8' });
+  assert.equal(old.status, 0, old.stderr);
+  commit(w, dir, { 'readme.md': 'words\n' });
+  goes(push(w, dir, [bare, 'main']));
+});
+
 test('content made to be slow is read in time, or stopped in time', () => {
   const w = world();
   const dir = repo(w);
