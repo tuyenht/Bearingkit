@@ -59,8 +59,14 @@ test('every agent names its tools, holds no editing tool and carries the safety 
     const tools = (frontmatter(text).tools || '').split(/,\s*/);
     assert.ok(tools.includes('Read'), f + ': names its tools');
     for (const t of ['Edit', 'Write', 'NotebookEdit']) assert.ok(!tools.includes(t), f + ': no ' + t);
-    for (const s of ['secrets', 'force-push', 'git reset --hard', 'weaken a test']) assert.ok(text.includes(s), f + ': ' + s);
+    assert.ok(text.includes('\nNever read or print secrets (`.env`, keys, tokens, credentials), never force-push, never run `git reset --hard`, and never delete or weaken a test to make it pass.\n'), f + ': safety line');
   }
+});
+
+test('the reviewer holds the four reading tools only, and is told where the kit is', () => {
+  const { text } = agentFiles.find(({ f }) => f === 'bk-reviewer.md');
+  assert.deepEqual(frontmatter(text).tools.split(/,\s*/).sort(), ['Bash', 'Glob', 'Grep', 'Read']);
+  assert.ok(text.includes('${CLAUDE_PLUGIN_ROOT}'), 'the path of the kit');
 });
 
 // `memory` hands Read, Write and Edit to an agent whatever `tools` says; only `disallowedTools` takes them back.

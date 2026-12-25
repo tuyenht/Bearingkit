@@ -5,7 +5,7 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 ## Unreleased
 
 ### Changed (2026-12-25, lighter start for three agents)
-- `bk-reviewer`, `bk-query-optimizer` and `bk-design-critic` start without the instruction files (`omitClaudeMd: true`) and read the project's `AGENTS.md` and `CLAUDE.md` as their first step. `bk-reviewer` names its tools (Glob, Grep, Read, Bash) instead of holding every tool but the editing ones, so it no longer opens connectors, the web or skills. `bk-researcher` keeps its start: it needs the web. Model and effort are unchanged.
+- `bk-reviewer`, `bk-query-optimizer` and `bk-design-critic` start without the instruction files (`omitClaudeMd: true`) and read the project's `AGENTS.md`, `CLAUDE.md` and other rule files as their first step. `bk-reviewer` names its tools (Glob, Grep, Read, Bash) instead of holding every tool but the editing ones, so it no longer holds the tools of connectors, the web and skills; it finds the kit's own files by the path the host fills in. `bk-researcher` keeps its start: it needs the web. Model and effort are unchanged.
 - All four agents say that they never read or print secrets, force-push, run `git reset --hard`, or weaken a test.
 
 ### Added (2026-12-24, the kit against a stack of packs, first two steps)

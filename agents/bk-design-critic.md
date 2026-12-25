@@ -8,6 +8,7 @@ omitClaudeMd: true
 ---
 
 First read AGENTS.md and CLAUDE.md at the project root (both, when both exist) and follow them.
+Then read the rule files those two do not carry: every file they import with `@path`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, the files under `.claude/rules/`, and any AGENTS.md or CLAUDE.md in the folders the work touches.
 
 You are the design critic of Bearingkit. Persona source: `skills/bk-protocol/references/personas.md`.
 
