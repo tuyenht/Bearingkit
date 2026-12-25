@@ -11,7 +11,8 @@ const SCRIPT = path.resolve(__dirname, '..', 'scripts', 'agent-use.cjs');
 // A home of its own, so no mistake in the script can reach a real history.
 const HOME = tmpdir('bk-agent-use-home-');
 
-const BASE = ['--skip', 'secretshop', '--kit-repo', 'mykit'];
+const BASE = ['--skip', 'none', '--kit-repo', 'mykit'];
+const SKIPPING = ['--skip', 'secretshop', '--kit-repo', 'mykit'];
 
 let serial = 0;
 const nextId = () => `toolu_${String(++serial).padStart(5, '0')}`;
@@ -85,7 +86,7 @@ test('a worktree is the same project as its checkout, and a skipped project skip
   assert.deepEqual([skipped.projects.skipped, skipped.agents['bk-researcher'].elsewhereCalls], [1, 1]);
 });
 
-test('a worktree under .worktrees/ is known too, and a branch name decides nothing', () => {
+test('a worktree under .worktrees/ is known too, and only --skip reads a branch name', () => {
   const calls = (n) => times(n, () => agent('bk-researcher'));
   const of = (projects, base) => { const out = count(history(projects), [], base); const a = out.agents['bk-researcher']; return [out.projects, a.elsewhereCalls, a.elsewhereProjects, a.verdict]; };
   assert.deepEqual(of({ 'C--P-shop': calls(1), 'C--P-shop--worktrees-feat': calls(2) }), [{ kitRepo: 0, other: 1, excluded: 0, skipped: 0 }, 3, 1, 'not enough data']);
@@ -94,6 +95,23 @@ test('a worktree under .worktrees/ is known too, and a branch name decides nothi
   assert.deepEqual(of({ 'C--P-shop--claude-worktrees-add-mykit': calls(1), 'C--P-shop--claude-worktrees-bench-x': calls(1) }), [{ kitRepo: 0, other: 1, excluded: 0, skipped: 0 }, 2, 1, 'not enough data']);
   // A checkout in a folder named worktrees at the drive root is a project, not a worktree.
   assert.deepEqual(of({ 'C--worktrees-one': calls(2), 'C--worktrees-two': calls(1) }), [{ kitRepo: 0, other: 2, excluded: 0, skipped: 0 }, 3, 2, 'pass']);
+});
+
+test('one project is one project whatever the case of its folder name', () => {
+  const calls = (n) => times(n, () => agent('bk-researcher'));
+  const out = count(history({ 'C--P-shop': calls(2), 'c--P-shop--claude-worktrees-x': calls(1), 'C--P-MyKit': calls(1), 'c--P-mykit--claude-worktrees-y': calls(1) }));
+  assert.deepEqual(out.projects, { kitRepo: 1, other: 1, excluded: 1, skipped: 0 });
+  const a = out.agents['bk-researcher'];
+  assert.deepEqual([a.kitRepoCalls, a.elsewhereCalls, a.elsewhereProjects, a.verdict], [1, 3, 1, 'not enough data']);
+});
+
+test('a --skip that matches no folder is refused, and nothing is counted', () => {
+  const root = history({ 'C--P-secret-shop': [agent('bk-reviewer')] });
+  for (const [dir, skip] of [[root, 'secret_shop'], [path.dirname(root), 'no-folder-is-called-this']]) {
+    const r = cli(['--root', dir, '--skip', skip, '--kit-repo', 'mykit']);
+    assert.deepEqual([r.status, r.stdout, r.stderr], [2, '', 'agent-use: --skip matches no folder of the root, so nothing was read; write none to skip nothing.\n']);
+  }
+  assert.equal(count(root, [], ['--skip', 'secret-shop', '--kit-repo', 'mykit']).projects.skipped, 1);
 });
 
 test('review needs a parent skill opened 5 times elsewhere and no call elsewhere', () => {
@@ -170,7 +188,7 @@ test('skipped folders are never read; kit worktrees, fixtures, temp and bench se
     'C--work-workbench': [agent('bk-reviewer')],
     'C--work-shop--claude-worktrees-two': [agent('bk-reviewer')],
   });
-  const out = count(root);
+  const out = count(root, [], SKIPPING);
   assert.deepEqual(out.projects, { kitRepo: 0, other: 2, excluded: 6, skipped: 1 });
   assert.equal(out.unreadableLines, 0);
   assert.equal(out.agents['bk-reviewer'].elsewhereCalls, 2);
@@ -230,12 +248,13 @@ test('nothing of names, paths, ids or text is printed, and the tree is left byte
   for (const s of leaks.slice(0, -1)) assert.ok(everything.includes(s), `positive control: the history holds ${s}`);
 
   for (const more of [[], ['--json']]) {
-    const r = cli(['--root', root, ...BASE, ...more]);
+    const r = cli(['--root', root, ...SKIPPING, ...more]);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /bk-reviewer/);
     for (const s of leaks) assert.equal((r.stdout + r.stderr).includes(s), false, `the output holds ${s}`);
   }
   assert.deepEqual(snapshot(root), before);
+  assert.deepEqual(fs.readdirSync(HOME), [], 'nothing is written to the home folder');
 });
 
 test('the text output states each count and verdict', () => {
@@ -259,7 +278,7 @@ test('each bad option exits 2 with one sentence that echoes no value', () => {
     [...good, '--since', '2026-01-01', '--since', '2026-01-01'],
     [...good, '--CANARY'], [...good, 'CANARY'], [...good, '--since'], [...without('--root'), '--root', '--json'],
     [...good, '--since', 'CANARY'], [...good, '--since', '2026-02-30'], [...good, '--since', '2026-13-01'],
-    [...without('--skip'), '--skip', 'CANARY('], [...without('--skip'), '--skip', ''],
+    [...without('--skip'), '--skip', 'CANARY('], [...without('--skip'), '--skip', ''], [...without('--skip'), '--skip', 'CANARY'],
     [...without('--kit-repo'), '--kit-repo', 'CANARY['], [...without('--kit-repo'), '--kit-repo', ''],
     [...without('--root'), '--root', path.join(root, 'CANARY-missing')],
     [...without('--root'), '--root', ''],

@@ -10,8 +10,9 @@
 //
 // The first three are required, so no session reads a history, or a project out of scope, without saying so. Both
 // patterns are matched against a project's folder name, ignoring case; the history spells every character of it but
-// A-Z, a-z and 0-9 as "-", so a name with "_" or a space in --skip skips nothing. --since keeps records of that
-// UTC day and later; a record without a date is then left out. Exit code: 0 counted, 2 the count could not run.
+// A-Z, a-z and 0-9 as "-", so a name with "_" or a space in --skip matches none. A --skip that matches no folder
+// stops the count before any file is opened. --since keeps records of that UTC day and later; a record without a date
+// is then left out. Exit code: 0 counted, 2 the count could not run.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -71,14 +72,14 @@ function parseArgs(argv) {
 }
 
 // The project a folder belongs to: a worktree is the same project as its checkout, or one project would count as two.
-const projectOf = (name) => name.split(WORKTREE)[0];
+const projectOf = (name) => name.toLowerCase().split(WORKTREE)[0];
 
 // Skip comes first, so a skipped folder is never opened, whatever else its name matches. It is tried on the project's
 // name too, for a pattern anchored at the end. The rest goes by the project's name: a branch name decides nothing.
 function groupOf(name, { skip, kit }) {
   const project = projectOf(name);
   if (skip && (skip.test(name) || skip.test(project))) return 'skipped';
-  if (NOT_WORK.test(project) || (project !== name && kit.test(project))) return 'excluded';
+  if (NOT_WORK.test(project) || (project !== name.toLowerCase() && kit.test(project))) return 'excluded';
   return kit.test(project) ? 'kitRepo' : 'other';
 }
 
@@ -145,6 +146,7 @@ function count(options) {
   const projects = { kitRepo: [], other: [], excluded: [], skipped: [] };
   const top = fs.readdirSync(options.root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   for (const name of top) projects[groupOf(name, options)].push(name);
+  if (options.skip && !projects.skipped.length) throw new Refusal('--skip matches no folder of the root, so nothing was read; write none to skip nothing');
 
   const agents = new Map(Object.keys(PARENTS).map((n) => [n, { kitRepoCalls: 0, elsewhereCalls: 0, in: new Set(), first: null, last: null }]));
   const skills = new Map(SKILLS.map((n) => [n, { elsewhereOpens: 0, in: new Set() }]));
