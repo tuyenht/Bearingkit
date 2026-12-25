@@ -123,6 +123,7 @@ test('the pages load nothing from another host, and their fonts are in the repos
     const loads = [...html.matchAll(/<(?:script|img|iframe|source)\b[^>]*\ssrc="([^"]*)"/g), ...html.matchAll(/<link\b(?=[^>]*\srel="(?:stylesheet|preconnect|preload|dns-prefetch)")[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
     assert.ok(loads.some((l) => l.startsWith('/fonts.css')), `${lang}: the font sheet is linked`);
     assert.deepEqual(loads.filter((l) => /^(?:https?:)?\/\//.test(l)), [], `${lang}: loaded from another host`);
+    assert.equal(html, html.normalize('NFC'), `${lang}: a combining mark, which the check below does not see`);
     const letters = new Set(html.match(/\p{L}/gu));
     assert.deepEqual([...letters].filter((c) => !ranges.some(([a, b = a]) => c.codePointAt(0) >= a && c.codePointAt(0) <= b)), [], `${lang}: letters no font file covers`);
   }
