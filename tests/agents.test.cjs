@@ -49,7 +49,7 @@ test('an agent that starts without the instruction files reads them first', () =
   assert.ok(light.length >= 3, 'the light agents are found');
   for (const { f, text } of light) {
     const body = text.split('\n---\n').slice(1).join('\n---\n').trimStart();
-    assert.ok(body.startsWith('First read AGENTS.md and CLAUDE.md at the project root (both, when both exist) and follow them.\nThen read the rule files those two do not carry: '), f + ': first two sentences');
+    assert.ok(body.startsWith('First read AGENTS.md and CLAUDE.md at the project root (both, when both exist) and follow them.\nThen read the rule files those two do not carry: every file they import with `@path`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, the files under `.claude/rules/`, and any AGENTS.md or CLAUDE.md in the folders the work touches.\n'), f + ': first two sentences');
     assert.ok(/\bRead\b/.test(frontmatter(text).tools), f + ': can read them');
   }
 });
@@ -73,7 +73,7 @@ test('the reviewer is Opus at high effort, holds the four reading tools only and
   assert.deepEqual(frontmatter(text).tools.split(/,\s*/).sort(), ['Bash', 'Glob', 'Grep', 'Read']);
   assert.equal(frontmatter(text).model, 'opus');
   assert.equal(frontmatter(text).effort, 'high');
-  assert.ok(text.includes('\nNever change, commit or push anything in the project, through Bash either;'), 'read-only sentence');
+  assert.ok(text.includes('\nNever change, commit or push anything in the project, through Bash either; the only files you may write are the review records a skill of the kit asks for, and your own memory.\n'), 'read-only sentence');
 });
 
 // `memory` hands Read, Write and Edit to an agent whatever `tools` says; only `disallowedTools` takes them back.
