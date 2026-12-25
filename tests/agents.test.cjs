@@ -49,7 +49,7 @@ test('an agent that starts without the instruction files reads them first', () =
   assert.ok(light.length >= 3, 'the light agents are found');
   for (const { f, text } of light) {
     const body = text.split('\n---\n').slice(1).join('\n---\n').trimStart();
-    assert.ok(body.startsWith('First read AGENTS.md and CLAUDE.md at the project root (both, when both exist) and follow them.\n'), f + ': first sentence');
+    assert.ok(body.startsWith('First read AGENTS.md and CLAUDE.md at the project root (both, when both exist) and follow them.\nThen read the rule files those two do not carry: '), f + ': first two sentences');
     assert.ok(/\bRead\b/.test(frontmatter(text).tools), f + ': can read them');
   }
 });
@@ -63,10 +63,17 @@ test('every agent names its tools, holds no editing tool and carries the safety 
   }
 });
 
-test('the reviewer holds the four reading tools only, and is told where the kit is', () => {
+test('every agent is told where the kit is', () => {
+  for (const { f, text } of agentFiles) assert.ok(text.includes('is at `${CLAUDE_PLUGIN_ROOT}`'), f + ': the path of the kit');
+});
+
+// The merge gate of docs/specs/2026-10-06-autopilot-design.md relies on this agent being Opus at high effort and read-only.
+test('the reviewer is Opus at high effort, holds the four reading tools only and is told to change nothing', () => {
   const { text } = agentFiles.find(({ f }) => f === 'bk-reviewer.md');
   assert.deepEqual(frontmatter(text).tools.split(/,\s*/).sort(), ['Bash', 'Glob', 'Grep', 'Read']);
-  assert.ok(text.includes('${CLAUDE_PLUGIN_ROOT}'), 'the path of the kit');
+  assert.equal(frontmatter(text).model, 'opus');
+  assert.equal(frontmatter(text).effort, 'high');
+  assert.ok(text.includes('\nNever change, commit or push anything in the project, through Bash either;'), 'read-only sentence');
 });
 
 // `memory` hands Read, Write and Edit to an agent whatever `tools` says; only `disallowedTools` takes them back.
