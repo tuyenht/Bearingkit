@@ -28,12 +28,18 @@ These come from documentation; no run has checked them here.
 
 ## Design
 
-1. **Main conversation:** Opus 5.6, medium, whatever the message. The model itself thinks more or less at each step.
+1. **Main conversation:** the newest Opus the host offers (`opus`), at that model's default effort, whatever the message. The model itself thinks more or less at each step.
 2. **Hard parts:** `effort: high` on the two forked skills, `bk-audit` and `bk-review`. The level ends with the fork. `bk-debug` already sends a bug to `bk-audit` after three failed fixes. Known limit: a user on xhigh gets high inside the fork.
 3. **Helpers:** agents with a fixed level. Reading, research, query plans, design critique: Sonnet, medium. Hot-path review: Opus, high. As now.
 4. **Advisor:** the merge gate needs a replacement before 5 January 2027: a second independent Opus reviewer at high effort. Its text is a separate change.
 5. **Waste:** connectors and plugins a project does not use are turned off for that project (`disableClaudeAiConnectors`, `enabledPlugins` in `.claude/settings.local.json`; behaviour not checked yet; the app's own connector switch is for the whole account). Independent calls go in one step. A look-up of a few calls gets no helper.
 6. **Other projects and computers:** the same through the kit where it is installed; elsewhere medium is already the default, so only a saved higher level needs a look. Routing text in the owner's global instructions stays the owner's.
+
+7. **Family, not version (owner, 2026-12-25).** Settings, agents and instructions name `opus`, `sonnet`, `haiku`, `fable`, never a number, so a new version is used as soon as the host knows it. Facts read 2026-12-25 (https://code.claude.com/docs/en/model-config):
+   - The names move over time, but only as far as the installed Claude Code knows: 2.1.332, the terminal version on this computer, still gives 5.5 for `opus` and `sonnet`; 5.6 needs 2.1.354. So Claude Code has to be kept up to date.
+   - A resumed session keeps the model it was saved on; an old session is moved by hand, or a new one started.
+   - Registered measurements keep a full version. A new version there is a new measurement, never mixed with old rows.
+8. **Newer is the default, not a proof.** For 5.6 against 5.5 at medium, Anthropic reports 56% against 31% (Opus) and 47% against 15% (Sonnet) on FrontierCode 2.0; the Opus cost per task similar or lower, the Sonnet cost higher there (0.59 against 0.37 USD), token prices the same (https://www.anthropic.com/news/claude-opus-5-6). Not measured here. When a version arrives: use it, then compare `usage` and rework over the first week; go back only for a measured loss, by pinning the old version until the next one.
 
 ## What must change with it
 
