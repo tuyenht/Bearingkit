@@ -1,6 +1,6 @@
 # Trạng thái dự án Bearingkit
 
-Cập nhật: **2026-11-29: `PAUSE` (mục 115, tự soát); 2026-11-30 tới 12-24: mục 117 tới 171.** Bước 1 mới của `bk-spec` (mở file stack trước) vào `main` 2026-10-15 (`bc541c1`, không đo lại trên bản merge). Nhãn: đạt ngưỡng trên `node-01` và `py-01`, `claude-sonnet-5-5`, host `2.1.291`, hỏi bằng lời thường: file stack mở 47/48 phiên K-after so với 5/48 K-before, p = 3,6e-20; tốt hơn các plugin kiến thức stack đã ghim ở rủi ro deadline trên hai task này. Không được nói: điều gì về "Sonnet" nói chung, task, model, host khác; "tốt hơn nguồn của nó"; bước này lặp lại kết quả của `bk-build`; đạt ngưỡng không cho thấy rủi ro deadline được qua nhiều hơn; cây C/C++ chưa đo. Nhãn được dùng cho `bk-plan`: đạt ngưỡng đã đăng ký trên `plan-01`, `claude-sonnet-5-5`, ở lượt đo thứ hai của bản chữ, theo cách đọc B kèm F do owner chọn đích danh; tốt hơn `superpowers:writing-plans` như đã đọc trên task và model đó; với `to-tickets`: chưa so. Không được nói: lượt hai lặp lại lượt đầu, hai lượt gộp lại, điều gì về "Sonnet" nói chung, hay guard cho thấy bản chữ có tác dụng. Phiên gần nhất: `docs/handoff/2026-12-10-v03-gate.md` (mục 141 tới 156), trước đó `2026-11-29-pause.md` (mục 111 tới 150); dự án: Block 2 của `2026-10-26-p6-scorer.md` (`RUN`, mục 87). Lịch sử file này (nguyên văn tới `b89eb36`): `docs/status-history.md`; mọi tham chiếu "status §N" viết trước 2026-09-26 trỏ về đó.
+Cập nhật: **2026-12-25, mục 178; `PAUSE` từ 2026-11-29.** Bước 1 mới của `bk-spec` (mở file stack trước) vào `main` 2026-10-15 (`bc541c1`, không đo lại trên bản merge). Nhãn: đạt ngưỡng trên `node-01` và `py-01`, `claude-sonnet-5-5`, host `2.1.291`, hỏi bằng lời thường: file stack mở 47/48 phiên K-after so với 5/48 K-before, p = 3,6e-20; tốt hơn các plugin kiến thức stack đã ghim ở rủi ro deadline trên hai task này. Không được nói: điều gì về "Sonnet" nói chung, task, model, host khác; "tốt hơn nguồn của nó"; bước này lặp lại kết quả của `bk-build`; đạt ngưỡng không cho thấy rủi ro deadline được qua nhiều hơn; cây C/C++ chưa đo. Nhãn được dùng cho `bk-plan`: đạt ngưỡng đã đăng ký trên `plan-01`, `claude-sonnet-5-5`, ở lượt đo thứ hai của bản chữ, theo cách đọc B kèm F do owner chọn đích danh; tốt hơn `superpowers:writing-plans` như đã đọc trên task và model đó; với `to-tickets`: chưa so. Không được nói: lượt hai lặp lại lượt đầu, hai lượt gộp lại, điều gì về "Sonnet" nói chung, hay guard cho thấy bản chữ có tác dụng. Phiên gần nhất: `docs/handoff/2026-12-25.md`, trước đó `2026-12-10-v03-gate.md`. Lịch sử file này (nguyên văn tới `b89eb36`): `docs/status-history.md`; mọi tham chiếu "status §N" viết trước 2026-09-26 trỏ về đó.
 
 > **File này là bảng điều khiển, không phải nguồn sự thật.** Nó chỉ đếm và trỏ; nội dung thật nằm ở:
 > - thiết kế: `docs/specs/2026-09-11-bearingkit-v2-design.md` (§13 bảng mốc, §15 log quyết định);
@@ -22,7 +22,7 @@ Mốc **v0.3**, mục 9 của thứ tự v0.3: `bk-ship` + `bk-close` (P6); năm
 | Nguồn có `derived` (chữ thật đã port) | **4** nguồn, **29** mục dẫn xuất trên **27** file kit | `_build/v03-prep/recount-status-numbers.cjs` |
 | Mục trong `NOTICE` | **3** (anthropics/claude-plugins-official, mattpocock/skills, obra/superpowers) | `grep '^##' NOTICE` |
 | Kiểm kê từng mục (§5.2) | **1.295** mục của **22/22** nguồn: 46 absorb, 610 idea, 639 drop, 0 lệch | `node scripts/inventory-items.cjs totals docs/specs/2026-09-18-item-inventory.md` |
-| Test | **1.207**: 1.206 đạt, 0 lỗi, 1 bỏ qua; Windows, Node 25.3.0, 2026-12-24, `4ea903f` (trang ghi cùng số) | `node --test "tests/**/*.test.cjs"` |
+| Test | **1.297**: 1.296 đạt, 0 lỗi, 1 bỏ qua; Windows, Node 25.3.0, 2026-12-25, `0934059` (trang còn ghi 1.207 của 2026-12-24) | `node --test "tests/**/*.test.cjs"` |
 | Prompt activation | **96** ở `phase-1.jsonl`, **6** ranh giới, **2** acceptance | `evals/activation/*.jsonl` |
 | Case trong `skills/<name>/tests/` | **17/17** skill, **61** case (`bk-protocol` không cần) | `recount-status-numbers.cjs` |
 | File stack `bk-build/references/stacks/` | **8/8** trên `main` (`typescript-react`, `kotlin`, `sql`, `node`, `python`, `php-laravel`, `shell`, `c-cpp`) | `ls` |
@@ -30,7 +30,7 @@ Mốc **v0.3**, mục 9 của thứ tự v0.3: `bk-ship` + `bk-close` (P6); năm
 | Hàng nguồn trong ma trận | **39** | `grep -c '^\| [0-9]' docs/specs/2026-09-10-coverage-matrix.md` |
 | Host đã qua acceptance | **2/7** (Claude Code, Antigravity; bảy host của `docs/hosts.md`, trong đó Copilot CLI và Factory Droid chung một mục. §2 mục 11 là chỉ số khác: 2/6 host owner thực dùng, câu 8) | `docs/hosts.md` |
 | Bootstrap protocol | **6.483/6.500** ký tự | proxy của `tests/session-start.test.cjs`, đo lại 2026-12-07 |
-| Dòng trong `docs/field-defects.md` | **0** (mục 92; 2026-11-25 chưa thêm dòng) | `grep -c '^D-[0-9]' docs/field-defects.md` |
+| Dòng trong `docs/field-defects.md` | **36** (đếm 2026-12-25) | `grep -c '^D-[0-9]' docs/field-defects.md` |
 | Bản cài hằng ngày | host tự cập nhật theo `main`, số đọc ở mục 86; `doctor` sáu `ok`, một `skip` (2026-12-07, mục 137) | nhật ký mục 86, 137 |
 
 ## 2. "Hoàn thành" là gì — 12 mục: 5 đạt (số đếm hoặc phép đo), 1 đạt theo thiết kế, 6 chưa
@@ -40,7 +40,7 @@ Suy ra từ `v1 §17`, `v2 §13` (hàng v1.0), `v2 §5.3`. Số không chạy l�
 | # | Mục | Đích | Hôm nay |
 |---|---|---|---|
 | 1 | Catalog đủ skill (v2 §5.1) | 18 | **18/18** |
-| 2 | Mỗi skill đạt cả 5 điều kiện quality bar (v2 §5.3) | 18/18 | **0/18 đủ cả năm; 17 đạt 4/5** (thừa hưởng 2026-09-24). Thiếu chung: **#2**, mỗi dòng luật truy được về nguồn hoặc field lesson |
+| 2 | Mỗi skill đạt cả 5 điều kiện quality bar (v2 §5.3) | 18/18 | **0/18 đủ cả năm; 17 đạt 4/5** (thừa hưởng 2026-09-24). Thiếu chung: **#2**, mỗi dòng luật truy được về nguồn hoặc field lesson: 134/200, số chặt 124 (mục 178) |
 | 3 | File stack (v2 §5.5) | 8 | **8/8** trên `main` (`node` P3b, `python` P3c, `php-laravel` và `shell` 2026-10-01, `c-cpp` 2026-10-09) |
 | 4 | Nguồn lấy chữ hoặc lấy ý có quyết định, kèm `NOTICE`/`derived` khi lấy chữ | 11 | **3/11** |
 | 5 | Fixed context ≤5.000 qua `/context` (v1 §17, v2 §12) | 1 số | **Đạt trên Claude Code, ≈4.100**, 17 skill, đọc lại 2026-12-07 bằng `/context` (mục 138) |
@@ -58,15 +58,15 @@ Suy ra từ `v1 §17`, `v2 §13` (hàng v1.0), `v2 §5.3`. Số không chạy l�
 |---|---|---|
 | `0.1.0-phase1` | đã phát hành 2026-09-11 | `docs/compat/phase-1-gate.md` |
 | v0.2 | cổng đo đạt từ 2026-09-17; còn hạng mục #11 (các nguồn còn lại); chắt lọc tám skill lifecycle đang làm trong v0.3 | `docs/status-history.md` §4, §5 |
-| **v0.3** | **đang làm**: catalog đủ; sprint lifecycle tới `bk-build` xong; `bk-spec` bước 1 vào `main` 2026-10-15, `bk-plan` 2026-10-07; `bk-ship`/`bk-close`: ba task, 9 phiên sàn (2026-10-16), phần chấm và limits (2026-10-26); giai đoạn 1 (2026-10-30): cả hai task trượt cổng, sprint đóng; `--verify` đã quyết, chờ task khác (mục 79); E-C1 vào `main` 2026-11-01 (`01f8981`, chưa đo); cổng: đo xong hai host (Antigravity qua bản copy kit), mục 6 không đạt trên Antigravity, owner quyết (`docs/plans/2026-12-07-v03-gate.md`) | `docs/plans/2026-09-26-v03-roadmap.md` |
-| v0.4 | chưa bắt đầu: pack tuỳ chọn, hook push/deploy (Biome/Pint, câu 9), acceptance Gemini CLI / Cursor / Codex; agent dùng hằng ngày (mục 142) | spec §13 |
+| **v0.3** | **đang làm**: catalog đủ; sprint lifecycle tới `bk-build` xong; `bk-spec` bước 1 vào `main` 2026-10-15, `bk-plan` 2026-10-07; `bk-ship`/`bk-close`: ba task, 9 phiên sàn (2026-10-16), phần chấm và limits (2026-10-26); giai đoạn 1 (2026-10-30): cả hai task trượt cổng, sprint đóng; `--verify` đã quyết, chờ task khác (mục 79); E-C1 vào `main` 2026-11-01 (`01f8981`, chưa đo); cổng: **chưa qua**, mục 6 trên Antigravity (owner, mục 178; `docs/plans/2026-12-07-v03-gate.md`) | `docs/plans/2026-09-26-v03-roadmap.md` |
+| v0.4 | chưa bắt đầu, được phép bắt đầu (mục 178), kế hoạch `docs/plans/2026-12-24-v04-plan.md` chờ owner duyệt: pack tuỳ chọn, hook push/deploy (Biome/Pint, câu 9), acceptance Gemini CLI / Cursor / Codex; agent dùng hằng ngày (mục 142) | spec §13 |
 | v1.0 | chưa bắt đầu: outcome benchmark đủ 12 task, `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26), listing marketplace, publish từ history squash (README EN+VI và CI đã có) | spec §13 |
 
 ## 4. Đang chờ owner
 
-- **Đo kit so với một chồng gói** (2026-10-08): M1, M2 xong 2026-12-24 (mục 170, `docs/specs/2026-12-24-kit-vs-stack-results.md`); M3 chờ owner.
+- **Đo kit so với một chồng gói** (2026-10-08): M1, M2 xong 2026-12-24 (mục 170, `docs/specs/2026-12-24-kit-vs-stack-results.md`); M3 hoãn (mục 178).
 - **38/38 câu D5 có quyết định** (`docs/specs/2026-09-12-d5-owner-questions.md`). Mới nhất: câu 38 (2026-09-27), cách đo ba file stack còn lại của P4.
-- Việc chờ owner: danh sách ở `2026-11-29-pause.md`: K-before 2026-10-28 không đọc được tệp (mục 122): câu chữ nhãn; pilot: Giai đoạn 5 xong, hai bên 8/8, luật đã đăng ký ghi "chưa so được" vì một dấu sai; theo luật pilot dừng ở đây nếu owner không chỉ bước tiếp (mục 135); chữ dòng 43 của spec autopilot (mục 91); bản nháp đối chiếu nguồn gốc luật; thu hồi khóa `p6-key`; `evals/bench/review-loop-02/build.cjs:197`; lỗi (d), (e) của mục 80. `2026-10-30-p6-stage1.md`: `--verify` của D3 đã quyết, chờ task khác. `2026-10-26-p6-scorer.md`: should-fix cũ của phiên 11, 12.
+- Việc chờ owner: danh sách ở `docs/handoff/2026-12-25.md`. Cũ hơn, ở `2026-11-29-pause.md`: K-before 2026-10-28 không đọc được tệp (mục 122): câu chữ nhãn; pilot: Giai đoạn 5 xong, hai bên 8/8, luật đã đăng ký ghi "chưa so được" vì một dấu sai; theo luật pilot dừng ở đây nếu owner không chỉ bước tiếp (mục 135); chữ dòng 43 của spec autopilot (mục 91); thu hồi khóa `p6-key`; `evals/bench/review-loop-02/build.cjs:197`; lỗi (d), (e) của mục 80. `2026-10-26-p6-scorer.md`: should-fix cũ của phiên 11, 12.
 
 ## 5. Luồng mở mang từ bản cũ của file này
 
@@ -79,7 +79,7 @@ Chữ đầy đủ ở `docs/status-history.md`, §7, theo nhãn. Luồng của 
 | (ff) | Protocol còn 17 ký tự dưới trần (2026-12-07); mọi hàng router mới phải trả bằng cắt |
 | (qq) | Profile đo từng nạp connector claude.ai của tài khoản owner (không phiên nào gọi) |
 | (rr) | Còn một trường hợp con số lấy từ kiến thức chung sau bản sửa `ed8aaeb` |
-| (tt) | Antigravity mở `bk-review` cho `rev-neg-01` (nhãn `none`); lặp 2026-12-12, nhãn do owner xét |
+| (tt) | Antigravity mở `bk-review` cho `rev-neg-01` (nhãn `none`); lặp 2026-12-12; nhãn giữ (mục 178) |
 | (ss) | `bnd-en-01` chưa có lần đọc sạch trong gói đo `bk-perf` |
 | (gg) | `database-playbook` của owner và `bk-db` trả lời cùng câu hỏi database |
 | (aa) | `bk-design` chưa trỏ tới Web Interface Guidelines của Vercel dù đã quyết |

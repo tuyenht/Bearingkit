@@ -1,6 +1,6 @@
 # Traceability closure: a proposal for every rule without an anchor
 
-Status: PROPOSED, 2026-12-24, not in force. Three questions for the owner are in section 6; until they are answered nothing here changes the count. It starts from the audit draft `docs/specs/2026-11-01-skill-traceability-audit.md` ("the draft"). Documentation only: no file under `skills/`, `NOTICE` or `upstream/sources.json` is changed by it.
+Status: **answered 2026-12-25 (entry 178 of `docs/autopilot/decisions.md`): the owner chose point 1 of section 6 in its narrower form only, so the count in force is 134 of 200, with the strict 124 always printed beside it; points 2 and 3 are not taken.** The text below is the proposal of 2026-12-24 as written, and its "in force today" means that day. For the 10 rules this rests on (rows marked `anchor found | A`), this file is the register; the next paragraph's "until then" is as of 2026-12-24. It starts from the audit draft `docs/specs/2026-11-01-skill-traceability-audit.md` ("the draft"). Documentation only: no file under `skills/`, `NOTICE` or `upstream/sources.json` is changed by it.
 
 **This proposal alone does not meet condition 2** of the quality bar (`docs/specs/2026-09-11-bearingkit-v2-design.md` section 5.3). It names an anchor or an answer for each open rule. An anchor counts only after its kind is accepted (section 6) and it is written into the registered places. Until then the count stays as in the column "Traced now", and `docs/status.md` stays at 0 of 18.
 
