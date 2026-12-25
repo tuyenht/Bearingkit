@@ -51,7 +51,7 @@ function contents(root) {
   for (const bytes of files.values()) digest.update(bytes);
   const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   // Where the kit is goes along: a refusal prints the path of its recorder, so a kit that moved makes the copy old.
-  const stamp = { version, digest: digest.digest('hex').slice(0, 12), kit: root.split(path.sep).join('/') };
+  const stamp = { version, digest: digest.digest('hex').slice(0, 12), kit: realDir(root) };
   files.set('version.json', Buffer.from(JSON.stringify(stamp, null, 2) + '\n'));
   return files;
 }

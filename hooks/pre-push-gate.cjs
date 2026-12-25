@@ -3,8 +3,9 @@
 // push when a commit about to leave adds a line with the shape of a secret, when code leaves that no recorded check
 // passed on, when a sensitive file leaves without an independent review of that content, or when a code comment marks
 // something as temporary with no date or a past one.
-// It is a reminder, not a fence: --no-verify or an unset variable goes around it. So whatever goes wrong inside it lets
-// the push through with one line that says so, unless something was already found; running out of time does the same.
+// It is a reminder, not a fence: --no-verify or an unset variable goes around it. So when a part of it fails, the
+// search for secrets still finishes, and when time runs out everything stops; either way it says so in one line and
+// holds the push only for what it found.
 //
 // `bearingkit gate` copies this file and the three it requires to ~/.bearingkit/gate, where they run without the kit.
 // Git gives the remote's name and address as arguments, and one line per ref on stdin. It reads the repository and the
@@ -112,15 +113,15 @@ function under(tip, commits, key) {
 
 // ---------- added lines ----------
 const BLOCK = 1 << 18;
-const WINDOW = 1 << 20;
+const WINDOW = 1 << 17;
 const OVERLAP = 1 << 14;
 
 // Reads `git log -p` as it comes and hands over each line a commit adds, with the kinds of secret that end on it. The
 // lines around a change are read with it, because a name and its value may stand on two lines; only a match that ends
 // on an added line is new.
 class AddedLines {
-  constructor({ onSecret, onLine, onCommit, clock }) {
-    Object.assign(this, { onSecret, onLine, onCommit, clock });
+  constructor({ onSecret, onLine, onCommit, onBinary, clock }) {
+    Object.assign(this, { onSecret, onLine, onCommit, onBinary, clock });
     this.decoder = new StringDecoder('utf8');
     this.rest = [];
     this.block = [];
@@ -156,7 +157,9 @@ class AddedLines {
     this.flush();
     this.hunk = 0;
     if (l[0] === '\x01') { this.commit = l.slice(1).trim(); this.onCommit(this.commit); }
-    else if (l.startsWith('diff ')) this.file = '';
+    else if (l.startsWith('diff ')) { this.file = ''; this.combined = headerPath(l.replace(/^diff --\S+ /, '')); }
+    // Said of a merge only: --text does not reach a combined diff.
+    else if (l === 'Binary files differ') this.onBinary(this.combined, this.commit);
     else if (l.startsWith('+++ ')) this.file = headerPath(l.slice(4));
     else if (l.startsWith('@@')) {
       this.hunk = /^@+/.exec(l)[0].length - 1;
@@ -265,8 +268,9 @@ async function compare(pairs) {
 const oneSpace = (s) => String(s).trim().replace(/\s+/g, ' ');
 const list = (items, show = (x) => x) => [...items.slice(0, SHOWN).map((x) => `  ${show(x)}`), ...(items.length > SHOWN ? [`  and ${items.length - SHOWN} more`] : [])];
 const quoted = (s) => `"${s}"`;
-// A name a shell would act on inside double quotes, or one the recorder's list cannot hold, never goes into a command.
-const forCommand = (file) => !/["$`\\!,\x00-\x1f\x7f]/.test(file);
+// Only names made of these go into a command: nothing here ends a quoted text or is acted on inside one, in a POSIX
+// shell or in PowerShell, which takes curly quotes for straight ones; and the recorder's list is cut at commas.
+const forCommand = (file) => /^[\p{L}\p{M}\p{N} ._/@+=~#()[\]-]+$/u.test(file);
 
 // Why the code of a tip does not count as checked, or null when it does.
 function unchecked(tip, { runs, differ, isCode, profile, recorder }) {
@@ -318,6 +322,7 @@ async function inspect(refs, [name = '', url = name], state, clock) {
   const lines = new AddedLines({
     clock,
     onCommit: () => { state.commits++; },
+    onBinary: (file, commit) => notes.push(`${file} was changed by the merge ${commit.slice(0, 10)} itself and Git shows it only as binary there, so it was not looked at for secrets`),
     onLine: (file, text) => { if (text.includes(MARK)) marks.push({ file, text: text.trim() }); },
     onSecret: (kind, file, line, commit) => {
       const key = [kind, file, line, commit].join('\0');
@@ -350,6 +355,7 @@ async function inspect(refs, [name = '', url = name], state, clock) {
   if (!extensions.length && commits.size) notes.push('no manifest that can be read at the root of the project, so nobody knows which files are code: whether it was checked, and marks of temporary code, were not looked at');
 
   for (const tip of tips.values()) {
+    clock();
     tip.code = under(tip.id, commits, 'code');
     tip.hot = under(tip.id, commits, 'files').filter((f) => hot.some((re) => re.test(f)));
   }
@@ -363,10 +369,12 @@ async function inspect(refs, [name = '', url = name], state, clock) {
     const reviews = withHot.length ? ours('independentReviews').filter((r) => Array.isArray(r.paths)) : [];
     const differ = await compare([...withCode.flatMap((t) => runs.map((r) => `${r.tree} ${t.tree}`)), ...withHot.flatMap((t) => reviews.map((r) => `${r.tree} ${t.tree}`))]);
     for (const tip of withCode) {
+      clock();
       const held = unchecked(tip, { runs, differ, isCode, profile, recorder });
       if (held && !holds.check) holds.check = { title: `code about to leave with ${tip.ref} has not been shown to pass:`, ...held };
     }
     for (const tip of withHot) {
+      clock();
       const reasons = tip.hot.map((file) => {
         const named = reviews.filter((r) => r.paths.includes(file));
         const passed = named.some((r) => { const d = differ.get(`${r.tree} ${tip.tree}`); return d && !d.some((x) => x.file === file); });
@@ -378,7 +386,7 @@ async function inspect(refs, [name = '', url = name], state, clock) {
         holds.review = {
           title: `sensitive files about to leave with ${tip.ref} have had no independent review of this content:`,
           why: list(reasons, (r) => `${r.file} (${r.why})`),
-          next: `Have someone who did not write the change review it${named.length ? `, then record it: ${recorder} --review "${named.join(',')}" --by <reviewer>` : ''}${named.length < first.length ? '. A name with a comma, a quote or a sign a shell acts on is not put in a command: tell the user' : ''}`,
+          next: `Have someone who did not write the change review it${named.length ? `, then record it: ${recorder} --review "${named.join(',')}" --by <reviewer>` : ''}${named.length < first.length ? '. A name with a comma, a quote or another sign a shell might act on is not put in a command: tell the user' : ''}`,
         };
       }
     }
@@ -402,10 +410,10 @@ async function inspect(refs, [name = '', url = name], state, clock) {
   todo.delete('mark');
 }
 
-// A path can hold the shape of a secret, or a control character that would act on the terminal.
+// A path can hold the shape of a secret, or a character that would act on the terminal or turn the text around.
 function plain(text) {
   for (const [kind, re] of Object.entries(SECRETS)) text = text.replace(re, `[${kind}]`);
-  return text.replace(/[\x00-\x08\x0a-\x1f\x7f]/g, '?');
+  return text.replace(/[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, '?');
 }
 
 const UNDONE = {
@@ -456,9 +464,15 @@ function main(argv, { limit = LIMIT } = {}) {
   const late = () => finish(verdict(state, { late: true }));
   const clock = () => { if (Date.now() >= deadline) throw new OutOfTime(); };
   try {
-    // The source is written as the caller gave it, so it may hold spaces: `HEAD@{1 day ago}`.
-    const refs = fs.readFileSync(0, 'utf8').split('\n').map((l) => /^(.+) ([0-9a-f]+) (\S+) ([0-9a-f]+)$/.exec(l.trim())).filter((f) => f && !ZERO.test(f[2])).map((f) => f.slice(1));
-    if (!refs.length) { finish({ code: 0, text: '' }); return; }
+    // The source is written as the caller gave it, so it may hold spaces: `HEAD@{1 day ago}`. A ref holds no plain
+    // space, but it may hold any other kind.
+    const refs = [];
+    for (const l of fs.readFileSync(0, 'utf8').split('\n').filter(Boolean)) {
+      const f = /^(.+) ([0-9a-f]+) ([^ ]+) ([0-9a-f]+)\r?$/s.exec(l);
+      if (!f) state.notes.push('a line Git gave could not be read, so what it pushes was not looked at');
+      else if (!ZERO.test(f[2])) refs.push(f.slice(1, 5));
+    }
+    if (!refs.length) { finish(verdict(state)); return; }
     setTimeout(late, Math.max(0, deadline - Date.now()));
     inspect(refs, argv, state, clock).then(() => finish(verdict(state)), async (e) => {
       if (e instanceof OutOfTime) return late();
