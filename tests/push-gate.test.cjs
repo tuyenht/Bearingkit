@@ -156,6 +156,42 @@ test('a key whose name and value stand on two lines is held when only the value 
   held(push(w, dir), /assignment at settings\.yml:2/);
 });
 
+test('a source written with spaces is looked at like any other', () => {
+  const w = world();
+  const dir = repo(w);
+  commit(w, dir, { 'notes.md': `${FAKE_KEY}\n` }, 'fix the notes');
+  held(push(w, dir, ['origin', 'HEAD^{/fix the notes}:refs/heads/x']), /aws-access-key at notes\.md:1/);
+  held(push(w, dir, ['origin', 'main@{0 seconds ago}:refs/heads/y']), /aws-access-key at notes\.md:1/);
+});
+
+test('a key in UTF-16 text, in a file the project calls binary or shows through a tool of its own, is held', () => {
+  const w = world();
+  const dir = repo(w);
+  w.git(dir, 'config', 'diff.own.textconv', 'echo hidden');
+  w.git(dir, 'config', 'diff.external', 'echo hidden');
+  commit(w, dir, { '.gitattributes': 'plain.txt -diff\nshown.txt diff=own\n', 'plain.txt': `${FAKE_KEY}\n`, 'shown.txt': `${FAKE_KEY}\n`, 'wide.txt': Buffer.from(`\ufeff${FAKE_KEY}\r\n`, 'utf16le') });
+  held(push(w, dir), /at plain\.txt:1/, /at shown\.txt:1/, /at wide\.txt:1/);
+});
+
+test('a name cannot print a line of its own, show a key, pass for a commit, or reach a command', () => {
+  const w = world();
+  const dir = repo(w);
+  const bad = path.join('src', 'auth');
+  commit(w, dir, { 'src/auth/$(id).js': '1;\n', 'src/auth/a,b.js': '1;\n', 'src/auth/ok.js': '1;\n', [`${FAKE_KEY}.js`]: '1;\n' });
+  const r = push(w, dir);
+  held(r, /src\/auth\/\$\(id\)\.js \(no recorded review\)/, /--review "src\/auth\/ok\.js" --by/, /is not put in a command: tell the user/, /\[aws-access-key\]\.js/);
+  assert.equal(r.stderr.includes(FAKE_KEY), false);
+  assert.ok(fs.existsSync(path.join(dir, bad)));
+  // Names no file system here would take, put straight into a tree.
+  const blob = w.git(dir, 'rev-parse', 'HEAD:app.js');
+  const tree = (name) => { const t = spawnSync('git', ['mktree', '-z'], { cwd: dir, env: w.env, input: `100644 blob ${blob}\t${name}\0`, encoding: 'utf8' }); assert.equal(t.status, 0, t.stderr); return t.stdout.trim(); };
+  const send = (name) => { const id = w.git(dir, 'commit-tree', tree(name), '-p', 'origin/main', '-m', 'odd'); return push(w, dir, ['origin', `${id}:refs/heads/odd`]); };
+  held(send(`\x01${'a'.repeat(40)} new.js`), /new\.js/);
+  const two = send('new\nbearingkit gate: all is well.js');
+  held(two);
+  assert.doesNotMatch(two.stderr, /^bearingkit gate: all is well/m);
+});
+
 test('a key already at the destination does not hold a later push, and one already at another remote does', () => {
   const w = world();
   const dir = repo(w);
@@ -429,7 +465,7 @@ test('without a manifest secrets and reviews are still asked for, and the gate s
   commit(w, dir, { 'tool.js': `// ${MARK}\n` });
   const r = push(w, dir);
   goes(r);
-  assert.match(r.stderr, /no manifest at the root of the project/);
+  assert.match(r.stderr, /no manifest that can be read at the root of the project/);
   commit(w, dir, { 'auth/a.js': `x('${FAKE_KEY}');\n` });
   held(push(w, dir), /aws-access-key at auth\/a\.js:1/, /auth\/a\.js \(no recorded review\)/);
 });
@@ -462,6 +498,27 @@ test('a gate that cannot load, or fails inside, lets the push through and says s
   const failed = push(w, dir);
   assert.equal(failed.status, 0, failed.stderr);
   assert.match(failed.stderr, /it failed and let the push through unchecked/);
+});
+
+test('a key already found holds the push when another part fails', () => {
+  const w = world();
+  const dir = repo(w);
+  const state = path.join(w.copy, 'scripts', 'lib', 'state.cjs');
+  fs.writeFileSync(state, fs.readFileSync(state, 'utf8').replace('static all(', 'static gone('));
+  commit(w, dir, { 'app.js': 'exports.a = 2;\n', 'notes.md': `${FAKE_KEY}\n` });
+  held(push(w, dir), /aws-access-key at notes\.md:1/, /it failed \(.*\)\. Not looked at: whether the code was checked/);
+});
+
+test('content made to be slow is read in time, or stopped in time', () => {
+  const w = world();
+  const dir = repo(w);
+  const started = Date.now();
+  assert.match(hook.commentOf(`${"\\'".repeat(130000)} // ${MARK}`, 'a.js'), new RegExp(MARK));
+  assert.ok(Date.now() - started < 2000, `one long line took ${Date.now() - started} ms`);
+  commit(w, dir, { 'app.js': `// ${MARK} a\n`.repeat(60000), 'keys.txt': `${FAKE_KEY}\n`.repeat(60000), 'one.txt': `${FAKE_KEY} `.repeat(100000) });
+  const from = Date.now();
+  held(push(w, dir), /aws-access-key at keys\.txt:1 /);
+  assert.ok(Date.now() - from < 12000, `the push was held after ${Date.now() - from} ms`);
 });
 
 test('out of time it lets the push through and names what was not looked at; what it already found still holds', () => {
@@ -542,6 +599,12 @@ test('doctor speaks of the gate only where there is one, and says when the copy 
   fs.appendFileSync(path.join(w.copy, 'scripts', 'detect-stack.cjs'), '\n');
   assert.equal(line(w.home).ok, false);
   assert.equal(line(w.dir), undefined);
+  // The copy prints where the kit's recorder is, so a kit that moved makes it old.
+  gate.run({ root: ROOT, home: w.home, gitSees: w.home, version: 'git version 2.54.0' });
+  assert.equal(line(w.home).ok, true);
+  const stamp = path.join(w.copy, 'version.json');
+  fs.writeFileSync(stamp, fs.readFileSync(stamp, 'utf8').replace(/"kit": ".*"/, '"kit": "/elsewhere"'));
+  assert.equal(line(w.home).ok, false);
 });
 
 test('a glob of sensitive files is read the way the lists write it', () => {

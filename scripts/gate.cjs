@@ -47,6 +47,12 @@ function contents(root) {
   const files = new Map(FILES.map((f) => [f, fs.readFileSync(path.join(root, ...f.split('/')))]));
   files.set('gate.cjs', Buffer.from(LAUNCHER));
   files.set('gate.gitconfig', Buffer.from(CONFIG));
+  const digest = crypto.createHash('sha256');
+  for (const bytes of files.values()) digest.update(bytes);
+  const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  // Where the kit is goes along: a refusal prints the path of its recorder, so a kit that moved makes the copy old.
+  const stamp = { version, digest: digest.digest('hex').slice(0, 12), kit: root.split(path.sep).join('/') };
+  files.set('version.json', Buffer.from(JSON.stringify(stamp, null, 2) + '\n'));
   return files;
 }
 
@@ -88,11 +94,7 @@ function run({ root = ROOT, home = os.homedir(), gitSees = gitHome(), version = 
   }
   const dir = gateDir(home);
   const files = contents(root);
-  const digest = crypto.createHash('sha256');
-  for (const bytes of files.values()) digest.update(bytes);
-  const kitVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-  const stamp = { version: kitVersion, digest: digest.digest('hex').slice(0, 12), kit: root.split(path.sep).join('/') };
-  files.set('version.json', Buffer.from(JSON.stringify(stamp, null, 2) + '\n'));
+  const stamp = JSON.parse(files.get('version.json'));
   for (const [rel, bytes] of files) place(path.join(dir, ...rel.split('/')), bytes);
   log(`The push gate is copied to ${dir} (version ${stamp.version}, ${stamp.digest}). git ${found[0]} can run it.`);
   log('');

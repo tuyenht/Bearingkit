@@ -4,7 +4,7 @@
 // passed on, when a sensitive file leaves without an independent review of that content, or when a code comment marks
 // something as temporary with no date or a past one.
 // It is a reminder, not a fence: --no-verify or an unset variable goes around it. So whatever goes wrong inside it lets
-// the push through with one line that says so, and so does running out of time.
+// the push through with one line that says so, unless something was already found; running out of time does the same.
 //
 // `bearingkit gate` copies this file and the three it requires to ~/.bearingkit/gate, where they run without the kit.
 // Git gives the remote's name and address as arguments, and one line per ref on stdin. It reads the repository and the
@@ -73,13 +73,14 @@ async function remotesFor(name, url) {
 // soon as the whole of it equals no parent's: two halves that passed apart may fail together.
 function readCommits(raw, isCode) {
   const blocks = new Map();
-  for (const part of raw.split(/\x01(?=[0-9a-f]{40,64} )/).slice(1)) {
-    const fields = part.split('\0');
-    const [id, ...parents] = fields[0].trim().split(' ');
-    const files = [];
-    for (let i = 1; i < fields.length; i++) if (/^\n?:\d+ \d+ /.test(fields[i])) files.push(fields[++i]);
-    if (!blocks.has(id)) blocks.set(id, { parents: parents.filter(Boolean), sides: [] });
-    blocks.get(id).sides.push(files);
+  const fields = raw.split('\0');
+  // Field by field, so a name made to look like the start of a commit is still read as a name.
+  for (let i = 0, files; i < fields.length; i++) {
+    const start = /^\n?\x01([0-9a-f]{40,64}) ([0-9a-f ]*)$/.exec(fields[i]);
+    if (start) {
+      if (!blocks.has(start[1])) blocks.set(start[1], { parents: start[2].split(' ').filter(Boolean), sides: [] });
+      blocks.get(start[1]).sides.push(files = []);
+    } else if (/^\n?:\d+ \d+ /.test(fields[i])) files.push(fields[++i]);
   }
   const commits = new Map();
   for (const [id, { parents, sides }] of blocks) {
@@ -110,7 +111,6 @@ function under(tip, commits, key) {
 }
 
 // ---------- added lines ----------
-const lineBreaks = /\n/g;
 const BLOCK = 1 << 18;
 const WINDOW = 1 << 20;
 const OVERLAP = 1 << 14;
@@ -170,14 +170,20 @@ class AddedLines {
     this.size = 0;
     if (!block.some((l) => l.added)) return;
     const text = block.map((l) => l.text).join('\n');
+    const starts = [];
+    let at = 0;
+    for (const l of block) { starts.push(at); at += l.text.length + 1; }
     // One very long line is cut into windows that overlap, so the clock is looked at between them.
     for (let from = 0; from < text.length; from += WINDOW - OVERLAP) {
       this.clock();
       const part = text.slice(from, from + WINDOW);
       for (const [kind, re] of Object.entries(SECRETS)) {
         for (const m of part.matchAll(re)) {
-          const upTo = text.slice(0, from + m.index + m[0].length - 1);
-          const l = block[(upTo.match(lineBreaks) || []).length];
+          this.clock();
+          const last = from + m.index + m[0].length - 1;
+          let [low, high] = [0, block.length - 1]; // the line the match ends on
+          while (low < high) { const mid = (low + high + 1) >> 1; if (starts[mid] <= last) low = mid; else high = mid - 1; }
+          const l = block[low];
           if (l.added) this.onSecret(kind, this.file, l.number, this.commit);
         }
       }
@@ -206,12 +212,13 @@ const COMMENTS = [
 function commentOf(line, file) {
   const signs = COMMENTS.find(([ext]) => ext.test(file))[1];
   if (signs.includes('/*') && /^\s*\*(?:\s|$)/.test(line)) return line;
+  const alone = new Set();
   for (let i = 0; i < line.length; i++) {
     if (signs.some((s) => line.startsWith(s, i))) return line.slice(i);
-    if ('"\'`'.includes(line[i])) {
+    if ('"\'`'.includes(line[i]) && !alone.has(line[i])) {
       let end = i + 1;
       while (end < line.length && line[end] !== line[i]) end += line[end] === '\\' ? 2 : 1;
-      if (end < line.length) i = end; // no closing quote on this line: an apostrophe, not a string
+      if (end < line.length) i = end; else alone.add(line[i]); // no closing quote on this line: an apostrophe, not a string
     }
   }
   return '';
@@ -258,6 +265,8 @@ async function compare(pairs) {
 const oneSpace = (s) => String(s).trim().replace(/\s+/g, ' ');
 const list = (items, show = (x) => x) => [...items.slice(0, SHOWN).map((x) => `  ${show(x)}`), ...(items.length > SHOWN ? [`  and ${items.length - SHOWN} more`] : [])];
 const quoted = (s) => `"${s}"`;
+// A name a shell would act on inside double quotes, or one the recorder's list cannot hold, never goes into a command.
+const forCommand = (file) => !/["$`\\!,\x00-\x1f\x7f]/.test(file);
 
 // Why the code of a tip does not count as checked, or null when it does.
 function unchecked(tip, { runs, differ, isCode, profile, recorder }) {
@@ -316,13 +325,14 @@ async function inspect(refs, [name = '', url = name], state, clock) {
       secrets.set(key, `${kind} at ${file}:${line} in commit ${commit.slice(0, 10)}`);
       holds.secret = {
         title: 'a commit about to leave adds what looks like a secret. The value is not printed.',
-        why: list([...secrets.values()]),
+        get why() { return list([...secrets.values()]); },
         next: 'A later commit that removes it does not help, the value stays in the history. Rewrite the commits that have not left yet so that none holds it, and tell the user to replace the key if it was ever shared.',
       };
     },
   });
   const scanning = log(['-p', '--diff-merges=dense-combined', '-M', '--text', '-U2', '--submodule=short', '--src-prefix=a/', '--dst-prefix=b/'], { each: (chunk) => lines.write(chunk) })
     .then(() => { lines.end(); todo.delete('secret'); });
+  state.scanning = scanning;
   const listing = log(['--raw', '-z', '--diff-merges=separate', '--no-renames', '--no-abbrev']);
   // A rejection is dealt with where the promise is awaited; until then it must not count as unhandled.
   scanning.catch(() => {});
@@ -337,7 +347,7 @@ async function inspect(refs, [name = '', url = name], state, clock) {
   const commits = readCommits(await listing, isCode);
   state.total = commits.size;
   if ([...commits.values()].some((c) => !c.parents.length)) notes.push(`this push publishes a whole history (${commits.size} commits): have ${quoted(path.join(kitRoot(), 'scripts', 'privacy-scan.cjs'))} read all of it, messages and names included`);
-  if (!extensions.length && commits.size) notes.push('no manifest at the root of the project, so nobody knows which files are code: whether it was checked, and marks of temporary code, were not looked at');
+  if (!extensions.length && commits.size) notes.push('no manifest that can be read at the root of the project, so nobody knows which files are code: whether it was checked, and marks of temporary code, were not looked at');
 
   for (const tip of tips.values()) {
     tip.code = under(tip.id, commits, 'code');
@@ -363,10 +373,12 @@ async function inspect(refs, [name = '', url = name], state, clock) {
         return passed ? null : { file, why: named.length ? 'changed since its review' : 'no recorded review' };
       }).filter(Boolean);
       if (reasons.length && !holds.review) {
+        const first = reasons.slice(0, SHOWN).map((r) => r.file);
+        const named = first.filter(forCommand);
         holds.review = {
           title: `sensitive files about to leave with ${tip.ref} have had no independent review of this content:`,
           why: list(reasons, (r) => `${r.file} (${r.why})`),
-          next: `Have someone who did not write the change review it, then record it: ${recorder} --review "${reasons.slice(0, SHOWN).map((r) => r.file).join(',')}" --by <reviewer>`,
+          next: `Have someone who did not write the change review it${named.length ? `, then record it: ${recorder} --review "${named.join(',')}" --by <reviewer>` : ''}${named.length < first.length ? '. A name with a comma, a quote or a sign a shell acts on is not put in a command: tell the user' : ''}`,
         };
       }
     }
@@ -376,12 +388,14 @@ async function inspect(refs, [name = '', url = name], state, clock) {
 
   await scanning;
   // Only what is still there when it arrives: a mark a later commit removed or dated is in order.
-  const late = marks.filter((m) => isCode(m.file) && overdue(m.text, m.file));
+  const late = marks.filter((m) => { clock(); return isCode(m.file) && overdue(m.text, m.file); });
   if (late.length) {
     const raw = await git(['grep', '-n', '-z', '-w', '-a', '-F', '--full-name', '--no-color', '-e', MARK, ...tips.keys(), '--'], { codes: [0, 1] });
     const now = raw.split('\n').map((l) => /^([0-9a-f]+):([^\0]+)\0(\d+)\0(.*)$/s.exec(l)).filter(Boolean).map(([, , file, line, text]) => ({ file, line, text: text.trim() }));
     const paths = new Set(now.map((m) => m.file));
-    const left = now.filter((m) => isCode(m.file) && late.some((l) => l.text === m.text && (l.file === m.file || !paths.has(l.file))));
+    const same = new Set(late.map((l) => `${l.file}\0${l.text}`));
+    const moved = new Set(late.filter((l) => !paths.has(l.file)).map((l) => l.text));
+    const left = now.filter((m) => { clock(); return isCode(m.file) && (same.has(`${m.file}\0${m.text}`) || moved.has(m.text)); });
     const shown = [...new Set(left.map((m) => `${m.file}:${m.line} (${overdue(m.text, m.file)})`))];
     if (shown.length) holds.mark = { title: `code marked ${MARK} is overdue:`, why: list(shown), next: 'Remove the temporary code, or write the day it must be gone by on the same line, as YYYY-MM-DD.' };
   }
@@ -391,7 +405,7 @@ async function inspect(refs, [name = '', url = name], state, clock) {
 // A path can hold the shape of a secret, or a control character that would act on the terminal.
 function plain(text) {
   for (const [kind, re] of Object.entries(SECRETS)) text = text.replace(re, `[${kind}]`);
-  return text.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '?');
+  return text.replace(/[\x00-\x08\x0a-\x1f\x7f]/g, '?');
 }
 
 const UNDONE = {
@@ -401,15 +415,16 @@ const UNDONE = {
   mark: () => 'marks of temporary code',
 };
 
-// What to print and the exit code. A finding stands even when the clock ran out before the rest was looked at.
-function verdict(state, { late = false } = {}) {
+// What to print and the exit code. A finding stands even when the clock ran out, or something failed, before the rest
+// was looked at.
+function verdict(state, { late = false, failed = '' } = {}) {
   const held = ['secret', 'check', 'review', 'mark'].filter((k) => state.holds[k]).map((k) => state.holds[k]);
   const out = [];
   if (held.length) {
     out.push('bearingkit gate: this push is held.');
     held.forEach((h, i) => out.push(`  ${i + 1}. ${h.title}`, ...h.why.map((l) => `     ${l}`), `     Next: ${h.next}`));
   }
-  if (late) out.push(`bearingkit gate: stopped after ${LIMIT / 1000} seconds${held.length ? '' : ' and let the push through'}. Not looked at: ${[...state.todo].map((k) => UNDONE[k](state)).join('; ')}. For the history, use ${quoted(path.join(kitRoot(), 'scripts', 'privacy-scan.cjs'))}.`);
+  if (late || failed) out.push(`bearingkit gate: ${failed ? `it failed (${failed})` : `stopped after ${LIMIT / 1000} seconds`}${held.length ? '' : ' and let the push through'}. Not looked at: ${[...state.todo].map((k) => UNDONE[k](state)).join('; ')}. For the history, use ${quoted(path.join(kitRoot(), 'scripts', 'privacy-scan.cjs'))}.`);
   for (const n of new Set(state.notes)) out.push(`bearingkit gate: ${n}.`);
   if (held.length) {
     out.push('  If this is a mistake: an agent stops here and tells the user, it has no way around of its own. The user can push',
@@ -428,18 +443,29 @@ function main(argv, { limit = LIMIT } = {}) {
     // The exit waits for the text: on a pipe a write may still be on its way.
     process.stderr.write(text, () => process.exit(code));
   };
-  const broken = (e) => finish({ code: 0, text: plain(`bearingkit gate: it failed and let the push through unchecked (${String(e && e.message).split('\n')[0]})`) + '\n' });
-  process.on('uncaughtException', broken);
   const state = { holds: {}, notes: [], todo: new Set(['secret', 'check', 'review', 'mark']), commits: 0, total: 0 };
+  const broken = (e) => {
+    const failed = String(e && e.message).split('\n')[0];
+    finish(Object.keys(state.holds).length ? verdict(state, { failed }) : { code: 0, text: plain(`bearingkit gate: it failed and let the push through unchecked (${failed})`) + '\n' });
+  };
+  process.on('uncaughtException', broken);
+  // On Windows a program in the current folder, here the repository, would be started before the git on the PATH.
+  process.env.NoDefaultCurrentDirectoryInExePath = '1';
   // From the start of the process, which is when the person began to wait.
   const deadline = Date.now() - performance.now() + limit;
   const late = () => finish(verdict(state, { late: true }));
   const clock = () => { if (Date.now() >= deadline) throw new OutOfTime(); };
   try {
-    const refs = fs.readFileSync(0, 'utf8').split('\n').map((l) => l.trim().split(' ')).filter((f) => f.length === 4 && !ZERO.test(f[1]));
+    // The source is written as the caller gave it, so it may hold spaces: `HEAD@{1 day ago}`.
+    const refs = fs.readFileSync(0, 'utf8').split('\n').map((l) => /^(.+) ([0-9a-f]+) (\S+) ([0-9a-f]+)$/.exec(l.trim())).filter((f) => f && !ZERO.test(f[2])).map((f) => f.slice(1));
     if (!refs.length) { finish({ code: 0, text: '' }); return; }
     setTimeout(late, Math.max(0, deadline - Date.now()));
-    inspect(refs, argv, state, clock).then(() => finish(verdict(state)), (e) => (e instanceof OutOfTime ? late() : broken(e)));
+    inspect(refs, argv, state, clock).then(() => finish(verdict(state)), async (e) => {
+      if (e instanceof OutOfTime) return late();
+      // Another part failed: what the scan for secrets still finds counts.
+      try { await state.scanning; } catch { /* it failed too, and what it found before is kept */ }
+      broken(e);
+    });
   } catch (e) { broken(e); }
 }
 
