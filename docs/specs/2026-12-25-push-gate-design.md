@@ -48,7 +48,7 @@ Git từ 2.54 nhận hook khai báo trong cấu hình, không cần ghi vào `.g
 1. Git gọi thay cho hook của host; một cổng thay cho ba hook; không theo dõi từng lần sửa tệp.
 2. Gác cả agent con (bản gốc cho agent con đi qua).
 3. Chỉ push; phần deploy trong dòng v0.4 của spec v2 §13 để đợt sau. Lệnh deploy mỗi nền tảng một kiểu, và `bk-ops` đã bắt chờ duyệt.
-4. Mức thời gian: **trung vị dưới 2 giây mỗi lần push**, thay cho 100 ms. Đo 2026-12-25 trên máy owner, 21 lần: chỉ mở Node đã 118 ms, mỗi lệnh git 131 tới 177 ms, nên 100 ms không thể đạt. Mức mới chưa đo với cổng thật.
+4. Mức thời gian: **trung vị dưới 2 giây mỗi lần push**, thay cho 100 ms. Đo tay 2026-12-25 trên máy owner, 21 lần, không lưu số thô: chỉ mở Node đã 118 ms, mỗi lệnh git 131 tới 177 ms, nên 100 ms không thể đạt. Mức mới chưa đo với cổng thật.
 5. Bỏ hai thứ của bản gốc: đánh dấu `REMOVE`, và nhận vùng nhạy cảm theo nội dung.
 6. Giữ ở mọi lần đẩy cho tới khi sửa xong, thay cho chỉ nhắc một lần mỗi trạng thái.
 7. Coi cổng này là "hook thật" cho Biome và Pint ở câu 9; không viết hook định dạng riêng.

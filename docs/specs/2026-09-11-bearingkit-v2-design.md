@@ -40,7 +40,7 @@ Status: v2.0, approved by the owner on 2026-09-11 · Supersedes `2026-09-10-bear
 5. **Absorb, attribute, re-evaluate.** Permissively licensed mechanisms are adapted with attribution; `upstream/sources.json` records provenance; ideas-only sources contribute no text.
 6. **Host-agnostic text, one bootstrap per host.** Skill bodies describe actions, not tool names; `bk-protocol/references/host-tools.md` maps them. The only host-specific files are the bootstrap wiring in §3.
 7. **Evidence before assertion.** `file:line`; numbers with a method or "not measured"; negative controls; no untested claims in commits or docs; verified decisions are sticky.
-8. **Proportionate gates, in the skills.** ACT never asks; COUNCIL proposes and waits. Gates live in skill bodies on every host; host hooks that enforce them at push or deploy are optional extras where a host has the event.
+8. **Proportionate gates, in the skills.** ACT never asks; COUNCIL proposes and waits. Gates live in skill bodies on every host; a gate that enforces them at push or deploy is an optional extra.
 9. **Budget is a contract, measured at release.** Descriptions, the bootstrap and the agents listing are sized; the activation set and the token reading run before a release, not after each edit.
 
 ## 3. Hosts and bootstrap
@@ -128,7 +128,7 @@ Four personas, single-sourced in `bk-protocol/references/personas.md`: `bk-resea
 
 ## 8. Gates and session state
 
-Gates are in the skills and apply on every host: `bk-ship` refuses to push without pasted guardrail output, a clean secret scan of the staged diff, and a recorded independent review for a hot path; `bk-build` shows that only the planned files changed; `bk-close` lists live temporary bypasses. `scripts/record-guardrail.cjs` writes guardrail runs and reviews into `~/.bearingkit/state/` (v1 §10 store, unchanged) so a later host hook can read them. Host hooks that block push or deploy (`ship-gate`, `temp-bypass-gate` of v1 §10) are optional extras for hosts with a PreToolUse event, scheduled for v0.4, never required. Native deny lists for secret files are documented per host in `docs/hosts.md`; the kit writes no host settings.
+Gates are in the skills and apply on every host: `bk-ship` refuses to push without pasted guardrail output, a clean secret scan of the staged diff, and a recorded independent review for a hot path; `bk-build` shows that only the planned files changed; `bk-close` lists live temporary bypasses. `scripts/record-guardrail.cjs` writes guardrail runs and reviews into `~/.bearingkit/state/` (v1 §10 store, unchanged) so a later gate can read them. An optional push gate, called by git (`pre-push`), is scheduled for v0.4 (`docs/specs/2026-12-25-push-gate-design.md`); the deploy gate comes later; neither is ever required. Native deny lists for secret files are documented per host in `docs/hosts.md`; the kit writes no host settings.
 
 ## 9. Zero per-project configuration
 
