@@ -113,19 +113,24 @@ test('the pages load nothing from another host, and their fonts are in the repos
   assert.ok(files.length > 0, 'the font files were read');
   for (const file of files) {
     assert.match(file, /^\/fonts\/[\w-]+\.woff2$/);
-    assert.equal(fs.readFileSync(path.join(__dirname, '..', 'site', file)).toString('latin1', 0, 4), 'wOF2', file);
+    const font = fs.readFileSync(path.join(__dirname, '..', 'site', file));
+    assert.equal(font.toString('latin1', 0, 4), 'wOF2', file);
+    assert.equal(font.readUInt32BE(8), font.length, `${file}: the length its header states`);
   }
-  for (const family of ['be-vietnam-pro', 'jetbrains-mono']) assert.match(read(`fonts/${family}-OFL.txt`), /SIL OPEN FONT LICENSE Version 1\.1/i);
-  assert.doesNotMatch(css + read('style.css') + pages.en + pages.vi, /@import|url\(\s*["']?(?:https?:)?\/\//);
+  for (const family of ['be-vietnam-pro', 'jetbrains-mono']) assert.match(read(`fonts/${family}-OFL.txt`), /^Copyright [\s\S]*SIL OPEN FONT LICENSE Version 1\.1[\s\S]*PERMISSION & CONDITIONS[\s\S]*OTHER DEALINGS IN THE FONT SOFTWARE\./);
+  assert.doesNotMatch(css + read('style.css') + pages.en + pages.vi, /@import|url\(\s*["']?(?:https?:)?\/\//i);
   // Letters outside the ranges would be drawn by another font in the middle of a word.
+  for (const [, face, file, weight, range] of css.matchAll(/font-family:"([^"]+)";src:url\("([^"]+)"\).*?font-weight:([\d ]+);.*?unicode-range:([^}]*)/g)) assert.equal(file, `/fonts/${`${face} ${weight}`.toLowerCase().replace(/ /g, '-')}-${range.includes('U+1EA0') ? 'vietnamese' : 'latin'}.woff2`);
   const faces = {};
   for (const [, face, weight, range] of css.matchAll(/font-family:"([^"]+)";.*?font-weight:([\d ]+);.*?unicode-range:([^}]*)/g)) (faces[`${face} ${weight}`] ??= []).push(...range.split(',').map((r) => r.slice(2).split('-').map((n) => parseInt(n, 16))));
   assert.deepEqual(Object.keys(faces).sort(), ['Be Vietnam Pro 400', 'Be Vietnam Pro 500', 'Be Vietnam Pro 600', 'Be Vietnam Pro 700', 'JetBrains Mono 400 600']);
   for (const [lang, html] of Object.entries(pages)) {
+    const tags = html.replace(/<(?:a|meta)\b[^>]*>|<link\b[^>]*\srel="(?:canonical|alternate)"[^>]*>|\sxmlns='[^']*'/g, '').match(/<[^>]+>/g).join('\n');
+    assert.doesNotMatch(tags, /<script\b|(?:https?:)?\/\/[\w-]+\./i, `${lang}: a script, or an address on another host, in a tag that loads`);
     const loads = [...html.matchAll(/<(?:script|img|iframe|source)\b[^>]*\ssrc="([^"]*)"/g), ...html.matchAll(/<link\b(?![^>]*\srel="(?:canonical|alternate)")[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
     assert.ok(loads.some((l) => l.startsWith('/fonts.css')), `${lang}: the font sheet is linked`);
     assert.deepEqual(loads.filter((l) => /^(?:https?:)?\/\//.test(l)), [], `${lang}: loaded from another host`);
-    assert.equal(html, html.normalize('NFC'), `${lang}: a combining mark, which the check below does not see`);
+    assert.doesNotMatch(html, /\p{M}/u, `${lang}: a combining mark, which the check below does not see`);
     const letters = new Set(html.match(/\p{L}/gu));
     for (const [face, ranges] of Object.entries(faces)) assert.deepEqual([...letters].filter((c) => !ranges.some(([a, b = a]) => c.codePointAt(0) >= a && c.codePointAt(0) <= b)), [], `${lang}: letters ${face} does not cover`);
   }

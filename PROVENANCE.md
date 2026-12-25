@@ -8,6 +8,8 @@ Bearingkit learned from other people's skills, and it says so openly. This page 
 - **Eight of the eighteen components carry no borrowed text.** The eighteen are 17 skills plus the protocol. Of the eight, three are kit-original and five are built from ideas only.
 - **What makes it a kit is ours.** The protocol was written here, with named exceptions. So were the reconciliation of overlapping sources, per-project activation on several hosts, the Vietnamese routing and the measurement harness.
 
+The site's two web fonts, Be Vietnam Pro and JetBrains Mono, are third-party files under the SIL Open Font License 1.1; see `site/fonts/`.
+
 ## In numbers
 
 These were counted on 2026-10-08 from this repository. The commands are at the end of this page.

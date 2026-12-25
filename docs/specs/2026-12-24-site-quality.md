@@ -1,6 +1,6 @@
 # Site quality check · bearingkit.dev, English and Vietnamese · 2026-12-24
 
-Status: **fixed on branch `claude/site-quality-8fd6b6`, not merged.** A merge into `main` publishes the site, so it waits for the owner. No section or control was removed or merged and the main message is unchanged; what did move or change is listed under "3. Forms and 4. Forgiving". Three small additions were agreed with the coordinating session: section links on phones, a Vietnamese preview image, and a test for the site.
+Status: **merged into `main`.** No section or control was removed or merged and the main message is unchanged; what did move or change is listed under "3. Forms and 4. Forgiving". Three small additions were agreed with the coordinating session: section links on phones, a Vietnamese preview image, and a test for the site.
 
 Checked: `site/index.html`, `site/vi/index.html`, `site/style.css`, `site/og.png`, `site/sitemap.xml`, `site/robots.txt`, against the owner's design standard (revised 2026-10-07). "Before" is commit `4f3951b`; "after" is this branch.
 
@@ -152,7 +152,7 @@ After that, two reviewers of the coordinating session (Sonnet for the facts, Opu
 
 ## The site test
 
-`tests/site.test.cjs` holds eight tests. Between the two pages it compares:
+`tests/site.test.cjs` holds nine tests; the ninth, added 2026-12-25, checks that the pages load nothing from another host and that the fonts and their licences are in place. Between the two pages it compares:
 
 - the sections and blocks, in order;
 - the figures written in digits, block by block and in the order written, in either notation;
