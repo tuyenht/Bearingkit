@@ -116,15 +116,17 @@ test('the pages load nothing from another host, and their fonts are in the repos
     assert.equal(fs.readFileSync(path.join(__dirname, '..', 'site', file)).toString('latin1', 0, 4), 'wOF2', file);
   }
   for (const family of ['be-vietnam-pro', 'jetbrains-mono']) assert.match(read(`fonts/${family}-OFL.txt`), /SIL OPEN FONT LICENSE Version 1\.1/i);
-  assert.doesNotMatch(css + read('style.css'), /@import|url\(\s*["']?(?:https?:)?\/\//);
+  assert.doesNotMatch(css + read('style.css') + pages.en + pages.vi, /@import|url\(\s*["']?(?:https?:)?\/\//);
   // Letters outside the ranges would be drawn by another font in the middle of a word.
-  const ranges = [...css.matchAll(/unicode-range:([^}]*)/g)].flatMap((m) => m[1].split(',')).map((r) => r.slice(2).split('-').map((n) => parseInt(n, 16)));
+  const faces = {};
+  for (const [, face, weight, range] of css.matchAll(/font-family:"([^"]+)";.*?font-weight:([\d ]+);.*?unicode-range:([^}]*)/g)) (faces[`${face} ${weight}`] ??= []).push(...range.split(',').map((r) => r.slice(2).split('-').map((n) => parseInt(n, 16))));
+  assert.deepEqual(Object.keys(faces).sort(), ['Be Vietnam Pro 400', 'Be Vietnam Pro 500', 'Be Vietnam Pro 600', 'Be Vietnam Pro 700', 'JetBrains Mono 400 600']);
   for (const [lang, html] of Object.entries(pages)) {
-    const loads = [...html.matchAll(/<(?:script|img|iframe|source)\b[^>]*\ssrc="([^"]*)"/g), ...html.matchAll(/<link\b(?=[^>]*\srel="(?:stylesheet|preconnect|preload|dns-prefetch)")[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
+    const loads = [...html.matchAll(/<(?:script|img|iframe|source)\b[^>]*\ssrc="([^"]*)"/g), ...html.matchAll(/<link\b(?![^>]*\srel="(?:canonical|alternate)")[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
     assert.ok(loads.some((l) => l.startsWith('/fonts.css')), `${lang}: the font sheet is linked`);
     assert.deepEqual(loads.filter((l) => /^(?:https?:)?\/\//.test(l)), [], `${lang}: loaded from another host`);
     assert.equal(html, html.normalize('NFC'), `${lang}: a combining mark, which the check below does not see`);
     const letters = new Set(html.match(/\p{L}/gu));
-    assert.deepEqual([...letters].filter((c) => !ranges.some(([a, b = a]) => c.codePointAt(0) >= a && c.codePointAt(0) <= b)), [], `${lang}: letters no font file covers`);
+    for (const [face, ranges] of Object.entries(faces)) assert.deepEqual([...letters].filter((c) => !ranges.some(([a, b = a]) => c.codePointAt(0) >= a && c.codePointAt(0) <= b)), [], `${lang}: letters ${face} does not cover`);
   }
 });

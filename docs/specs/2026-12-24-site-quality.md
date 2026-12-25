@@ -120,7 +120,7 @@ Local static server with gzip, slow 4G (150 ms, 1.6 Mbit/s), 4× CPU slowdown, 3
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| Minimum personal data | passed, with a note | No form, cookie, script or analytics. The fonts came from Google, so a visitor's address reached Google; since 2026-12-25 they are served by the site itself (proposal 1) |
+| Minimum personal data | passed, with a note | No form, cookie, script or analytics. The fonts came from Google, so a visitor's address reached Google; since the change of 2026-12-25 they are served by the site itself (proposal 1) |
 | No dark patterns | passed | None |
 | No unproven claim | passed | The page still says that a better result than the sources, or fewer tokens, has not been proven |
 
