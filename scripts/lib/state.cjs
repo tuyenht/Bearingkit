@@ -16,7 +16,7 @@ const DEFAULTS = () => ({
   codeFilesChanged: [],
   guardrailRuns: [],
   hotPathTouched: false,
-  independentReview: null,
+  independentReviews: [],
   tempBypassMarkers: [],
   handoffPresent: false,
 });
@@ -24,6 +24,11 @@ const DEFAULTS = () => ({
 const norm = (p) => String(p || '').replace(/\\/g, '/');
 // Windows paths are case-insensitive, so `C:\Projects` and `c:\projects` are one directory; elsewhere case matters.
 const sameDir = (a, b) => (process.platform === 'win32' ? norm(a).toLowerCase() === norm(b).toLowerCase() : norm(a) === norm(b));
+
+// One spelling for a folder that can be reached by several: a link, a short Windows name, another letter case.
+function realDir(p) {
+  try { return norm(fs.realpathSync.native(p)); } catch { return norm(path.resolve(p)); }
+}
 
 // The host and the session are given on a command line: neither may name a file outside the store.
 const safe = (s) => String(s).replace(/[^A-Za-z0-9_.-]/g, '_');
@@ -34,6 +39,13 @@ const parse = (text) => JSON.parse(text.replace(/^\ufeff/, ''));
 // A list that is missing is filled in by read(); one that is something else is not the kit's to overwrite.
 const LISTS = Object.entries(DEFAULTS()).filter(([, v]) => Array.isArray(v)).map(([k]) => k);
 const isState = (data) => Boolean(data) && typeof data.cwd === 'string' && LISTS.every((k) => data[k] == null || Array.isArray(data[k]));
+
+// A file of an earlier version may lack a list, and held one review in a slot of its own instead of a list of them.
+function filled({ independentReview: single, ...data }) {
+  for (const k of LISTS) if (!Array.isArray(data[k])) data[k] = [];
+  if (single) data.independentReviews = [single, ...data.independentReviews];
+  return data;
+}
 
 // 'absent', 'state', or 'damaged' for text that is not a state object (cut short by a crash, saved in another encoding);
 // a file that cannot be read for another reason throws, so it is never replaced.
@@ -102,9 +114,7 @@ class State {
   }
 
   read() {
-    const data = parse(fs.readFileSync(this.file, 'utf8'));
-    for (const k of LISTS) if (!Array.isArray(data[k])) data[k] = [];
-    return data;
+    return filled(parse(fs.readFileSync(this.file, 'utf8')));
   }
 
   update(patch) {
@@ -138,6 +148,17 @@ class State {
     return Object.assign(s, { host: data.host, sessionId: data.sessionId });
   }
 
+  // Every state in the store, for a reader that looks records up by something else than the directory. It writes
+  // nothing, and passes over what is not a state file or has just been removed.
+  static all({ baseDir } = {}) {
+    const dir = baseDir || defaultDir();
+    let names;
+    try { names = fs.readdirSync(dir); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+    return names.filter((f) => f.endsWith('.json')).flatMap((f) => {
+      try { const data = parse(fs.readFileSync(path.join(dir, f), 'utf8')); return isState(data) ? [filled(data)] : []; } catch { return []; }
+    });
+  }
+
   // Newest state file whose cwd matches; used by skills that run outside a hook (record-guardrail).
   static latest({ cwd, baseDir }) {
     const dir = baseDir || defaultDir();
@@ -156,4 +177,4 @@ class State {
   }
 }
 
-module.exports = { State, DEFAULTS, defaultDir, withLock };
+module.exports = { State, DEFAULTS, defaultDir, withLock, sameDir, realDir };

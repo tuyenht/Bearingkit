@@ -7,8 +7,10 @@
 // specific state file instead of the newest one for this directory). State dir: BEARINGKIT_STATE_DIR or ~/.bearingkit/state.
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const path = require('node:path');
-const { State, defaultDir, withLock } = require('./lib/state.cjs');
+const { State, defaultDir, withLock, realDir } = require('./lib/state.cjs');
+const { git, snapshot } = require('./review-loop.cjs');
 
 function parseArgs(argv) {
   const out = { _: [] };
@@ -63,13 +65,43 @@ function selectState(args) {
   return created;
 }
 
-function record(args) {
-  validate(args);
-  // Two tool calls of one session may record at the same moment.
-  return withLock(defaultDir(), () => write(args));
+// What the record is about: the repository, by the folder all its worktrees share, and the tree of the content as it
+// stands, uncommitted and untracked files included, so the push gate can tell whether what is pushed is what was
+// checked. Outside a repository there is nothing to push, and the record is kept without them.
+function content(cwd) {
+  const top = git(cwd, ['rev-parse', '--show-toplevel']);
+  if (!top) return { top: null, stamp: {} };
+  const common = git(top, ['rev-parse', '--git-common-dir']);
+  const { tree, left } = snapshot(top, git(top, ['rev-parse', '--verify', '-q', 'HEAD']) || 'none');
+  if (left) process.stderr.write(`left out of the recorded content, git could not add: ${left}\n`);
+  if (!common || !tree) {
+    process.stderr.write('recorded without the content it was about: the push gate cannot use this record\n');
+    return { top, stamp: {} };
+  }
+  return { top, stamp: { repo: realDir(path.resolve(top, common)), tree } };
 }
 
-function write(args) {
+// The reviewed files as git names them. A name is read from the directory the recorder runs in, then from the root of
+// the repository; a file the change deletes is in neither, so both readings are kept.
+function pathsOf(scope, cwd, top) {
+  const [from, root] = [realDir(cwd), realDir(top)];
+  const inRepo = (full) => { const rel = path.relative(root, full); return rel && !path.isAbsolute(rel) && rel.split(path.sep)[0] !== '..' ? [rel.split(path.sep).join('/')] : []; };
+  return [...new Set(scope.flatMap((name) => {
+    const full = [path.resolve(from, name), path.resolve(root, name)];
+    const there = full.filter((f) => fs.existsSync(f));
+    return (there.length ? there.slice(0, 1) : full).flatMap(inRepo);
+  }))];
+}
+
+function record(args) {
+  validate(args);
+  // Before the lock: on a large tree this can outlast the age at which a lock is taken for a dead writer's.
+  const about = args.command === undefined && args.review === undefined ? null : content(path.resolve(args.cwd || process.cwd()));
+  // Two tool calls of one session may record at the same moment.
+  return withLock(defaultDir(), () => write(args, about));
+}
+
+function write(args, about) {
   const state = selectState(args);
   if (!state) {
     throw new Error('could not open or create session state; set BEARINGKIT_STATE_DIR to a writable directory');
@@ -79,13 +111,14 @@ function write(args) {
   if (args.command !== undefined) {
     const exitCode = Number(args.exit);
     const current = state.read();
-    const runs = [...current.guardrailRuns, { command: String(args.command), exitCode, at: now }];
+    const runs = [...current.guardrailRuns, { command: String(args.command), exitCode, at: now, ...about.stamp }];
     return state.update({ guardrailRuns: runs });
   }
   if (args.review !== undefined) {
     const scope = scopeOf(args.review);
     const bySessionId = args.by || `manual-${now}`;
-    return state.update({ independentReview: { bySessionId, at: now, scope } });
+    const paths = about.top ? { paths: pathsOf(scope, path.resolve(args.cwd || process.cwd()), about.top) } : {};
+    return state.update({ independentReviews: [...state.read().independentReviews, { bySessionId, at: now, scope, ...paths, ...about.stamp }] });
   }
   throw new Error('nothing to record: pass --command "<cmd>" --exit <code> or --review "<files>"');
 }
@@ -93,7 +126,7 @@ function write(args) {
 if (require.main === module) {
   try {
     const updated = record(parseArgs(process.argv.slice(2)));
-    process.stdout.write(JSON.stringify({ guardrailRuns: updated.guardrailRuns, independentReview: updated.independentReview }, null, 2) + '\n');
+    process.stdout.write(JSON.stringify({ guardrailRuns: updated.guardrailRuns, independentReviews: updated.independentReviews }, null, 2) + '\n');
   } catch (e) {
     process.stderr.write(e.message + '\n');
     process.exit(1);

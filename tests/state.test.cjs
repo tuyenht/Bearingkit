@@ -15,7 +15,7 @@ test('creates a file with defaults and reads it back', () => {
   assert.equal(d.host, 'claude');
   assert.equal(d.cwd, 'C:/x');
   assert.deepEqual(d.guardrailRuns, []);
-  assert.equal(d.independentReview, null);
+  assert.deepEqual(d.independentReviews, []);
   assert.ok(fs.existsSync(s.file));
   assert.equal(path.basename(s.file), 'claude-abc.json');
 });
