@@ -40,3 +40,33 @@ test('every persona has an agent file with the same name, a description and a mo
   }
   for (const f of fs.readdirSync(path.join(root, 'agents'))) assert.ok(names.includes(f.replace(/\.md$/, '')), 'agents/' + f + ' has a persona');
 });
+
+const agentFiles = fs.readdirSync(path.join(root, 'agents')).map((f) => ({ f, text: fs.readFileSync(path.join(root, 'agents', f), 'utf8') }));
+
+// `omitClaudeMd` drops CLAUDE.md and AGENTS.md from an agent's start, so its first sentence has to send it to them.
+test('an agent that starts without the instruction files reads them first', () => {
+  const light = agentFiles.filter(({ text }) => frontmatter(text).omitClaudeMd === 'true');
+  assert.ok(light.length >= 3, 'the light agents are found');
+  for (const { f, text } of light) {
+    const body = text.split('\n---\n').slice(1).join('\n---\n').trimStart();
+    assert.ok(body.startsWith('First read AGENTS.md and CLAUDE.md at the project root (both, when both exist) and follow them.\n'), f + ': first sentence');
+    assert.ok(/\bRead\b/.test(frontmatter(text).tools), f + ': can read them');
+  }
+});
+
+test('every agent names its tools, holds no editing tool and carries the safety line', () => {
+  for (const { f, text } of agentFiles) {
+    const tools = (frontmatter(text).tools || '').split(/,\s*/);
+    assert.ok(tools.includes('Read'), f + ': names its tools');
+    for (const t of ['Edit', 'Write', 'NotebookEdit']) assert.ok(!tools.includes(t), f + ': no ' + t);
+    for (const s of ['secrets', 'force-push', 'git reset --hard', 'weaken a test']) assert.ok(text.includes(s), f + ': ' + s);
+  }
+});
+
+// `memory` hands Read, Write and Edit to an agent whatever `tools` says; only `disallowedTools` takes them back.
+test('an agent with a memory is denied the editing tools', () => {
+  for (const { f, text } of agentFiles) {
+    const fm = frontmatter(text);
+    if (fm.memory) for (const t of ['Edit', 'Write', 'NotebookEdit']) assert.ok((fm.disallowedTools || '').split(/,\s*/).includes(t), f + ': denies ' + t);
+  }
+});
