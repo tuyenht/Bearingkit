@@ -13,7 +13,7 @@ Trạng thái: **hướng đã chốt 2026-12-25 (mục 179): giữ lịch sử,
 | Có nên gộp lịch sử thành một commit? | **Khuyến nghị: giữ lịch sử hiện tại.** Gộp không rút lại được thứ đã công khai, lại làm các mã commit mà tài liệu trích dẫn (504 mã khác nhau) mất chỗ trỏ. Spec v2 §13 lúc đó ghi "publication from a squashed history", nên đổi câu đó là quyết định của owner (đã đổi, mục 179) |
 | Hai PR Dependabot? | **Khuyến nghị: đóng cả hai.** PR 1 làm thay đổi chính bài đo; PR 2 làm fixture khác bản đã hiệu chỉnh |
 
-**Owner cần quyết** (chi tiết ở mục 5): giữ hay gộp lịch sử; đăng từ gói gọn hay cả repo, và gói gọn nằm ở đâu; có ghi `version` cho thư mục plugin không; `evals` có vào gói npm không; đóng hai PR và tắt cập nhật bảo mật tự động của Dependabot; bật quét khoá bí mật; dùng địa chỉ `noreply` cho commit từ nay.
+**Owner còn cần quyết** (mục 5, dòng 2, 7, 8, 9): các phát hiện trong báo cáo riêng; có ghi `version` cho thư mục plugin không; `evals` có vào gói npm không; tài khoản npm có 2FA và Directory Terms.
 
 ## 1. Quét riêng tư
 
