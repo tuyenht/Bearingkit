@@ -85,6 +85,17 @@ test('a worktree is the same project as its checkout, and a skipped project skip
   assert.deepEqual([skipped.projects.skipped, skipped.agents['bk-researcher'].elsewhereCalls], [1, 1]);
 });
 
+test('a worktree under .worktrees/ is known too, and a branch name decides nothing', () => {
+  const calls = (n) => times(n, () => agent('bk-researcher'));
+  const of = (projects, base) => { const out = count(history(projects), [], base); const a = out.agents['bk-researcher']; return [out.projects, a.elsewhereCalls, a.elsewhereProjects, a.verdict]; };
+  assert.deepEqual(of({ 'C--P-shop': calls(1), 'C--P-shop--worktrees-feat': calls(2) }), [{ kitRepo: 0, other: 1, excluded: 0, skipped: 0 }, 3, 1, 'not enough data']);
+  assert.deepEqual(of({ 'C--P-mykit--worktrees-feat': calls(1) }), [{ kitRepo: 0, other: 0, excluded: 1, skipped: 0 }, 0, 0, 'not enough data']);
+  assert.deepEqual(of({ 'C--P-shop--worktrees-feat': calls(1) }, ['--skip', 'shop$', '--kit-repo', 'mykit']), [{ kitRepo: 0, other: 0, excluded: 0, skipped: 1 }, 0, 0, 'not enough data']);
+  assert.deepEqual(of({ 'C--P-shop--claude-worktrees-add-mykit': calls(1), 'C--P-shop--claude-worktrees-bench-x': calls(1) }), [{ kitRepo: 0, other: 1, excluded: 0, skipped: 0 }, 2, 1, 'not enough data']);
+  // A checkout in a folder named worktrees at the drive root is a project, not a worktree.
+  assert.deepEqual(of({ 'C--worktrees-one': calls(2), 'C--worktrees-two': calls(1) }), [{ kitRepo: 0, other: 2, excluded: 0, skipped: 0 }, 3, 2, 'pass']);
+});
+
 test('review needs a parent skill opened 5 times elsewhere and no call elsewhere', () => {
   const opens = (name, n) => times(n, () => skill(name));
   const of = (projects) => count(history(projects)).agents['bk-query-optimizer'].verdict;

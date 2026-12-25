@@ -3,13 +3,15 @@
 // Counts how often the kit's four agents and its skills were used, from Claude Code transcripts. Design:
 // docs/specs/2026-12-25-agent-use-design.md. Read-only: it lists folders and reads .jsonl files, nothing else.
 // The history holds everything the owner ever typed, so the output is made of numbers, dates and names written in
-// this file or in skills/. A project, a path, a session, an option value or an error message is never printed.
+// this file or in skills/. A project, a path, a session, a pattern or an error message is never printed, and the
+// only option value printed is the --since day, once it has read as a date.
 //
 //   node scripts/agent-use.cjs --root <dir> --skip <regex|none> --kit-repo <regex> [--since YYYY-MM-DD] [--json]
 //
 // The first three are required, so no session reads a history, or a project out of scope, without saying so. Both
-// patterns are matched against a project's folder name, ignoring case. --since keeps records of that UTC day and
-// later; a record without a date is then left out. Exit code: 0 counted, 2 the count could not run.
+// patterns are matched against a project's folder name, ignoring case; the history spells every character of it but
+// A-Z, a-z and 0-9 as "-", so a --skip written with another character skips nothing. --since keeps records of that
+// UTC day and later; a record without a date is then left out. Exit code: 0 counted, 2 the count could not run.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -27,7 +29,7 @@ const PASS_CALLS = 3;
 const PASS_PROJECTS = 2;
 const REVIEW_OPENS = 5;
 
-const WORKTREE = '--claude-worktrees-';
+const WORKTREE = /(?<!^[a-z])--(?:claude-)?worktrees-/i;
 // Fixtures, measured sessions and temp directories: nobody's work, so neither group.
 const NOT_WORK = /bearingkit-evals|(?:^|-)bench(?:-|$)|appdata-local-temp(?:-|$)|^-(?:private-)?(?:tmp|var-tmp|var-folders)(?:-|$)|^[a-z]--(?:windows-)?te?mp(?:-|$)/i;
 // A typed command is recorded as these tags at the start of a user message. Anchored, so a message that only quotes
@@ -71,13 +73,13 @@ function parseArgs(argv) {
 // The project a folder belongs to: a worktree is the same project as its checkout, or one project would count as two.
 const projectOf = (name) => name.split(WORKTREE)[0];
 
-// Skip comes first, so a skipped folder is never opened, whatever else its name matches. Both patterns are tried on
-// the project's name too, for one anchored at the end.
+// Skip comes first, so a skipped folder is never opened, whatever else its name matches. It is tried on the project's
+// name too, for a pattern anchored at the end. The rest goes by the project's name: a branch name decides nothing.
 function groupOf(name, { skip, kit }) {
-  const matches = (pattern) => pattern.test(name) || pattern.test(projectOf(name));
-  if (skip && matches(skip)) return 'skipped';
-  if (NOT_WORK.test(name) || (name.includes(WORKTREE) && matches(kit))) return 'excluded';
-  return kit.test(name) ? 'kitRepo' : 'other';
+  const project = projectOf(name);
+  if (skip && (skip.test(name) || skip.test(project))) return 'skipped';
+  if (NOT_WORK.test(project) || (project !== name && kit.test(project))) return 'excluded';
+  return kit.test(project) ? 'kitRepo' : 'other';
 }
 
 // A link is neither a directory nor a file to a Dirent, so nothing here leads out of the root.
