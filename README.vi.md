@@ -89,4 +89,4 @@ Với Claude Code, `activate` ghi một dòng vào `.claude/settings.local.json`
 
 ## Giấy phép và hỗ trợ
 
-MIT hôm nay và cả ngày mai — xem [LICENSE](LICENSE), ghi chú bên thứ ba ở [NOTICE](NOTICE). Muốn đưa Bearingkit vào đội của bạn (thiết lập quy trình agent, chỉnh cổng an toàn theo stack, đào tạo): [hello@bearingkit.dev](mailto:hello@bearingkit.dev).
+MIT hôm nay và cả ngày mai — xem [LICENSE](LICENSE), trừ phông chữ trong `site/fonts/` theo SIL Open Font License 1.1 (giấy phép đặt cạnh tệp); các ghi chú bên thứ ba khác ở [NOTICE](NOTICE). Muốn đưa Bearingkit vào đội của bạn (thiết lập quy trình agent, chỉnh cổng an toàn theo stack, đào tạo): [hello@bearingkit.dev](mailto:hello@bearingkit.dev).

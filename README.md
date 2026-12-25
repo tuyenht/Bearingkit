@@ -123,4 +123,4 @@ Design: `docs/specs/2026-09-11-bearingkit-v2-design.md`. Session state for contr
 
 ## License
 
-MIT — see [LICENSE](LICENSE) (`Copyright (c) 2026 tuyenht`); third-party notices in [NOTICE](NOTICE).
+MIT — see [LICENSE](LICENSE) (`Copyright (c) 2026 tuyenht`), except the web fonts in `site/fonts/`, which are under the SIL Open Font License 1.1 (licences beside them); other third-party notices in [NOTICE](NOTICE).
