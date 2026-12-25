@@ -3,9 +3,9 @@
 // push when a commit about to leave adds a line with the shape of a secret, when code leaves that no recorded check
 // passed on, when a sensitive file leaves without an independent review of that content, or when a code comment marks
 // something as temporary with no date or a past one.
-// It is a reminder, not a fence: --no-verify or an unset variable goes around it. So when a part of it fails, the
-// search for secrets still finishes, and when time runs out everything stops; either way it says so in one line and
-// holds the push only for what it found.
+// It is a reminder, not a fence: --no-verify or an unset variable goes around it. So when another part fails, a search
+// for secrets already running still finishes, and when the search itself fails or time runs out it stops; either way it
+// says so in one line and holds the push only for what it found.
 //
 // `bearingkit gate` copies this file and the three it requires to ~/.bearingkit/gate, where they run without the kit.
 // Git gives the remote's name and address as arguments, and one line per ref on stdin. It reads the repository and the
@@ -58,8 +58,10 @@ function git(args, { input = '', each, codes = [0] } = {}) {
 
 // ---------- what is about to leave ----------
 // The commits the destination lacks. The remote-tracking refs of that very remote say what it has, so a commit that is
-// already on a private remote is still looked at on its way to a public one. A push to an address uses the remotes with
-// the same address. What Git was just told the destination's refs hold counts too, when the commit is here.
+// already on another, private remote is still looked at on its way to a public one. Not so for a remote with a push
+// address of its own: its refs speak for both addresses, and what the fetch address has is not looked at. A push to an
+// address uses the remotes with the same address. What Git was just told the destination's refs hold counts too, when
+// the commit is here.
 const isAddress = (name, url) => name === url || /[:\\]/.test(name);
 const sameAddress = (a, b) => { const [x, y] = [a, b].map((u) => u.replace(/^(\w+:\/\/)[^@/]*@/, '$1').replace(/\\/g, '/').replace(/\/+$/, '').replace(/\.git$/, '')); return x === y; };
 
@@ -72,11 +74,12 @@ async function remotesFor(name, url) {
 // Commit → the files it gives new content, from one block per parent of a merge. A merge brings new
 // content only where it differs from every parent, since what equals a parent came with that parent. Its code is new as
 // soon as the whole of it equals no parent's: two halves that passed apart may fail together.
-function readCommits(raw, isCode) {
+function readCommits(raw, isCode, clock) {
   const blocks = new Map();
   const fields = raw.split('\0');
   // Field by field, so a name made to look like the start of a commit is still read as a name.
   for (let i = 0, files; i < fields.length; i++) {
+    if (i % 4096 === 0) clock();
     const start = /^\n?\x01([0-9a-f]{40,64}) ([0-9a-f ]*)$/.exec(fields[i]);
     if (start) {
       if (!blocks.has(start[1])) blocks.set(start[1], { parents: start[2].split(' ').filter(Boolean), sides: [] });
@@ -157,7 +160,7 @@ class AddedLines {
     this.flush();
     this.hunk = 0;
     if (l[0] === '\x01') { this.commit = l.slice(1).trim(); this.onCommit(this.commit); }
-    else if (l.startsWith('diff ')) { this.file = ''; this.combined = headerPath(l.replace(/^diff --\S+ /, '')); }
+    else if (l.startsWith('diff ')) { this.file = ''; this.combined = headerPath(l.replace(/^diff --\S+ ("?)/, '$1b/')); } // Git writes no b/ of its own there
     // Said of a merge only: --text does not reach a combined diff.
     else if (l === 'Binary files differ') this.onBinary(this.combined, this.commit);
     else if (l.startsWith('+++ ')) this.file = headerPath(l.slice(4));
@@ -349,7 +352,7 @@ async function inspect(refs, [name = '', url = name], state, clock) {
   const extensions = profile ? profile.sourceExtensions : [];
   const isCode = (file) => extensions.some((ext) => file.toLowerCase().endsWith(ext));
   const hot = (profile ? profile.hotPathGlobs : HOT_DEFAULT).map(globShape);
-  const commits = readCommits(await listing, isCode);
+  const commits = readCommits(await listing, isCode, clock);
   state.total = commits.size;
   if ([...commits.values()].some((c) => !c.parents.length)) notes.push(`this push publishes a whole history (${commits.size} commits): have ${quoted(path.join(kitRoot(), 'scripts', 'privacy-scan.cjs'))} read all of it, messages and names included`);
   if (!extensions.length && commits.size) notes.push('no manifest that can be read at the root of the project, so nobody knows which files are code: whether it was checked, and marks of temporary code, were not looked at');
@@ -453,8 +456,7 @@ function main(argv, { limit = LIMIT } = {}) {
   };
   const state = { holds: {}, notes: [], todo: new Set(['secret', 'check', 'review', 'mark']), commits: 0, total: 0 };
   const broken = (e) => {
-    const failed = String(e && e.message).split('\n')[0];
-    finish(Object.keys(state.holds).length ? verdict(state, { failed }) : { code: 0, text: plain(`bearingkit gate: it failed and let the push through unchecked (${failed})`) + '\n' });
+    finish(verdict(state, { failed: String(e && e.message).split('\n')[0] || 'no reason given' }));
   };
   process.on('uncaughtException', broken);
   // On Windows a program in the current folder, here the repository, would be started before the git on the PATH.

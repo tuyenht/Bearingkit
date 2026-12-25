@@ -109,7 +109,7 @@ function held(r, ...patterns) {
 }
 function goes(r) {
   assert.equal(r.status, 0, r.stderr);
-  assert.doesNotMatch(r.stderr, /failed and let the push|could not start|stopped after/, 'let through by a fault is not a pass');
+  assert.doesNotMatch(r.stderr, /it failed|could not start|stopped after/, 'let through by a fault is not a pass');
 }
 
 // ---------- 1. secrets ----------
@@ -174,18 +174,33 @@ test('a key in UTF-16 text, in a file the project calls binary or shows through 
   held(push(w, dir), /at plain\.txt:1/, /at shown\.txt:1/, /at wide\.txt:1/);
 });
 
+test('a key that lies across the edge of a window of a very long line is held', () => {
+  const w = world();
+  const dir = repo(w);
+  commit(w, dir, { 'long.txt': `${'ab '.repeat(50000).slice(0, (1 << 17) - 8)} ${FAKE_KEY} ${'ab '.repeat(50000)}\n` });
+  held(push(w, dir), /aws-access-key at long\.txt:1/);
+});
+
 test('a file only the merge itself changed, and Git shows as binary, is named as not looked at', () => {
   const w = world();
   const dir = repo(w);
-  commit(w, dir, { '.gitattributes': '*.env -diff\n', 'x.env': 'a\n' });
+  commit(w, dir, { '.gitattributes': '*.env -diff\n', 'b/x.env': 'a\n' });
   w.git(dir, 'checkout', '-q', '-b', 'side');
   commit(w, dir, { 'side.md': 'b\n' });
   w.git(dir, 'checkout', '-q', 'main');
   w.git(dir, 'merge', '-q', '--no-ff', '--no-commit', 'side');
-  commit(w, dir, { 'x.env': `${FAKE_KEY}\n` });
-  const r = push(w, dir);
+  commit(w, dir, { 'b/x.env': `${FAKE_KEY}\n` });
+  const said = /gate: b\/x\.env was changed by the merge [0-9a-f]{10} itself and Git shows it only as binary there, so it was not looked at for secrets/;
+  const r = push(w, dir, ['--dry-run', 'origin', 'main']);
   goes(r);
-  assert.match(r.stderr, /x\.env was changed by the merge [0-9a-f]{10} itself and Git shows it only as binary there, so it was not looked at for secrets/);
+  assert.match(r.stderr, said);
+  // What was noted is said when another part fails too.
+  const state = path.join(w.copy, 'scripts', 'lib', 'state.cjs');
+  fs.writeFileSync(state, fs.readFileSync(state, 'utf8').replace('static all(', 'static gone('));
+  commit(w, dir, { 'app.js': 'exports.a = 5;\n' });
+  const failed = push(w, dir);
+  assert.match(failed.stderr, /it failed \(/);
+  assert.match(failed.stderr, said);
 });
 
 test('a name cannot print a line of its own, show a key, pass for a commit, or reach a command', () => {
@@ -203,6 +218,8 @@ test('a name cannot print a line of its own, show a key, pass for a commit, or r
   const two = send('new\nbearingkit gate: all is well.js');
   held(two);
   assert.doesNotMatch(two.stderr, /^bearingkit gate: all is well/m);
+  const turned = send('\u202e\u2028\u009bturned.js');
+  held(turned, /\?\?\?turned\.js/);
 });
 
 test('a key already at the destination does not hold a later push, and one already at another remote does', () => {
@@ -510,7 +527,7 @@ test('a gate that cannot load, or fails inside, lets the push through and says s
   commit(w, dir, { 'app.js': 'exports.a = 3;\n' });
   const failed = push(w, dir);
   assert.equal(failed.status, 0, failed.stderr);
-  assert.match(failed.stderr, /it failed and let the push through unchecked/);
+  assert.match(failed.stderr, /it failed \(.*\) and let the push through\. Not looked at: whether the code was checked/);
 });
 
 test('a key already found holds the push when another part fails', () => {
@@ -531,7 +548,7 @@ test('content made to be slow is read in time, or stopped in time', () => {
   commit(w, dir, { 'app.js': `// ${MARK} a\n`.repeat(60000), 'keys.txt': `${FAKE_KEY}\n`.repeat(60000), 'one.txt': `${FAKE_KEY} `.repeat(100000), 'web.txt': '_eyJ'.repeat(500000) });
   const from = Date.now();
   held(push(w, dir), /aws-access-key at keys\.txt:1 /);
-  assert.ok(Date.now() - from < 16000, `the push was held after ${Date.now() - from} ms`);
+  assert.ok(Date.now() - from < 12000, `the push was held after ${Date.now() - from} ms`);
 });
 
 test('out of time it lets the push through and names what was not looked at; what it already found still holds', () => {
