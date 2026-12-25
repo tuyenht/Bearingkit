@@ -4,6 +4,9 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Added (2026-12-25, counting the use of the agents)
+- `node scripts/agent-use.cjs --root <dir> --skip <regex|none> --kit-repo <regex> [--since YYYY-MM-DD] [--json]` counts how often the kit's four agents were called and its skills opened outside the kit repo, from Claude Code session history. It only reads, and prints numbers, dates and the kit's own names, never a project, a path or any text of a session. (15a1cfb)
+
 ### Changed (2026-12-25, fonts on the site)
 - The site serves its two web fonts itself, in `site/fonts/` with their licences (SIL Open Font License 1.1), so a visitor's browser no longer asks Google for them. (ce91a91)
 
