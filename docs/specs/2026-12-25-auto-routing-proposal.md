@@ -49,7 +49,7 @@ Checked here on 2026-12-25 with one session a side (Claude Code 2.1.332, Sonnet 
 
 ## What must change with it
 
-Nothing: point 2 was removed, so `skills/` and `tests/` stay as they were.
+Point 4 changed the merge gate (`docs/specs/2026-10-06-autopilot-design.md`) and `tests/agents.test.cjs`. Point 2 was removed, so `skills/` stays as it was.
 
 ## Proof, smallest first
 
