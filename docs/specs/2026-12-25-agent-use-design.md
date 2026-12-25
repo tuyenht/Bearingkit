@@ -16,7 +16,7 @@ Lần đếm 2026-12-08 (mục 140) cho 0 lần ở dự án khác, nhưng `bk-r
 
 ## Ngưỡng, chốt trước khi đếm
 
-- **Đạt:** từ 3 lần gọi trở lên, ở từ 2 dự án ngoài repo kit. Worktree tính chung với dự án của nó (chốt 2026-12-25, trước lần đếm đầu).
+- **Đạt:** từ 3 lần gọi trở lên, ở từ 2 dự án ngoài repo kit. Worktree tính chung với dự án của nó (phiên điều phối chốt 2026-12-25, trước lần đếm đầu, không phải owner; nó làm ngưỡng chặt hơn).
 - **Xem lại:** skill mẹ mở từ 5 lần trở lên mà agent 0 lần. Đây chỉ là lý do để đọc lại điều kiện gọi trong thân skill, không phải đề xuất bỏ: `bk-review` chỉ gọi người rà khi thay đổi lớn hoặc nhạy cảm, nên 0 lần có thể là đúng.
 - **Chưa đủ dữ liệu:** mọi trường hợp còn lại.
 
