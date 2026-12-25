@@ -2,7 +2,7 @@
 
 Status: **merged into `main`.** No section or control was removed or merged and the main message is unchanged; what did move or change is listed under "3. Forms and 4. Forgiving". Three small additions were agreed with the coordinating session: section links on phones, a Vietnamese preview image, and a test for the site.
 
-Checked: `site/index.html`, `site/vi/index.html`, `site/style.css`, `site/og.png`, `site/sitemap.xml`, `site/robots.txt`, against the owner's design standard (revised 2026-10-07). "Before" is commit `4f3951b`; "after" is this branch.
+Checked: `site/index.html`, `site/vi/index.html`, `site/style.css`, `site/og.png`, `site/sitemap.xml`, `site/robots.txt`, against the owner's design standard (revised 2026-10-07). "Before" is commit `4f3951b`; "after" is branch `claude/site-quality-8fd6b6` (`3d8e8e4`, merged into `main` by `9e58cba`).
 
 ## Result in short
 
@@ -183,7 +183,7 @@ Each needs the owner's decision: a download, a changed control, or text hidden b
 2. **Keep "View on GitHub" as the filled button and add a copy button to the install block.** It would be the site's first script. Useful, not needed now.
 3. **A 404 page** in both languages; visitors now get GitHub's default. Useful, not needed now.
 4. **Fold the measurement details** under the four figures, open on tap. It is the longest and hardest section, but folding hides text that is visible today.
-5. **Remove unused CSS** left from earlier layouts, in a separate commit after this branch lands.
+5. **Remove unused CSS** left from earlier layouts, in a separate commit.
 
 ## Fonts on the site (2026-12-25)
 

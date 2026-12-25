@@ -119,6 +119,8 @@ test('the pages load nothing from another host, and their fonts are in the repos
   }
   for (const family of ['be-vietnam-pro', 'jetbrains-mono']) assert.match(read(`fonts/${family}-OFL.txt`), /^Copyright [\s\S]*SIL OPEN FONT LICENSE Version 1\.1[\s\S]*PERMISSION & CONDITIONS[\s\S]*OTHER DEALINGS IN THE FONT SOFTWARE\./);
   assert.doesNotMatch(css + read('style.css') + pages.en + pages.vi, /@import|url\(\s*["']?(?:https?:)?\/\//i);
+  assert.doesNotMatch(css + read('style.css'), /(?:https?:)?\/\/[\w-]+\./i);
+  assert.doesNotMatch(pages.en + pages.vi, /http-equiv=["']?refresh/i);
   // Letters outside the ranges would be drawn by another font in the middle of a word.
   for (const [, face, file, weight, range] of css.matchAll(/font-family:"([^"]+)";src:url\("([^"]+)"\).*?font-weight:([\d ]+);.*?unicode-range:([^}]*)/g)) assert.equal(file, `/fonts/${`${face} ${weight}`.toLowerCase().replace(/ /g, '-')}-${range.includes('U+1EA0') ? 'vietnamese' : 'latin'}.woff2`);
   const faces = {};
