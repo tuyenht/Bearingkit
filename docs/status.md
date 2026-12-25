@@ -1,6 +1,6 @@
 # Trạng thái dự án Bearingkit
 
-Cập nhật: **2026-12-25, mục 178; `PAUSE` từ 2026-11-29.** Bước 1 mới của `bk-spec` (mở file stack trước) vào `main` 2026-10-15 (`bc541c1`, không đo lại trên bản merge). Nhãn: đạt ngưỡng trên `node-01` và `py-01`, `claude-sonnet-5-5`, host `2.1.291`, hỏi bằng lời thường: file stack mở 47/48 phiên K-after so với 5/48 K-before, p = 3,6e-20; tốt hơn các plugin kiến thức stack đã ghim ở rủi ro deadline trên hai task này. Không được nói: điều gì về "Sonnet" nói chung, task, model, host khác; "tốt hơn nguồn của nó"; bước này lặp lại kết quả của `bk-build`; đạt ngưỡng không cho thấy rủi ro deadline được qua nhiều hơn; cây C/C++ chưa đo. Nhãn được dùng cho `bk-plan`: đạt ngưỡng đã đăng ký trên `plan-01`, `claude-sonnet-5-5`, ở lượt đo thứ hai của bản chữ, theo cách đọc B kèm F do owner chọn đích danh; tốt hơn `superpowers:writing-plans` như đã đọc trên task và model đó; với `to-tickets`: chưa so. Không được nói: lượt hai lặp lại lượt đầu, hai lượt gộp lại, điều gì về "Sonnet" nói chung, hay guard cho thấy bản chữ có tác dụng. Phiên gần nhất: `docs/handoff/2026-12-25.md`, trước đó `2026-12-10-v03-gate.md`. Lịch sử file này (nguyên văn tới `b89eb36`): `docs/status-history.md`; mọi tham chiếu "status §N" viết trước 2026-09-26 trỏ về đó.
+Cập nhật: **2026-12-25, mục 179; `PAUSE` từ 2026-11-29.** Bước 1 mới của `bk-spec` (mở file stack trước) vào `main` 2026-10-15 (`bc541c1`, không đo lại trên bản merge). Nhãn: đạt ngưỡng trên `node-01` và `py-01`, `claude-sonnet-5-5`, host `2.1.291`, hỏi bằng lời thường: file stack mở 47/48 phiên K-after so với 5/48 K-before, p = 3,6e-20; tốt hơn các plugin kiến thức stack đã ghim ở rủi ro deadline trên hai task này. Không được nói: điều gì về "Sonnet" nói chung, task, model, host khác; "tốt hơn nguồn của nó"; bước này lặp lại kết quả của `bk-build`; đạt ngưỡng không cho thấy rủi ro deadline được qua nhiều hơn; cây C/C++ chưa đo. Nhãn được dùng cho `bk-plan`: đạt ngưỡng đã đăng ký trên `plan-01`, `claude-sonnet-5-5`, ở lượt đo thứ hai của bản chữ, theo cách đọc B kèm F do owner chọn đích danh; tốt hơn `superpowers:writing-plans` như đã đọc trên task và model đó; với `to-tickets`: chưa so. Không được nói: lượt hai lặp lại lượt đầu, hai lượt gộp lại, điều gì về "Sonnet" nói chung, hay guard cho thấy bản chữ có tác dụng. Phiên gần nhất: `docs/handoff/2026-12-25.md`, trước đó `2026-12-10-v03-gate.md`. Lịch sử file này (nguyên văn tới `b89eb36`): `docs/status-history.md`; mọi tham chiếu "status §N" viết trước 2026-09-26 trỏ về đó.
 
 > **File này là bảng điều khiển, không phải nguồn sự thật.** Nó chỉ đếm và trỏ; nội dung thật nằm ở:
 > - thiết kế: `docs/specs/2026-09-11-bearingkit-v2-design.md` (§13 bảng mốc, §15 log quyết định);
@@ -50,7 +50,7 @@ Suy ra từ `v1 §17`, `v2 §13` (hàng v1.0), `v2 §5.3`. Số không chạy l�
 | 9 | Mỗi skill mang provenance và license mode; `NOTICE` đủ | 18 + `NOTICE` | **18/18**, có test canh (`tests/skills.test.cjs`) |
 | 10 | Không file cấu hình kit trong project | 0 | **Đạt**, trừ bản kit chép cho Antigravity (owner duyệt, mục 157) |
 | 11 | Host owner dùng đã qua acceptance | 6 | **2/6** (4 host còn lại phải chạy trên máy khác) |
-| 12 | Phát hành: README EN+VI, CI, marketplace, publish từ history squash | 4 | **2/4** (README EN+VI; CI, xanh trên `9df203e`. Còn listing marketplace, publish từ history squash; `marketplace.json` đã có) |
+| 12 | Phát hành: README EN+VI, CI, marketplace, gói gọn trên nhánh `release` (mục 179) | 4 | **2/4** (README EN+VI; CI, xanh trên `9df203e`. Còn listing marketplace, gói gọn; `marketplace.json` đã có) |
 
 ## 3. Mốc phát hành (spec §13)
 
@@ -59,8 +59,8 @@ Suy ra từ `v1 §17`, `v2 §13` (hàng v1.0), `v2 §5.3`. Số không chạy l�
 | `0.1.0-phase1` | đã phát hành 2026-09-11 | `docs/compat/phase-1-gate.md` |
 | v0.2 | cổng đo đạt từ 2026-09-17; còn hạng mục #11 (các nguồn còn lại); chắt lọc tám skill lifecycle đang làm trong v0.3 | `docs/status-history.md` §4, §5 |
 | **v0.3** | **đang làm**: catalog đủ; sprint lifecycle tới `bk-build` xong; `bk-spec` bước 1 vào `main` 2026-10-15, `bk-plan` 2026-10-07; `bk-ship`/`bk-close`: ba task, 9 phiên sàn (2026-10-16), phần chấm và limits (2026-10-26); giai đoạn 1 (2026-10-30): cả hai task trượt cổng, sprint đóng; `--verify` đã quyết, chờ task khác (mục 79); E-C1 vào `main` 2026-11-01 (`01f8981`, chưa đo); cổng: **chưa qua**, mục 6 trên Antigravity (owner, mục 178; `docs/plans/2026-12-07-v03-gate.md`) | `docs/plans/2026-09-26-v03-roadmap.md` |
-| v0.4 | chưa bắt đầu, được phép bắt đầu (mục 178), kế hoạch `docs/plans/2026-12-24-v04-plan.md` chờ owner duyệt: pack tuỳ chọn, hook push/deploy (Biome/Pint, câu 9), acceptance Gemini CLI / Cursor / Codex; agent dùng hằng ngày (mục 142) | spec §13 |
-| v1.0 | chưa bắt đầu: outcome benchmark đủ 12 task, `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26), listing marketplace, publish từ history squash (README EN+VI và CI đã có) | spec §13 |
+| v0.4 | **đang làm** từ 2026-12-25 (mục 179), kế hoạch `docs/plans/2026-12-24-v04-plan.md`: đếm agent và cổng gác push (Biome/Pint, câu 9) trước; pack tuỳ chọn, acceptance Gemini CLI / Cursor / Codex; agent dùng hằng ngày (mục 142) | spec §13 |
+| v1.0 | chưa bắt đầu: outcome benchmark đủ 12 task, `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26), listing marketplace, gói gọn (README EN+VI và CI đã có) | spec §13 |
 
 ## 4. Đang chờ owner
 
@@ -93,7 +93,7 @@ Chữ đầy đủ ở `docs/status-history.md`, §7, theo nhãn. Luồng của 
 
 - **v0.3**: 8 file stack; `bk-spec` (bước 1 đã vào `main` 2026-10-15), `bk-ship`/`bk-close` (`--verify` chờ task khác, nhãn owner 2026-10-31; câu 34); lượt chấp nhận Antigravity ngắn: đạt 2026-12-12 (mục 155).
 - **v0.4**: pack tuỳ chọn kiểm kê chứng minh được; hook push/deploy; acceptance thật cho Gemini CLI, Cursor, Codex, Copilot CLI trên máy khác (câu 8).
-- **v1.0**: outcome benchmark 12 task; `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26); listing marketplace; publish từ history squash sau khi grep tên project riêng.
+- **v1.0**: outcome benchmark 12 task; `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26); listing marketplace; đăng từ gói gọn sau khi grep tên project riêng.
 
 ## 7. Cách cập nhật file này
 

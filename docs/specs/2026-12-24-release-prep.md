@@ -1,6 +1,6 @@
 # Chuẩn bị phát hành: quét riêng tư, yêu cầu đăng, lịch sử git, hai PR Dependabot · 2026-12-24
 
-Trạng thái: **đề xuất, chưa làm gì ra ngoài.** Tệp này chỉ đọc và đề xuất: không đăng gói nào, không tạo tài khoản, không viết lại lịch sử, không đụng PR. Mỗi việc ở mục "Owner cần quyết" chờ lời của owner.
+Trạng thái: **hướng đã chốt 2026-12-25 (mục 179): giữ lịch sử, gói gọn trên nhánh `release`, commit mới dùng địa chỉ `noreply`; chưa đăng gì.** Dòng 4 và 5 của mục 5 đã xong (mục 178). Tệp này chỉ đọc và đề xuất: không đăng gói nào, không tạo tài khoản, không viết lại lịch sử, không đụng PR. Mỗi việc ở mục "Owner cần quyết" chờ lời của owner.
 
 ## Tóm tắt một trang
 
