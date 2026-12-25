@@ -106,3 +106,24 @@ test('the number check reads both notations and sees a difference', () => {
   assert.deepEqual(numbers('<body><p>Đã thử trên 2.1.332', 'vi'), numbers('<body><p>Tested on 2.1.332', 'en'));
   assert.notDeepEqual(numbers('<body><section>1.295 mục, 0,985, ngày 09/12/2026', 'vi'), numbers(en, 'en'));
 });
+
+test('the pages load nothing from another host, and their fonts are in the repository with a licence', () => {
+  const css = read('fonts.css');
+  const files = [...css.matchAll(/url\("([^"]*)"\)/g)].map((m) => m[1]);
+  assert.ok(files.length > 0, 'the font files were read');
+  for (const file of files) {
+    assert.match(file, /^\/fonts\/[\w-]+\.woff2$/);
+    assert.equal(fs.readFileSync(path.join(__dirname, '..', 'site', file)).toString('latin1', 0, 4), 'wOF2', file);
+  }
+  for (const family of ['be-vietnam-pro', 'jetbrains-mono']) assert.match(read(`fonts/${family}-OFL.txt`), /SIL OPEN FONT LICENSE Version 1\.1/i);
+  assert.doesNotMatch(css + read('style.css'), /@import|url\(\s*["']?(?:https?:)?\/\//);
+  // Letters outside the ranges would be drawn by another font in the middle of a word.
+  const ranges = [...css.matchAll(/unicode-range:([^}]*)/g)].flatMap((m) => m[1].split(',')).map((r) => r.slice(2).split('-').map((n) => parseInt(n, 16)));
+  for (const [lang, html] of Object.entries(pages)) {
+    const loads = [...html.matchAll(/<(?:script|img|iframe|source)\b[^>]*\ssrc="([^"]*)"/g), ...html.matchAll(/<link\b(?=[^>]*\srel="(?:stylesheet|preconnect|preload|dns-prefetch)")[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
+    assert.ok(loads.some((l) => l.startsWith('/fonts.css')), `${lang}: the font sheet is linked`);
+    assert.deepEqual(loads.filter((l) => /^(?:https?:)?\/\//.test(l)), [], `${lang}: loaded from another host`);
+    const letters = new Set(html.match(/\p{L}/gu));
+    assert.deepEqual([...letters].filter((c) => !ranges.some(([a, b = a]) => c.codePointAt(0) >= a && c.codePointAt(0) <= b)), [], `${lang}: letters no font file covers`);
+  }
+});

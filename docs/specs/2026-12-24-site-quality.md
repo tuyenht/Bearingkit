@@ -120,7 +120,7 @@ Local static server with gzip, slow 4G (150 ms, 1.6 Mbit/s), 4× CPU slowdown, 3
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| Minimum personal data | passed, with a note | No form, cookie, script or analytics. The fonts come from Google, so a visitor's address reaches Google (proposal 1) |
+| Minimum personal data | passed, with a note | No form, cookie, script or analytics. The fonts came from Google, so a visitor's address reached Google; since 2026-12-25 they are served by the site itself (proposal 1) |
 | No dark patterns | passed | None |
 | No unproven claim | passed | The page still says that a better result than the sources, or fewer tokens, has not been proven |
 
@@ -177,13 +177,26 @@ The coordinating session corrected the first four on `main` in `cf036cb`. The la
 
 ## Proposals
 
-Each needs the owner's decision: a download, a changed control, or text hidden by default. None is built.
+Each needs the owner's decision: a download, a changed control, or text hidden by default. Only the first is built.
 
-1. **Host the fonts on the site.** No request to Google and fewer round trips. It needs font files downloaded, with the full Vietnamese range; the Vietnamese preview image could then use the site's font too.
+1. **Host the fonts on the site.** Approved and built 2026-12-25; see "Fonts on the site" below. No request to Google and fewer round trips. It needs font files downloaded, with the full Vietnamese range; the Vietnamese preview image could then use the site's font too.
 2. **Keep "View on GitHub" as the filled button and add a copy button to the install block.** It would be the site's first script. Useful, not needed now.
 3. **A 404 page** in both languages; visitors now get GitHub's default. Useful, not needed now.
 4. **Fold the measurement details** under the four figures, open on tap. It is the longest and hardest section, but folding hides text that is visible today.
 5. **Remove unused CSS** left from earlier layouts, in a separate commit after this branch lands.
+
+## Fonts on the site (2026-12-25)
+
+Ten files, 172,912 bytes: Be Vietnam Pro 400, 500, 600 and 700 and JetBrains Mono 400 to 600, Latin and Vietnamese letters, downloaded from Google Fonts as it serves them to the page, with each family's licence beside them in `site/fonts/`. `site/fonts.css` declares them and is still linked last. The arrow (U+2192) is in none of the files, as before.
+
+| Check, local copy | Before | After |
+|---|---|---|
+| Requests to another host | two Google hosts | none |
+| LCP, slow 4G and 4× CPU, English, median of 6 | 1.56 s (1.16 to 1.86) | 1.44 s (1.20 to 1.60) |
+| LCP, same, Vietnamese, median of 6 | 1.91 s (1.16 to 2.29) | 1.96 s (1.72 to 2.26) |
+| Largest layout shift with fonts 0.4 s late, 360 to 1280 px | 0.047 | 0.048 |
+
+The runs of the two versions alternated on a busy machine, so the LCP differences are inside the noise: this change is for privacy, not speed. An earlier alternating set of 3 on the Vietnamese page gave 2.13 s before and 2.10 s after, with one run after at 2.84 s. Declaring the fonts inside `style.css` instead was tried and measured slower (English 1.93 s, Vietnamese 2.44 s), so the separate sheet stays. Both faces drew the Vietnamese letters in Chrome 159, Edge 159 and Firefox 159, with no page overflow and an empty console. Not verified: Safari (the test engine did not start), and the published address.
 
 ## Method
 
