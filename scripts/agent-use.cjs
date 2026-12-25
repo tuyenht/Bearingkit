@@ -10,7 +10,7 @@
 //
 // The first three are required, so no session reads a history, or a project out of scope, without saying so. Both
 // patterns are matched against a project's folder name, ignoring case; the history spells every character of it but
-// A-Z, a-z and 0-9 as "-", so a --skip written with another character skips nothing. --since keeps records of that
+// A-Z, a-z and 0-9 as "-", so a name with "_" or a space in --skip skips nothing. --since keeps records of that
 // UTC day and later; a record without a date is then left out. Exit code: 0 counted, 2 the count could not run.
 
 const fs = require('node:fs');
