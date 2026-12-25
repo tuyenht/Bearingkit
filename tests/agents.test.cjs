@@ -58,7 +58,7 @@ test('every agent names its tools, holds no editing tool and carries the safety 
   for (const { f, text } of agentFiles) {
     const tools = (frontmatter(text).tools || '').split(/,\s*/).map((t) => t.replace(/\(.*/, ''));
     assert.ok(tools.includes('Read'), f + ': names its tools');
-    for (const t of ['Edit', 'Write', 'NotebookEdit', 'Agent']) assert.ok(!tools.includes(t), f + ': no ' + t);
+    for (const t of ['Edit', 'Write', 'NotebookEdit', 'Agent', 'Task']) assert.ok(!tools.includes(t), f + ': no ' + t);
     assert.ok(text.includes('\nNever read or print secrets (`.env`, keys, tokens, credentials), never force-push, never run `git reset --hard`, and never delete or weaken a test to make it pass.\n'), f + ': safety line');
   }
 });
