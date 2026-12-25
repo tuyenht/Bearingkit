@@ -1,6 +1,6 @@
 # Automatic choice of model and effort: proposal
 
-Status: proposed, revised once after an independent critique (Opus, 2026-12-25); nothing here is in force. It changes `skills/`, so it needs the owner's approval and a registered probe before it reaches `main`.
+Status: settled on 2026-12-25. Points 1, 3, 7, 8 and 9 describe what already runs or how to choose, and need no change in the kit. Point 2 was tried and removed by its registered bar (`2026-12-25-effort-high-registration.md`). Point 4 is open and is the owner's. Nothing under `skills/` changed.
 
 ## Goal
 
@@ -14,7 +14,7 @@ The owner's words (2026-12-25): the system should choose and coordinate model an
 - An agent's file sets its model and effort unless the call names others. The kit's four agents do so already.
 - Opus 5.6 and Sonnet 5.6 default to medium. The Claude Code advisor is switched off from 5 January 2027.
 
-These come from documentation; no run has checked them here.
+Checked here on 2026-12-25 with one session a side (Claude Code 2.1.332, Sonnet 5.5): with `effort: high` in `bk-review`, the steps inside the fork reported high and the step after it medium; without the line, medium throughout. A chained skill, a helper and a user on xhigh were not checked. The rest comes from documentation.
 
 ## Candidates
 
@@ -28,19 +28,31 @@ These come from documentation; no run has checked them here.
 
 ## Design
 
-1. **Main conversation:** Opus 5.6, medium, whatever the message. The model itself thinks more or less at each step.
-2. **Hard parts:** `effort: high` on the two forked skills, `bk-audit` and `bk-review`. The level ends with the fork. `bk-debug` already sends a bug to `bk-audit` after three failed fixes. Known limit: a user on xhigh gets high inside the fork.
-3. **Helpers:** agents with a fixed level. Reading, research, query plans, design critique: Sonnet, medium. Hot-path review: Opus, high. As now.
+1. **Main conversation:** the newest Opus the host offers (`opus`), at that model's default effort, whatever the message. The model itself thinks more or less at each step.
+2. **Hard parts:** no higher effort on the forked skills. `effort: high` on `bk-review` found 6 of 6 defects against 5 of 6 at medium, below the bar of two more; `bk-audit` has no outcome task. Hot-path review keeps its own agent at high (point 3). `bk-debug` sends a bug to `bk-audit` after three failed fixes, as before.
+3. **Helpers:** agents with a fixed level. Reading, research, query plans, design critique: Sonnet, at the default (medium). Hot-path review: Opus, high. As now; checked by one session on 2026-12-25.
 4. **Advisor:** the merge gate needs a replacement before 5 January 2027: a second independent Opus reviewer at high effort. Its text is a separate change.
-5. **Waste:** connectors and plugins a project does not use are turned off for that project (`disableClaudeAiConnectors`, `enabledPlugins` in `.claude/settings.local.json`; behaviour not checked yet; the app's own connector switch is for the whole account). Independent calls go in one step. A look-up of a few calls gets no helper.
+5. **Waste:** independent calls go in one step, and a look-up of a few calls gets no helper. Turning connectors off per project (`disableClaudeAiConnectors`) is withdrawn: the four account connectors add about 2,600 tokens (estimated from 7,907 characters) to a step of about 191,000, little over 1%, and the price is losing them in that project. Unused plugins are worth a look only where `usage` shows a large start.
 6. **Other projects and computers:** the same through the kit where it is installed; elsewhere medium is already the default, so only a saved higher level needs a look. Routing text in the owner's global instructions stays the owner's.
+
+7. **Family, not version (owner, 2026-12-25).** Settings, agents and instructions name `opus`, `sonnet`, `haiku`, `fable`, never a number, so a new version is used as soon as the host knows it. Facts read 2026-12-25 (https://code.claude.com/docs/en/model-config):
+   - The names move over time, but only as far as the installed Claude Code knows: 2.1.332, the terminal version on this computer, still gives 5.5 for `opus` and `sonnet`; 5.6 needs 2.1.354. So Claude Code has to be kept up to date.
+   - A resumed session keeps the model it was saved on; an old session is moved by hand, or a new one started.
+   - Registered measurements keep a full version. A new version there is a new measurement, never mixed with old rows.
+8. **Newer is the default, not a proof.** For 5.6 against 5.5 at medium, Anthropic reports 56% against 31% (Opus) and 47% against 15% (Sonnet) on FrontierCode 2.0; the Opus cost per task similar or lower, the Sonnet cost per attempt higher (0.59 against 0.37 USD), token prices the same (https://www.anthropic.com/news/claude-opus-5-6). Not measured here. When a version arrives: use it, and compare `usage` and rework over the first week. Going back follows point 9 and nothing else.
+9. **Choosing between versions (owner's question, 2026-12-25: weigh by job, never go deep).** The kind of work picks the family, its difficulty picks the effort, and the version is the newest. The version is not a cost lever:
+   - Token prices are the same, so an older version saves only if it does the job in fewer tokens. On FrontierCode 2.0, cost per attempt divided by share solved: Sonnet 5.5 medium 0.37/0.15 = 2.47 USD per solved task, 5.6 medium 0.59/0.47 = 1.26, 5.6 low 0.48/0.42 = 1.14. Published coding scores, our division; easy reading jobs, which both versions may solve, are not covered.
+   - The ceiling of the gain is small: Sonnet helpers were 56 of 1,217 USD in 30 days, and 10% more (Anthropic's figure for Sonnet 5.6 in Claude Code at default levels) is under 0.5% of the total.
+   - So for a light, high-volume job the first thing to try is `low` effort on the newest version, after a measurement; not an older version.
+   - **Fallback, at most one release back (5.6 to 5.5, never 5.0)**, only when the newest is unavailable or measured worse on that kind of job: same tasks, at least three sessions a side, cost per passed task, bar fixed first. The older version is then written as a full model ID in that one helper's file (documented: https://code.claude.com/docs/en/sub-agents.md; a single Agent call takes only a family name), with the reason and date. The next release ends the exception: it is measured again or removed.
+   - The main conversation never changes version midway: it would reload the whole conversation.
 
 ## What must change with it
 
-`tests/skills.test.cjs` allows no `effort` key today; the change adds it with a test that only forked skills carry it. Antigravity copies the skill folders whole, so one skill is checked there first.
+Nothing: point 2 was removed, so `skills/` and `tests/` stay as they were.
 
 ## Proof, smallest first
 
-1. **Mechanism, one or two sessions:** a hook logs the effort level in a self-opened skill, a chained skill, a helper and a fork.
-2. **Waste:** `usage` of the first request in a fresh session, same prompt, before and after the switch-off.
-3. **Outcome:** `real-01` with three Opus sessions at medium. If they already pass, record "no room" and stop; otherwise register medium against high with the bar fixed first. High is kept only on a better outcome, not on a tie.
+1. **Mechanism:** done for a fork, see the facts above.
+2. **Waste:** withdrawn with point 5.
+3. **Outcome:** `2026-12-25-effort-high-registration.md`: medium against high on `real-01`, Opus 5.6, bar fixed first. Done: not kept.
