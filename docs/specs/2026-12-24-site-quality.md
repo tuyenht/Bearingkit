@@ -163,17 +163,17 @@ It also checks that every `#` link has its target, and that each prompt shown is
 
 The real pages pass. Thirteen broken copies were tried and each failed the check meant for it: two figures swapped in one sentence, 58 and 56 swapped, a cost range reversed, a wrong link target, an old link target, a `#` link with no target on both pages, a wrong clone address, a command that lost its quotes, a changed code snippet, a changed skill name, the skills beside two prompts swapped on both pages, another request in one language, and a prompt that is not in the set. Seven more, for the last two checks: on both pages at once a wrong clone address, a wrong script path and a lost closing quote; and on one page a wrong `lang`, a missing `</footer>`, a section inside a comment and a comment never closed.
 
-Limits: today every figure comes in the same order in both languages, so order can be compared. If a sentence is one day worded so that its figures change order, the test fails on correct text and the sentence has to be reordered. It does not judge meaning: a sentence that says something else in one language passes. Nor does it see numbers written as words, a mistake made the same way on both pages (except in a `#` link, a prompt or an install command), or whether a number is still true. It adds eight tests, so the count on the site needs a recheck at merge.
+Limits: today every figure comes in the same order in both languages, so order can be compared. If a sentence is one day worded so that its figures change order, the test fails on correct text and the sentence has to be reordered. It does not judge meaning: a sentence that says something else in one language passes. Nor does it see numbers written as words, a mistake made the same way on both pages (except in a `#` link, a prompt or an install command), or whether a number is still true. That check added eight tests; the site states its test count with the date it was counted.
 
 ## Mismatches outside the site
 
-The coordinating session corrected the first four on `main` in `cf036cb`. The last one is corrected here in both READMEs; the help text in the script is open.
+The coordinating session corrected the first four on `main` in `cf036cb`. The last one was corrected in both READMEs on branch `claude/site-quality-8fd6b6` (`903e25d`) and in the help text of `scripts/activation.cjs` by `e89a23c`.
 
 - `docs/status.md` line 25 at `4f3951b`: 982 tests, and a remark that the site still says 974.
 - `docs/measurements.md`: 974 tests, and "Antigravity has not been rerun", which stopped being true on 2026-12-12. The English page links to this file as the source of its numbers.
 - `README.vi.md`: fixed context of about 4,000 tokens measured on 2026-09-23, while `README.md` says about 4,100 measured on 2026-12-07.
 - Both READMEs give the 58/60 result without the two rerun requests.
-- `README.md` line 90 and the help text in `scripts/activation.cjs` line 361 say a host that is not set up is skipped. For `activate`, `plan()` has no such check, and the reviewer's dry run in an empty home folder planned changes for both hosts; a second dry run confirmed it.
+- `README.md` line 90 and the help text in `scripts/activation.cjs` line 361 said a host that is not set up is skipped. For `activate`, `plan()` has no such check, and the reviewer's dry run in an empty home folder planned changes for both hosts; a second dry run confirmed it.
 
 ## Proposals
 

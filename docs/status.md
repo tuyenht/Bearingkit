@@ -1,6 +1,6 @@
 # Trạng thái dự án Bearingkit
 
-Cập nhật: **2026-12-25, mục 179; `PAUSE` từ 2026-11-29.** Bước 1 mới của `bk-spec` (mở file stack trước) vào `main` 2026-10-15 (`bc541c1`, không đo lại trên bản merge). Nhãn: đạt ngưỡng trên `node-01` và `py-01`, `claude-sonnet-5-5`, host `2.1.291`, hỏi bằng lời thường: file stack mở 47/48 phiên K-after so với 5/48 K-before, p = 3,6e-20; tốt hơn các plugin kiến thức stack đã ghim ở rủi ro deadline trên hai task này. Không được nói: điều gì về "Sonnet" nói chung, task, model, host khác; "tốt hơn nguồn của nó"; bước này lặp lại kết quả của `bk-build`; đạt ngưỡng không cho thấy rủi ro deadline được qua nhiều hơn; cây C/C++ chưa đo. Nhãn được dùng cho `bk-plan`: đạt ngưỡng đã đăng ký trên `plan-01`, `claude-sonnet-5-5`, ở lượt đo thứ hai của bản chữ, theo cách đọc B kèm F do owner chọn đích danh; tốt hơn `superpowers:writing-plans` như đã đọc trên task và model đó; với `to-tickets`: chưa so. Không được nói: lượt hai lặp lại lượt đầu, hai lượt gộp lại, điều gì về "Sonnet" nói chung, hay guard cho thấy bản chữ có tác dụng. Phiên gần nhất: `docs/handoff/2026-12-25.md`, trước đó `2026-12-10-v03-gate.md`. Lịch sử file này (nguyên văn tới `b89eb36`): `docs/status-history.md`; mọi tham chiếu "status §N" viết trước 2026-09-26 trỏ về đó.
+Cập nhật: **2026-12-30, mục 180; `PAUSE` từ 2026-11-29.** Bước 1 mới của `bk-spec` (mở file stack trước) vào `main` 2026-10-15 (`bc541c1`, không đo lại trên bản merge). Nhãn: đạt ngưỡng trên `node-01` và `py-01`, `claude-sonnet-5-5`, host `2.1.291`, hỏi bằng lời thường: file stack mở 47/48 phiên K-after so với 5/48 K-before, p = 3,6e-20; tốt hơn các plugin kiến thức stack đã ghim ở rủi ro deadline trên hai task này. Không được nói: điều gì về "Sonnet" nói chung, task, model, host khác; "tốt hơn nguồn của nó"; bước này lặp lại kết quả của `bk-build`; đạt ngưỡng không cho thấy rủi ro deadline được qua nhiều hơn; cây C/C++ chưa đo. Nhãn được dùng cho `bk-plan`: đạt ngưỡng đã đăng ký trên `plan-01`, `claude-sonnet-5-5`, ở lượt đo thứ hai của bản chữ, theo cách đọc B kèm F do owner chọn đích danh; tốt hơn `superpowers:writing-plans` như đã đọc trên task và model đó; với `to-tickets`: chưa so. Không được nói: lượt hai lặp lại lượt đầu, hai lượt gộp lại, điều gì về "Sonnet" nói chung, hay guard cho thấy bản chữ có tác dụng. Phiên gần nhất: `docs/handoff/2026-12-25.md`, trước đó `2026-12-10-v03-gate.md`. Lịch sử file này (nguyên văn tới `b89eb36`): `docs/status-history.md`; mọi tham chiếu "status §N" viết trước 2026-09-26 trỏ về đó.
 
 > **File này là bảng điều khiển, không phải nguồn sự thật.** Nó chỉ đếm và trỏ; nội dung thật nằm ở:
 > - thiết kế: `docs/specs/2026-09-11-bearingkit-v2-design.md` (§13 bảng mốc, §15 log quyết định);
@@ -22,7 +22,7 @@ Mốc **v0.3**, mục 9 của thứ tự v0.3: `bk-ship` + `bk-close` (P6); năm
 | Nguồn có `derived` (chữ thật đã port) | **4** nguồn, **29** mục dẫn xuất trên **27** file kit | `_build/v03-prep/recount-status-numbers.cjs` |
 | Mục trong `NOTICE` | **3** (anthropics/claude-plugins-official, mattpocock/skills, obra/superpowers) | `grep '^##' NOTICE` |
 | Kiểm kê từng mục (§5.2) | **1.295** mục của **22/22** nguồn: 46 absorb, 610 idea, 639 drop, 0 lệch | `node scripts/inventory-items.cjs totals docs/specs/2026-09-18-item-inventory.md` |
-| Test | **1.297**: 1.296 đạt, 0 lỗi, 1 bỏ qua; Windows, Node 25.3.0, 2026-12-25, `0934059` (trang còn ghi 1.207 của 2026-12-24) | `node --test "tests/**/*.test.cjs"` |
+| Test | **1.358**: 1.357 đạt, 0 lỗi, 1 bỏ qua; Windows, Node 25.3.0, 2026-12-25, `d3937fd` (trang còn ghi 1.207 của 2026-12-24) | `node --test "tests/**/*.test.cjs"` |
 | Prompt activation | **96** ở `phase-1.jsonl`, **6** ranh giới, **2** acceptance | `evals/activation/*.jsonl` |
 | Case trong `skills/<name>/tests/` | **17/17** skill, **61** case (`bk-protocol` không cần) | `recount-status-numbers.cjs` |
 | File stack `bk-build/references/stacks/` | **8/8** trên `main` (`typescript-react`, `kotlin`, `sql`, `node`, `python`, `php-laravel`, `shell`, `c-cpp`) | `ls` |
@@ -59,7 +59,7 @@ Suy ra từ `v1 §17`, `v2 §13` (hàng v1.0), `v2 §5.3`. Số không chạy l�
 | `0.1.0-phase1` | đã phát hành 2026-09-11 | `docs/compat/phase-1-gate.md` |
 | v0.2 | cổng đo đạt từ 2026-09-17; còn hạng mục #11 (các nguồn còn lại); chắt lọc tám skill lifecycle đang làm trong v0.3 | `docs/status-history.md` §4, §5 |
 | **v0.3** | **đang làm**: catalog đủ; sprint lifecycle tới `bk-build` xong; `bk-spec` bước 1 vào `main` 2026-10-15, `bk-plan` 2026-10-07; `bk-ship`/`bk-close`: ba task, 9 phiên sàn (2026-10-16), phần chấm và limits (2026-10-26); giai đoạn 1 (2026-10-30): cả hai task trượt cổng, sprint đóng; `--verify` đã quyết, chờ task khác (mục 79); E-C1 vào `main` 2026-11-01 (`01f8981`, chưa đo); cổng: **chưa qua**, mục 6 trên Antigravity (owner, mục 178; `docs/plans/2026-12-07-v03-gate.md`) | `docs/plans/2026-09-26-v03-roadmap.md` |
-| v0.4 | **đang làm** từ 2026-12-25 (mục 179), kế hoạch `docs/plans/2026-12-24-v04-plan.md`: đếm agent và cổng gác push (Biome/Pint, câu 9) trước; pack tuỳ chọn, acceptance Gemini CLI / Cursor / Codex; agent dùng hằng ngày (mục 142) | spec §13 |
+| v0.4 | **đang làm** từ 2026-12-25 (mục 179), kế hoạch `docs/plans/2026-12-24-v04-plan.md`: đếm agent và cổng gác push (Biome/Pint, câu 9) đã gộp, cổng chưa bật (mục 180); pack tuỳ chọn, acceptance Gemini CLI / Cursor / Codex; agent dùng hằng ngày (mục 142) | spec §13 |
 | v1.0 | chưa bắt đầu: outcome benchmark đủ 12 task, `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26), listing marketplace, gói gọn (README EN+VI và CI đã có) | spec §13 |
 
 ## 4. Đang chờ owner
@@ -92,7 +92,7 @@ Chữ đầy đủ ở `docs/status-history.md`, §7, theo nhãn. Luồng của 
 ## 6. Việc của các mốc sau
 
 - **v0.3**: 8 file stack; `bk-spec` (bước 1 đã vào `main` 2026-10-15), `bk-ship`/`bk-close` (`--verify` chờ task khác, nhãn owner 2026-10-31; câu 34); lượt chấp nhận Antigravity ngắn: đạt 2026-12-12 (mục 155).
-- **v0.4**: pack tuỳ chọn kiểm kê chứng minh được; cổng gác push (deploy để sau); acceptance thật cho Gemini CLI, Cursor, Codex, Copilot CLI trên máy khác (câu 8).
+- **v0.4**: pack tuỳ chọn kiểm kê chứng minh được; cổng gác push (đã gộp; deploy để sau); acceptance thật cho Gemini CLI, Cursor, Codex, Copilot CLI trên máy khác (câu 8).
 - **v1.0**: outcome benchmark 12 task; `upstream-watch` (lệnh đã merge, chạy lần đầu 2026-11-26); listing marketplace; đăng từ gói gọn sau khi grep tên project riêng.
 
 ## 7. Cách cập nhật file này
