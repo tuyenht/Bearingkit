@@ -18,6 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { MARKER, SCRIPTS, ruleText } = require('./antigravity.cjs');
+const gate = require('./gate.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -85,6 +86,10 @@ function run({ root = ROOT, home = os.homedir(), dest: destOpt, log = () => {} }
   try { context = JSON.parse(r.stdout).hookSpecificOutput.additionalContext; } catch { context = ''; }
   add('session-start bootstrap prints the protocol and the kit root',
     r.status === 0 && context.includes('<bearingkit-protocol>') && context.includes(root), `node ${quoted(hook)}`);
+
+  // Only when there is one: the gate is optional, and a home without it is healthy.
+  const old = gate.stale(root, home);
+  if (old !== null) add('push gate copy matches this checkout', !old, `${kit} gate`);
 
   add('claude code plugin listing: not read, it needs the host', null, 'claude plugin list');
 

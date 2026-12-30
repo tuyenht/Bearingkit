@@ -35,8 +35,8 @@ test('records an independent review with its scope', () => {
   const r = run(['--review', 'src/auth/login.ts, src/auth/session.ts', '--by', 'reviewer-7', '--cwd', cwd], { BEARINGKIT_STATE_DIR: base });
   assert.equal(r.status, 0, r.stderr);
   const d = State.latest({ cwd, baseDir: base }).read();
-  assert.equal(d.independentReview.bySessionId, 'reviewer-7');
-  assert.deepEqual(d.independentReview.scope, ['src/auth/login.ts', 'src/auth/session.ts']);
+  assert.equal(d.independentReviews[0].bySessionId, 'reviewer-7');
+  assert.deepEqual(d.independentReviews[0].scope, ['src/auth/login.ts', 'src/auth/session.ts']);
 });
 
 // This used to assert the opposite: with no state and no --session the recorder failed, and the error told the user
@@ -109,7 +109,7 @@ test('two projects on one day keep two files, and neither shows the other\'s run
   const b = run(['--command', 'test-b', '--exit', '1', '--cwd', dirOf('C:/proj-two')], env);
   const out = JSON.parse(b.stdout);
   assert.deepEqual(out.guardrailRuns.map((g) => g.command), ['test-b']);
-  assert.equal(out.independentReview, null);
+  assert.deepEqual(out.independentReviews, []);
   assert.equal(fs.readdirSync(base).filter((f) => f.endsWith('.json')).length, 2);
 });
 

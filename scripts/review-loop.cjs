@@ -158,4 +158,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { start, parse, FILE, CAP };
+module.exports = { start, parse, git, snapshot, FILE, CAP };

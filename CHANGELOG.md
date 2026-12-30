@@ -4,6 +4,10 @@ All notable changes to Bearingkit. The format follows Keep a Changelog; versions
 
 ## Unreleased
 
+### Added (2026-12-25, push gate, off until the user turns it on)
+- `bearingkit gate` copies a `pre-push` gate to `~/.bearingkit/gate/` and prints the one command that turns it on; it changes no Git setting itself. When Claude Code pushes, Git 2.54 or later runs the gate, which refuses a push that adds what looks like a secret, code with no passing check recorded on that content, a sensitive file without an independent review, or a `TEMPORARY` comment with no date or a past one. A push the user types is not checked. It is a reminder, not a security barrier. `docs/hosts.md` (fa9c1eb)
+- `record-guardrail` records the content a check ran on, and independent reviews as a list; `doctor` reports a gate copy that is out of date. (fa9c1eb)
+
 ### Added (2026-12-25, counting the use of the agents)
 - `node scripts/agent-use.cjs --root <dir> --skip <regex|none> --kit-repo <regex> [--since YYYY-MM-DD] [--json]` counts how often the kit's four agents were called and its skills opened outside the kit repo, from Claude Code session history. It only reads, and prints numbers, dates and the kit's own names, never a project, a path or any text of a session. (15a1cfb)
 

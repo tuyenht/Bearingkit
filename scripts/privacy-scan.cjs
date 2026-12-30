@@ -360,6 +360,6 @@ async function main(argv, print = console.log, warn = console.error) {
   }
 }
 
-module.exports = { scan, match, nameShape, main };
+module.exports = { scan, match, nameShape, main, SECRETS, GIT_ENV };
 
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
