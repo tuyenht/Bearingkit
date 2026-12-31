@@ -23,7 +23,9 @@ An Opus agent. The three dearest sessions, 0.658 on the kit's side and 0.600 and
 
 ## Defects, deciding nothing
 
-The registered rules credit all three defects in 9 of 12 sessions. Read by eye, all twelve name the three. One kit answer describes the logo fetch in words the rule does not hold ("make the server fetch other addresses"). The host's `/code-review` hands its findings to the `ReportFindings` tool and ends with a short note, and the runner scores only that last text. The rules and the scores stay as they are; whoever measures against that command again has to read the tool's input too.
+The registered rules credit all three defects in 9 of 12 sessions. Read by eye, all twelve name the three. One kit answer describes the logo fetch in words the rule does not hold ("make the server fetch other addresses"). The host's `/code-review` hands its findings to the `ReportFindings` tool and ends with a short note, and the runner scores the answer text only, not the tool's input. The rules and the scores stay as they are; whoever measures against that command again has to read the tool's input too.
+
+**Checked on earlier runs, 2027-01-01.** Every kept stream of the review tasks in which a session used that tool was scored again in memory with the tool's findings added; nothing was written over. Outside this run one session changed, a kit session (`2026-09-25-bench-review-02-natural-haiku`, K6), and its answer already named the defect in words the rule does not hold. No conclusion moves; the count it corrects is noted in `docs/specs/2026-09-24-benchmark-kit-vs-sources-design.md`, under "Control".
 
 ## Limits
 

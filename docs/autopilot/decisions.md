@@ -1577,4 +1577,5 @@ One entry for every decision a session takes that the owner used to take, newest
    - **What costs:** an Opus agent, about 0.30 USD in each session that called one, on either side.
    - **A first start gave no data:** the sign-in of the measuring profile had expired. Checking that the sign-in file exists is not enough; `claude auth status` in that profile is the check, and the owner signs in.
    - **Read by** a Sonnet reader before the commit, every figure against the streams: three must-fix, taken (a public sentence that read as a gain, printed figures left out, and this entry's title).
-   - **Also this day:** a new session reads the switch and the handoff first and the rest on demand, about 48 KB less at the start; the token saving is not measured.
+   - **Audited on 2027-01-01, on the owner's word:** the scorer reads the answer and not the findings the host's `/code-review` hands to its tool. Earlier runs were scored again in memory: no conclusion moves, one count of 2026-09-25 is corrected beside its table (6 of 8 by reading, not 5). The scorer is not changed; it is an open thread of the handoff, due before the next comparison with that command.
+   - **Also this day (2026-12-31):** a new session reads the switch and the handoff first and the rest on demand, about 48 KB less at the start; the token saving is not measured.

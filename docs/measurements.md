@@ -2,7 +2,7 @@
 
 This page lists every number quoted on [bearingkit.dev](https://bearingkit.dev) and in the README, with where it is recorded and how to check it. It holds no number of its own. The project's dashboard is [`docs/status.md`](status.md), written in Vietnamese and rewritten each session; where the two differ, `docs/status.md` is right and this page is stale.
 
-Last checked on 2026-12-08, at `d643eb7`: every row of "Counts", the routing section and the cost section, each against the record or command it names, and the site's wording against them. In the per-skill table, the `bk-review` cost and the pointer of the `node.md` row were checked; the other rows are carried from 2026-10-09 unchecked. On 2026-12-24 the Antigravity result, the four prompts shown and the cost against no skill were checked again, with the site's wording on them.
+Last checked on 2026-12-08, at `d643eb7`: every row of "Counts", the routing section and the cost section, each against the record or command it names, and the site's wording against them. In the per-skill table, the `bk-review` cost and the pointer of the `node.md` row were checked; the other rows are carried from 2026-10-09 unchecked. On 2026-12-24 the Antigravity result, the four prompts shown and the cost against no skill were checked again, with the site's wording on them. On 2026-12-31 the `bk-review` cost was measured again and checked against the streams, with the wording of the site and the README on it.
 
 ## Counts
 
