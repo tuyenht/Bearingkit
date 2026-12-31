@@ -30,3 +30,7 @@ Also printed, deciding nothing: tokens in all and fresh, seconds, defects found 
 - No trend against 2026-09-24: the model and the host have changed, so only K against S of the same day is compared.
 - Three sessions a cell on one small task: a large difference shows, a small one does not.
 - In 2026-09 the natural prompt led the S side to the host's own `/code-review`, not to a source skill. If that happens again, the `command` variant is the comparison with a source, and the text says so.
+
+## Added 2026-12-31, before any session gave data
+
+The first start (09:39 UTC) ended at its first session: the sign-in of the isolated profile had expired. The model gave no answer, 0 tokens and 0 USD, so there is nothing to read from it. After the owner signs that profile in again, the run starts over with the same three batches, ceiling and reading. The folder of the first start is kept and left out of the figures.
