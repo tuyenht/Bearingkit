@@ -1579,3 +1579,10 @@ One entry for every decision a session takes that the owner used to take, newest
    - **Read by** a Sonnet reader before the commit, every figure against the streams: three must-fix, taken (a public sentence that read as a gain, printed figures left out, and this entry's title).
    - **Audited on 2027-01-01, on the owner's word:** the scorer reads the answer and not the findings the host's `/code-review` hands to its tool. Earlier runs were scored again in memory: no conclusion moves, one count of 2026-09-25 is corrected beside its table (6 of 8 by reading, not 5). The scorer is not changed; it is an open thread of the handoff, due before the next comparison with that command.
    - **Also this day (2026-12-31):** a new session reads the switch and the handoff first and the rest on demand, about 48 KB less at the start; the token saving is not measured.
+
+182. **Two weeks of real use in two other projects, from 2027-01-01 (the owner's word, switch at `PAUSE`).** The owner, on the choice of projects: "Bật cả hai", "để đủ số liệu từ hai dự án". The projects are not named here.
+   - **Why:** the count of 2026-12-25 gave 0 openings in 15 other projects, and no git project looked at had the kit switched on. More measurement on small tasks does not say whether the kit is of use to the owner.
+   - **Done:** `bearingkit activate --host claude` in both, one key in each project's own `.claude/settings.local.json`, which git ignores there. Nothing for Antigravity. One tiny session in each loaded the kit at `5022639` with 17 skills and four agents (Haiku, 0.14 USD for the two).
+   - **Limit found:** in one worktree of each project the host reports the kit as disabled, so a session opened in a worktree does not count unless the kit is switched on there too.
+   - **Read about 2027-01-15:** `scripts/agent-use.cjs` with `--since 2027-01-01`, numbers only, by the thresholds of `docs/specs/2026-12-25-agent-use-design.md`, together with what the owner says helped or got in the way. The two probe sessions opened no skill.
+   - **Way back:** `bearingkit deactivate --host claude` in the project.
