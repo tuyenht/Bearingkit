@@ -50,7 +50,7 @@ Suy ra từ `v1 §17`, `v2 §13` (hàng v1.0), `v2 §5.3`. Số không chạy l�
 | 9 | Mỗi skill mang provenance và license mode; `NOTICE` đủ | 18 + `NOTICE` | **18/18**, có test canh (`tests/skills.test.cjs`) |
 | 10 | Không file cấu hình kit trong project | 0 | **Đạt**, trừ bản kit chép cho Antigravity (owner duyệt, mục 157) |
 | 11 | Host owner dùng đã qua acceptance | 6 | **2/6** (4 host còn lại phải chạy trên máy khác) |
-| 12 | Phát hành: README EN+VI, CI, marketplace, gói gọn trên nhánh `release` (mục 179) | 4 | **2/4** (README EN+VI; CI, xanh trên `9df203e`. Còn listing marketplace, gói gọn; `marketplace.json` đã có) |
+| 12 | Phát hành: README EN+VI, CI, marketplace, gói gọn trên nhánh `release` (mục 179) | 4 | **2/4** (README EN+VI; CI, xanh trên `5d35ff0`. Còn listing marketplace, gói gọn; `marketplace.json` đã có) |
 
 ## 3. Mốc phát hành (spec §13)
 
