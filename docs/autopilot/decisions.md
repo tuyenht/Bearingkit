@@ -1586,3 +1586,9 @@ One entry for every decision a session takes that the owner used to take, newest
    - **Limit found:** in one worktree of each project the host reports the kit as disabled, so a session opened in a worktree does not count unless the kit is switched on there too.
    - **Read about 2027-01-15:** `scripts/agent-use.cjs` with `--since 2027-01-01`, numbers only, by the thresholds of `docs/specs/2026-12-25-agent-use-design.md`, together with what the owner says helped or got in the way. The two probe sessions opened no skill.
    - **Way back:** `bearingkit deactivate --host claude` in the project.
+
+183. **Bearingkit paused, and the count of entry 182 moved (2027-01-01, the owner's word, switch at `PAUSE`).** The owner: "Đồng ý tạm dừng".
+   - **Why:** the owner's only work at the moment is a project outside the kit's scope, so the two trial projects have nothing to count on 2027-01-15.
+   - **Count:** not on a date, but after two weeks of real work in at least one of the two projects; the thresholds and the command of entry 182 do not change. An agent still needs two projects to pass. The kit stays switched on in both.
+   - **While paused:** no new skill, measurement or v0.4 item starts. What waits on the owner keeps waiting, in the handoff.
+   - **Resumes** on the owner's word. The project out of scope stays out of scope: the kit is not switched on there and is not tried there unless the owner says so in plain words.
